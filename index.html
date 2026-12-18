@@ -3,195 +3,253 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#6e1019">
+<meta name="theme-color" content="#0D1D37">
 <title>Salman Spiritual Camp (SSC) 92</title>
 <meta name="description" content="Salman Spiritual Camp (SSC) adalah program pelatihan dasar (kaderisasi awal) selama 2 hari 1 malam di kompleks Masjid Salman ITB, Bandung, yang dirancang khusus untuk mahasiswa Muslim aktif (D3/D4/S1 sederajat).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --maroon:#6e1019;
-    --maroon-dark:#3f0910;
-    --gold:#e2b24a;
-    --gold-deep:#b98a25;
-    --cream:#fffaf0;
-    --ink:#2a1a1a;
-    --muted:#7a6a63;
-    --line:#ecdcb4;
+    --bg:#0D1D37;
+    --bg-2:#112847;
+    --card:#142b4d;
+    --line:rgba(255,255,255,.09);
+    --text:#eef2f9;
+    --muted:#9db0cc;
+    --cream:#f6e9c9;
+    --gold:#f2b84b;
+    --teal:#4fd1b5;
+    --rose:#f08a7e;
+    --radius:20px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
+  html{scroll-behavior:smooth;scroll-padding-top:76px}
   body{
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    background:var(--maroon-dark);
-    color:var(--ink);line-height:1.65;font-size:17px;
+    font-family:"Plus Jakarta Sans",system-ui,sans-serif;
+    background:radial-gradient(1200px 600px at 80% -10%,#1b3b6b 0%,transparent 60%),var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    padding-bottom:120px;
+    line-height:1.55;
   }
+  #stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.6;animation:tw 4s ease-in-out infinite}
+  @keyframes tw{0%,100%{opacity:.15}50%{opacity:.85}}
+  @media (prefers-reduced-motion:reduce){.star{animation:none}html{scroll-behavior:auto}}
 
-  /* kepala bergaya kain songket: kisi belah ketupat + gerigi emas */
-  header{
-    position:relative;
-    background-color:var(--maroon);
-    background-image:
-      linear-gradient(45deg,transparent 46%,rgba(226,178,74,.28) 47%,rgba(226,178,74,.28) 53%,transparent 54%),
-      linear-gradient(-45deg,transparent 46%,rgba(226,178,74,.28) 47%,rgba(226,178,74,.28) 53%,transparent 54%);
-    background-size:30px 30px;
-    padding:38px 22px 46px;
-    text-align:center;
-    border-bottom:4px solid var(--gold);
+  header.top{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px clamp(16px,4vw,40px);
+    background:rgba(13,29,55,.82);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
   }
-  header::after{
-    content:"";position:absolute;left:0;right:0;bottom:-18px;height:14px;
-    background:conic-gradient(from -45deg at bottom,#0000,var(--gold) 1deg 89deg,#0000 90deg) 50%/20px 100%;
-    transform:scaleY(-1);
-  }
-  .kicker{color:var(--gold);font-weight:700;letter-spacing:.18em;font-size:.78rem;text-transform:uppercase}
-  header h1{
-    font-size:clamp(1.9rem,6vw,3.1rem);line-height:1.1;font-weight:800;color:var(--cream);
-    margin:10px auto 8px;max-width:760px;text-wrap:balance;
-  }
-  .sub{color:#f3dcae;font-size:.98rem}
-  nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px}
-  nav a{
-    color:var(--cream);text-decoration:none;font-size:.88rem;font-weight:600;
-    border:1.5px solid var(--gold);border-radius:999px;padding:6px 18px;
-  }
-  nav a:hover{background:var(--gold);color:var(--maroon-dark)}
+  .brand{display:flex;align-items:center;gap:10px;font-family:Fraunces,serif;font-weight:800;font-size:1.15rem;color:var(--cream);text-decoration:none}
+  .brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--gold),var(--rose));display:grid;place-items:center;color:#1a1a1a;font-size:1rem}
+  .pill-link{font-size:.85rem;color:var(--bg);background:var(--cream);padding:8px 16px;border-radius:999px;text-decoration:none;font-weight:700}
 
-  /* kartu krem berbingkai emas */
+  main{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+  section{padding-top:48px}
+  h1,h2{font-family:Fraunces,serif;color:var(--cream);line-height:1.1}
+  h1{font-size:clamp(2.4rem,7vw,4.2rem);font-weight:800;margin-top:28px}
+  h2{font-size:clamp(1.7rem,4vw,2.4rem);font-weight:800}
+  .lead{color:var(--muted);max-width:720px;margin-top:14px;font-size:1.05rem}
+  .eyebrow{display:inline-block;color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.75rem}
+
+  .hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .chip{border:1px solid var(--line);background:rgba(255,255,255,.04);padding:8px 14px;border-radius:999px;font-size:.88rem;color:var(--text)}
+
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 22px}
+  .filters button{
+    cursor:pointer;font:inherit;font-size:.88rem;font-weight:600;
+    padding:8px 16px;border-radius:999px;border:1px solid var(--line);
+    background:transparent;color:var(--muted);transition:.2s;
+  }
+  .filters button:hover{color:var(--text)}
+  .filters button.on{background:var(--cream);color:var(--bg);border-color:var(--cream)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px}
   .card{
-    position:relative;max-width:820px;margin:44px auto 0;
-    background:var(--cream);border:2px solid var(--gold);border-radius:20px;
-    padding:36px clamp(20px,5vw,44px) 40px;
-    box-shadow:0 18px 40px rgba(0,0,0,.35);
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;display:flex;flex-direction:column;
+    transition:transform .25s,border-color .25s;
   }
-  .card::before{
-    content:"";position:absolute;inset:7px;border:1px solid var(--gold-deep);
-    border-radius:14px;opacity:.55;pointer-events:none;
+  .card:hover{transform:translateY(-4px);border-color:rgba(246,233,201,.35)}
+  .poster{position:relative;aspect-ratio:4/3;display:grid;place-items:center;font-size:3.6rem;overflow:hidden}
+  .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .badge{
+    position:absolute;top:12px;left:12px;z-index:1;
+    font-size:.75rem;font-weight:700;padding:6px 12px;border-radius:999px;
+    background:rgba(13,29,55,.85);backdrop-filter:blur(6px);color:var(--teal);
   }
-  h2{font-size:1.45rem;font-weight:800;color:var(--maroon);margin-bottom:14px}
-  section + section{margin-top:54px}
-  .lead{color:#3a2a28}
-  dl.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;margin-top:20px;font-size:.96rem}
-  dt{color:var(--muted)}
-  dd{font-weight:600}
-
-  .event{display:grid;grid-template-columns:70px 1fr;gap:4px 20px;padding:20px 0;border-top:1px solid var(--line)}
-  .event:last-child{border-bottom:1px solid var(--line)}
-  .when{text-align:center;line-height:1.05}
-  .when b{display:block;font-size:2rem;color:var(--maroon);font-weight:800}
-  .when span{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
-  .event h3{font-size:1.15rem;color:var(--ink)}
-  .event p{font-size:.95rem;color:#3a2a28;margin-top:3px}
-  .meta{font-size:.88rem;color:var(--muted);margin-top:6px}
-  .status{margin-top:12px;font-size:.9rem}
-  .status.buka a{
-    display:inline-block;color:var(--maroon);font-weight:700;text-decoration:none;
-    border:1.5px solid var(--maroon);border-radius:999px;padding:5px 18px;
+  .badge.segera{color:var(--gold)}
+  .badge.selesai{color:var(--muted)}
+  .body{padding:18px 18px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .date{color:var(--gold);font-weight:700;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase}
+  .body h3{font-family:Fraunces,serif;font-size:1.3rem;color:var(--cream);line-height:1.2}
+  .body p{color:var(--muted);font-size:.92rem}
+  .loc{font-size:.86rem;color:var(--text)}
+  .btn{
+    margin-top:auto;display:inline-flex;justify-content:center;align-items:center;gap:8px;
+    padding:11px 16px;border-radius:12px;font-weight:700;font-size:.9rem;text-decoration:none;
+    background:var(--teal);color:#06231d;transition:.2s;
   }
-  .status.buka a:hover{background:var(--maroon);color:var(--cream)}
-  .status.tutup{color:var(--muted)}
+  .btn:hover{filter:brightness(1.1)}
+  .btn.off{background:rgba(255,255,255,.07);color:var(--muted);pointer-events:none}
+  .empty{color:var(--muted);padding:30px 0}
 
-  table{width:100%;border-collapse:collapse;font-size:.96rem}
-  th,td{text-align:left;padding:11px 12px 11px 0;border-top:1px solid var(--line);vertical-align:top}
-  th{font-weight:700;color:var(--maroon);white-space:nowrap;padding-right:24px}
-  td.t{color:var(--muted);white-space:nowrap;padding-right:24px}
-  tr:last-child th,tr:last-child td{border-bottom:1px solid var(--line)}
+  /* jadwal */
+  .timeline{margin-top:26px;border-left:2px solid var(--line);padding-left:22px;display:grid;gap:22px}
+  .t-item{position:relative}
+  .t-item::before{content:"";position:absolute;left:-30px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px var(--bg)}
+  .t-item .d{color:var(--gold);font-weight:700;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase}
+  .t-item h4{font-family:Fraunces,serif;color:var(--cream);font-size:1.15rem;margin:2px 0}
+  .t-item p{color:var(--muted);font-size:.92rem}
 
-  details{border-top:1px solid var(--line);padding:14px 0}
-  details:last-of-type{border-bottom:1px solid var(--line)}
-  summary{cursor:pointer;font-weight:700;color:var(--ink)}
-  details p{margin-top:8px;color:#3a2a28;font-size:.96rem}
-  .contact{margin-top:20px;font-size:.96rem}
-  .contact a{color:var(--maroon);font-weight:600}
+  /* info */
+  .faq{margin-top:24px;display:grid;gap:12px;max-width:720px}
+  details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  summary{cursor:pointer;font-weight:700;color:var(--cream);list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";float:right;color:var(--gold);font-size:1.2rem;line-height:1}
+  details[open] summary::after{content:"–"}
+  details p{margin-top:10px;color:var(--muted);font-size:.93rem}
+  .contact{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px}
+  .contact a{color:var(--text);text-decoration:none;border:1px solid var(--line);padding:10px 18px;border-radius:12px;font-weight:600;font-size:.9rem;background:rgba(255,255,255,.04)}
+  .contact a:hover{border-color:var(--cream)}
+  footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.82rem;padding:50px 16px 0}
 
-  footer{text-align:center;color:#d9b9a8;font-size:.85rem;padding:40px 16px 44px}
-  @media(max-width:520px){
-    body{font-size:16px}
-    .event{grid-template-columns:54px 1fr;gap:4px 14px}
-    .when b{font-size:1.6rem}
-    td.t{white-space:normal}
-    header{padding-top:30px}
+  /* bottom nav */
+  nav.dock{
+    position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;
+    display:flex;gap:4px;padding:8px;border-radius:24px;
+    background:rgba(13,29,55,.88);backdrop-filter:blur(14px);
+    border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.45);
   }
+  nav.dock a{
+    display:flex;flex-direction:column;align-items:center;gap:2px;min-width:78px;
+    padding:8px 14px;border-radius:16px;color:var(--muted);text-decoration:none;
+    font-size:.72rem;font-weight:600;transition:.2s;
+  }
+  nav.dock a span{font-size:1.25rem;line-height:1.2}
+  nav.dock a.on{background:rgba(246,233,201,.14);color:var(--cream)}
+  .grid{margin-top:22px}
+  .timeline{margin-top:22px}
+  .facts{margin-top:20px;color:var(--muted);font-size:.95rem}
+  .pnum{font-family:Fraunces,serif;font-size:4.2rem;font-weight:800;color:rgba(255,255,255,.9)}
+  .stat{font-size:.82rem;font-weight:600;color:var(--teal)}
+  .stat.segera{color:var(--gold)}
+  .stat.selesai{color:var(--muted)}
+  nav.dock a{padding-top:12px;padding-bottom:12px;font-size:.82rem}
 </style>
 </head>
 <body>
+<div id="stars" aria-hidden="true"></div>
 
-<header>
-  <div class="kicker">Program Kaderisasi Awal</div>
-  <h1>Salman Spiritual Camp (SSC) 92</h1>
-  <div class="sub">Masjid Salman ITB, Bandung</div>
-  <nav>
-    <a href="#tentang">Tentang</a>
-    <a href="#event">Event</a>
-    <a href="#jadwal">Jadwal</a>
-    <a href="#info">Info</a>
-  </nav>
+<header class="top">
+  <a class="brand" href="#top">SSC 92</a>
+  <a class="pill-link" href="#event">Lihat Event</a>
 </header>
 
-<main class="card">
-  <section id="tentang">
-    <h2>Tentang SSC</h2>
+<main id="top">
+  <section style="padding-top:20px">
+    <h1>Salman Spiritual Camp (SSC) 92</h1>
     <p class="lead">Salman Spiritual Camp (SSC) adalah program pelatihan dasar (kaderisasi awal) selama 2 hari 1 malam di kompleks Masjid Salman ITB, Bandung, yang dirancang khusus untuk mahasiswa Muslim aktif (D3/D4/S1 sederajat). Program ini berfokus pada penguatan nilai-nilai dasar keislaman, kesalmanan, adab, tauhid, serta hubungan manusia dengan agama, alam semesta, dan peradaban.</p>
-    <dl class="facts">
-      <dt>Tempat</dt><dd>Masjid Salman ITB, Bandung</dd>
-      <dt>Durasi</dt><dd>2 hari 1 malam</dd>
-      <dt>Peserta</dt><dd>Mahasiswa Muslim aktif (D3/D4/S1 sederajat)</dd>
-    </dl>
+    <p class="facts">Masjid Salman ITB, Bandung &nbsp;·&nbsp; 2 hari 1 malam &nbsp;·&nbsp; Mahasiswa Muslim aktif (D3/D4/S1)</p>
   </section>
 
   <section id="event">
     <h2>Event</h2>
-    <div id="events"></div>
+    <div class="grid" id="grid"></div>
   </section>
 
   <section id="jadwal">
     <h2>Jadwal</h2>
-    <table id="jadwal-tabel"></table>
+    <div class="timeline" id="timeline"></div>
   </section>
 
   <section id="info">
     <h2>Info</h2>
-    <details open><summary>Bagaimana cara mendaftar?</summary><p>Pilih event, klik tombol Daftar, isi formulir, lalu gabung ke grup WhatsApp peserta yang tertera setelah mendaftar.</p></details>
-    <details><summary>Apakah ada biaya?</summary><p>Informasi biaya tertera di halaman pendaftaran masing-masing event.</p></details>
-    <details><summary>Apa yang perlu dibawa?</summary><p>Bukti pendaftaran, identitas diri, dan perlengkapan pribadi.</p></details>
-    <p class="contact">Pertanyaan lain: <a href="#">WhatsApp panitia</a> · <a href="#">Instagram</a></p>
+    <div class="faq">
+      <details open><summary>Bagaimana cara mendaftar?</summary><p>Pilih event yang kamu minati, klik tombol Daftar, isi formulir, lalu gabung ke grup WhatsApp peserta yang tertera setelah pendaftaran.</p></details>
+      <details><summary>Apakah ada biaya pendaftaran?</summary><p>Sebagian besar kegiatan gratis. Jika ada biaya, informasinya tertera di halaman pendaftaran masing-masing event.</p></details>
+      <details><summary>Apa yang perlu dibawa saat hadir?</summary><p>Bukti pendaftaran (screenshot), identitas diri, dan perlengkapan pribadi sesuai jenis kegiatan.</p></details>
+      <details><summary>Siapa yang bisa dihubungi?</summary><p>Hubungi panitia lewat kontak di bawah ini jika ada pertanyaan.</p></details>
+    </div>
+    <div class="contact">
+      <a href="#">WhatsApp Panitia</a>
+      <a href="#">Instagram</a>
+      <a href="#">Email</a>
+    </div>
   </section>
 </main>
 
 <footer>© 2026 Salman Spiritual Camp (SSC) 92</footer>
 
+<nav class="dock" id="dock" aria-label="Navigasi utama">
+  <a href="#event" data-t="event" class="on">Event</a>
+  <a href="#jadwal" data-t="jadwal">Jadwal</a>
+  <a href="#info" data-t="info">Info</a>
+</nav>
+
 <script>
 /* ISI DATA EVENT DI SINI.
-   status: "buka" (pendaftaran dibuka) atau "tutup"
+   status: "buka" | "segera" | "selesai"
+   gambar: nama file poster (mis. "poster1.jpg") atau kosongkan
    link: alamat formulir pendaftaran */
 const EVENTS = [
-  { tanggal:"2026-01-17", jam:"16:00", judul:"Event contoh pertama", deskripsi:"Deskripsi singkat kegiatan.", lokasi:"Masjid Salman ITB", status:"buka", link:"#" },
-  { tanggal:"2026-01-24", jam:"08:00", judul:"Event contoh kedua", deskripsi:"Deskripsi singkat kegiatan.", lokasi:"Masjid Salman ITB", status:"buka", link:"#" },
-  { tanggal:"2026-02-07", jam:"09:00", judul:"Event contoh ketiga", deskripsi:"Deskripsi singkat kegiatan.", lokasi:"Masjid Salman ITB", status:"tutup", link:"" }
+  { tanggal:"2026-01-17", jam:"16:00", judul:"Event contoh pertama", deskripsi:"Deskripsi singkat kegiatan.", lokasi:"Masjid Salman ITB", status:"buka", gambar:"", warna:["#2b5aa8","#1b3b6b"], link:"#" },
+  { tanggal:"2026-01-24", jam:"08:00", judul:"Event contoh kedua", deskripsi:"Deskripsi singkat kegiatan.", lokasi:"Masjid Salman ITB", status:"buka", gambar:"", warna:["#2b5aa8","#1b3b6b"], link:"#" },
+  { tanggal:"2026-02-07", jam:"09:00", judul:"Event contoh ketiga", deskripsi:"Deskripsi singkat kegiatan.", lokasi:"Masjid Salman ITB", status:"segera", gambar:"", warna:["#2b5aa8","#1b3b6b"], link:"" }
 ];
 
-const BLN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const LABEL = { buka:"Pendaftaran dibuka", segera:"Segera dibuka", selesai:"Selesai" };
+const BLN = ["JAN","FEB","MAR","APR","MEI","JUN","JUL","AGU","SEP","OKT","NOV","DES"];
+const tgl = e => new Date(e.tanggal+"T00:00:00");
+const fmt = e => { const d = tgl(e); return `${d.getDate()} ${BLN[d.getMonth()]} · ${e.jam} WIB`; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const tgl = e => new Date(e.tanggal + "T00:00:00");
 const urut = [...EVENTS].sort((a,b) => a.tanggal.localeCompare(b.tanggal));
 
-document.getElementById("events").innerHTML = urut.map(e => {
-  const d = tgl(e);
-  return `<article class="event">
-    <div class="when"><b>${d.getDate()}</b><span>${BLN[d.getMonth()]}</span></div>
-    <div>
+/* bintang */
+(function(){
+  const box = document.getElementById("stars");
+  for(let i=0;i<90;i++){
+    const s = document.createElement("i"); s.className="star";
+    s.style.left = Math.random()*100+"%"; s.style.top = Math.random()*100+"%";
+    s.style.animationDelay = (Math.random()*4)+"s";
+    s.style.transform = `scale(${0.6+Math.random()*1.2})`;
+    box.appendChild(s);
+  }
+})();
+
+document.getElementById("grid").innerHTML = urut.map(e => `
+  <article class="card">
+    <div class="poster" style="background:linear-gradient(135deg,${e.warna[0]},${e.warna[1]})">
+      ${e.gambar ? `<img src="${esc(e.gambar)}" alt="Poster ${esc(e.judul)}" loading="lazy">` : `<span class="pnum">${tgl(e).getDate()}</span>`}
+    </div>
+    <div class="body">
+      <div class="stat ${e.status}">${LABEL[e.status]}</div>
+      <div class="date">${fmt(e)}</div>
       <h3>${esc(e.judul)}</h3>
       <p>${esc(e.deskripsi)}</p>
-      <div class="meta">${esc(e.jam)} WIB · ${esc(e.lokasi)}</div>
-      <div class="status ${e.status}">${e.status === "buka"
-        ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">Daftar</a>`
-        : "Pendaftaran ditutup"}</div>
+      <div class="loc">${esc(e.lokasi)}</div>
+      ${e.status==="buka" ? `<a class="btn" href="${esc(e.link)}" target="_blank" rel="noopener">Daftar</a>`
+        : `<span class="btn off">${e.status==="segera" ? "Belum dibuka" : "Selesai"}</span>`}
     </div>
-  </article>`;
-}).join("");
+  </article>`).join("");
 
-document.getElementById("jadwal-tabel").innerHTML = urut.map(e => {
-  const d = tgl(e);
-  return `<tr><th>${d.getDate()} ${BLN[d.getMonth()]} ${d.getFullYear()}</th><td class="t">${esc(e.jam)} WIB</td><td>${esc(e.judul)}</td></tr>`;
-}).join("");
+document.getElementById("timeline").innerHTML = urut
+  .map(e => `<div class="t-item"><div class="d">${fmt(e)}</div><h4>${esc(e.judul)}</h4><p>${esc(e.lokasi)}</p></div>`).join("");
+
+/* nav aktif saat scroll */
+const links = [...document.querySelectorAll("#dock a")];
+const io = new IntersectionObserver(es => {
+  es.forEach(en => { if(en.isIntersecting){
+    links.forEach(l => l.classList.toggle("on", l.dataset.t === en.target.id));
+  }});
+}, { rootMargin:"-45% 0px -50% 0px" });
+["event","jadwal","info"].forEach(id => io.observe(document.getElementById(id)));
 </script>
 </body>
 </html>
