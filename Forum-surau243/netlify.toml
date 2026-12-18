@@ -1,0 +1,7 @@
+[build]
+  base = "Forum-surau243"
+  publish = "web"
+  command = "pip3 install --quiet Pillow && python3 build_web.py && bash fetch_assets.sh"
+
+[build.environment]
+  PYTHON_VERSION = "3.11"
