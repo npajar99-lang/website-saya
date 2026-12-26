@@ -51,6 +51,12 @@ const GARIS_IKON = {
   kiriman: 'M4 14v6h16v-6M12 15V4M8 8l4-4 4 4',
   nilai: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
   umum: 'M4 10v4h3l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6',
+  anonim: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
+  galeri: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01',
+  ibadah: 'M4 20v-7a8 8 0 0 1 16 0v7M3 20h18M10 20v-4a2 2 0 0 1 4 0v4M12 5V2',
+  bingkai: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 15l3-6 3 6z',
+  tampilan: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+  info: 'M4 11 12 4l8 7M6 10v10h12V10',
   muat: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7',
   keluar: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4'
 };
@@ -101,18 +107,20 @@ function berandaPeserta() {
   const d = S.d, j = d.jadwal, isian = d.isian || [], t = Date.now();
   const sekali = isian.filter(f => !f.harian), terkirim = sekali.filter(f => f.terkirim).length;
   const harian = isian.find(f => f.harian);
-  const perlu = isian.filter(f => !f.terkirim && (f.menit && f.mulai ? f.sisa > 0 : f.buka));
+  const perlu = isian.filter(f => !f.terkirim && (f.menit && f.mulai ? f.sisa > 0 : f.buka) && !sudahTutup(f));
   const depan = agenda(t).find(a => a.status !== 'lewat');
-  return `${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari Nakes</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka chat</button></div>` : ''}${S.push === 'aktif' ? '' : kartuNotif()}${d.hasil ? `<div class="ds-card ds-hasil"><h3>${d.hasil.putusan === 'lulus' ? 'Kamu dinyatakan LOLOS' : 'Pengumuman: belum lolos'}</h3><p>${esc(d.hasil.pesan)}</p></div>` : ''}
+  const b = salatBerikut();
+  return `${kartuMaklumat()}${d.belumAnonim ? `<div class="ds-card ds-tugas"><span>${d.belumAnonim} pesan anonim baru</span><button class="btn fill sm" data-a="tab" data-v="anonim">Buka</button></div>` : ''}${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari Nakes</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka chat</button></div>` : ''}${S.push === 'aktif' ? '' : kartuNotif()}${d.hasil ? `<div class="ds-card ds-hasil"><h3>${d.hasil.putusan === 'lulus' ? 'Kamu dinyatakan LOLOS' : 'Pengumuman: belum lolos'}</h3><p>${esc(d.hasil.pesan)}</p></div>` : ''}
   <div class="ds-baris4">
     ${d.isian ? kartuAngka('Isian terkirim', `${terkirim}<span>/${sekali.length}</span>`, perlu.length ? `${perlu.length} menunggu diisi` : 'Tidak ada yang menunggu', 'isian', 'isian') : ''}
-    ${harian ? kartuAngka('Amalan harian', `${harian.hari || 0}<span> hari</span>`, harian.terkirim ? 'Hari ini sudah diisi' : harian.buka ? 'Hari ini belum diisi' : 'Ditutup', 'amalan', 'amalan') : ''}
-    ${kartuAngka('Wawancara', j && j.tgl ? tglPendek(j.tgl) : '–', j && j.tgl ? `${esc(j.jam) || 'jam menyusul'}${j.pw ? ' · ' + esc(j.pw) : ''}` : 'Jadwal menyusul', 'wawancara', 'wawancara')}
+    ${harian && terlihat('amalan') ? kartuAngka('Amalan harian', `${harian.hari || 0}<span> hari</span>`, harian.terkirim ? 'Hari ini sudah diisi' : harian.buka ? 'Hari ini belum diisi' : 'Ditutup', 'amalan', 'amalan') : ''}
+    ${!terlihat('wawancara') ? '' : kartuAngka('Wawancara', j && j.tgl ? tglPendek(j.tgl) : '–', j && j.tgl ? `${esc(j.jam) || 'jam menyusul'}${j.pw ? ' · ' + esc(j.pw) : ''}` : 'Jadwal menyusul', 'wawancara', 'wawancara')}
     ${kartuAngka('Agenda terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'jadwal', 'tahapan')}
   </div>
-  <div class="ds-dua">${kartuSambut(d.isian ? '<button class="btn fill sm" data-a="tab" data-v="isian">Buka isian</button>' : '')}${kartuHitung()}</div>
+  <div class="ds-dua">${terlihat('avatar') ? kartuAvatar() : kartuSambut(d.isian ? '<button class="btn fill sm" data-a="tab" data-v="isian">Buka isian</button>' : '')}<div class="ds-tumpuk">${kartuHitung()}${terlihat('ibadah') ? `<button class="ds-card ib-chip" data-ib="buka"><span><small>${esc(b.k.n)}</small><b>${b.nama} ${b.jam}</b></span><em id="ib-sisa">${sisaTeksSalat(b.ms)}</em></button>` : ''}</div></div>
+  ${kartuSlide()}
   <div class="ds-dua">${kartuTimeline()}${d.isian ? `<div class="ds-tumpuk"><section class="ds-card ds-tengah"><h3>Kelengkapan isian</h3>${cincin(terkirim, sekali.length)}<p>${terkirim} dari ${sekali.length} formulir terkirim</p></section>
-    <section class="ds-card"><h3>Perlu kamu kerjakan</h3>${perlu.map(f => `<div class="ds-tugas"><span>${esc(f.nama)}</span><button class="btn fill sm" data-a="bukaisian" data-id="${esc(f.id)}">${f.menit ? (f.mulai ? 'Lanjutkan' : 'Mulai') : 'Isi'}</button></div>`).join('') || '<p class="ds-kosong">Tidak ada isian yang menunggu.</p>'}</section></div>` : ''}</div>`;
+    <section class="ds-card"><h3>Perlu kamu kerjakan</h3>${perlu.map(f => `<div class="ds-tugas"><span>${esc(f.nama)}</span><button class="btn fill sm" data-a="bukaisian" data-id="${esc(f.id)}">${f.menit ? (f.mulai ? 'Lanjutkan' : 'Mulai') : 'Isi'}</button></div>`).join('') || '<p class="ds-kosong">Tidak ada isian yang menunggu.</p>'}</section>${kartuPapan()}</div>` : ''}</div>${kartuGaleri()}`;
 }
 function grafikFormulir() {
   const total = aktif().length;
@@ -135,7 +143,7 @@ function berandaPanitia() {
   const masuk = (d.isian || []).filter(f => !f.harian).reduce((n, f) => n + f.jumlah, 0);
   const depan = agenda(t).find(a => a.status !== 'lewat');
   const lolos = d.kelola ? aktif().filter(p => d.putusan[p.id] === 'lulus').length : 0;
-  return `<div class="ds-baris4">
+  return `${kartuMaklumat()}${d.ekspor ? '<div class="baris ft-unduh"><span></span><button class="btn sm" data-xl="1">Unduh semua data (Excel)</button></div>' : ''}<div class="ds-baris4">
     ${kartuAngka('Peserta SLS', total, total ? 'akun aktif' : 'Belum dimasukkan', 'peserta', 'peserta')}
     ${kartuAngka('Jadwal wawancara', `${terjadwal}<span>/${total}</span>`, 'peserta terjadwal', 'jadwal', 'jadwal')}
     ${d.isian && d.isian.length ? kartuAngka('Formulir terkirim', masuk, 'di luar isian harian', 'isian', 'isian') : ''}
@@ -143,7 +151,11 @@ function berandaPanitia() {
       : kartuAngka('Agenda terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'tahapan')}
   </div>
   <div class="ds-dua">${kartuSambut(`<button class="btn fill sm" data-a="tab" data-v="${d.isian && d.isian.length ? 'isian">Lihat jawaban peserta' : 'jadwal">Lihat jadwal wawancara'}</button>`)}${kartuHitung()}</div>
-  <div class="ds-dua">${kartuTimeline()}<div class="ds-tumpuk">${d.isian && d.isian.length && total ? grafikFormulir() : ''}${grafikWawancara()}</div></div>`;
+  ${kartuSlide()}
+  <div class="ds-dua">${kartuTimeline()}<div class="ds-tumpuk">${d.isian && d.isian.length && total ? grafikFormulir() : ''}${grafikWawancara()}${kartuPapan()}</div></div>${kartuGaleri()}`;
+}
+function berandaNakes() {
+  return `${kartuMaklumat()}<div class="ds-dua">${kartuTimeline()}<div class="ds-tumpuk">${kartuHitung()}${kartuPapan()}</div></div>${kartuSlide()}${kartuGaleri()}`;
 }
 
 /* ---------- kerangka ---------- */
@@ -159,7 +171,7 @@ function kerangka(menu, peran) {
       <div class="ds-alat"><div class="ds-jam"><b id="ds-jam">${jamTeks(Date.now())}</b><small>${tgl(new Date(Date.now() + WIB_MS).toISOString().slice(0, 10))} · WIB</small></div>
         <button class="ds-ikonbtn" data-a="segarkan" title="Muat ulang data" aria-label="Muat ulang data">${ikon('muat')}</button>
         <button class="ds-ikonbtn" data-a="keluar" title="Keluar" aria-label="Keluar">${ikon('keluar')}</button></div></div>
-    ${m[2]()}
+    ${typeof tombolPandu === 'function' && S.d.me.role === 'peserta' ? tombolPandu(m[0]) : ''}${m[2]()}
   </div></div>`;
 }
 

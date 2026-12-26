@@ -14,7 +14,7 @@ async function api(act, body) {
   return j;
 }
 async function muat() { S.d = await api('data'); render(); }
-function keluar() { S.tab = 'beranda'; S.token = ''; S.d = null; S.pilih = null; S.pin = null; S.pratinjau = null; S.hasilTempel = null; S.isi = null; S.rekap = null; S.am = null; if (typeof chatBaru === 'function') S.chat = chatBaru(); simpan('sls_seleksi_token', null); render(); }
+function keluar() { S.tab = 'beranda'; S.token = ''; S.d = null; S.pilih = null; S.pin = null; S.pratinjau = null; S.hasilTempel = null; S.isi = null; S.rekap = null; S.am = null; if (typeof chatBaru === 'function') { S.chat = chatBaru(); keluarFitur(); } simpan('sls_seleksi_token', null); render(); }
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -241,9 +241,9 @@ function pRekap() {
 }
 function pIsian() {
   if (S.rekap) return pRekap();
-  const d = S.d;
-  return `${d.isian.map(f => `<div class="kartu"><h3>${esc(f.nama)}</h3><p>${f.jumlah} dari ${aktif().length} peserta sudah mengirim${f.harian ? ' hari ini' : ''} · ${f.buka ? '<b class="stat ok">Dibuka</b>' : '<b class="stat">Ditutup</b>'}</p>
-    <div class="baris" style="justify-content:flex-start"><button class="btn fill sm" data-a="rekap" data-id="${esc(f.id)}">Lihat jawaban</button>${d.kelola ? `<button class="btn sm" data-a="bukaform" data-id="${esc(f.id)}" data-v="${f.buka ? 0 : 1}">${f.buka ? 'Tutup untuk peserta' : 'Buka untuk peserta'}</button>` : ''}</div></div>`).join('')}`;
+  const d = S.d, tutup = d.aturSembunyi ? d.aturSembunyi.form : {};
+  return `${d.isian.map(f => `<div class="kartu"><h3>${esc(f.nama)}</h3><p>${f.jumlah} dari ${aktif().length} peserta sudah mengirim${f.harian ? ' hari ini' : ''} · ${f.buka ? '<b class="stat ok">Dibuka</b>' : '<b class="stat">Ditutup</b>'}${tutup[f.id] ? ' · <b class="stat">Disembunyikan</b>' : ''}</p>
+    <div class="baris" style="justify-content:flex-start"><button class="btn fill sm" data-a="rekap" data-id="${esc(f.id)}">Lihat jawaban</button>${d.kelola ? `<button class="btn sm" data-a="bukaform" data-id="${esc(f.id)}" data-v="${f.buka ? 0 : 1}">${f.buka ? 'Tutup untuk peserta' : 'Buka untuk peserta'}</button>${d.aturSembunyi ? `<button class="btn sm" data-ft="sembunyi" data-j="form" data-id="${esc(f.id)}" data-v="${tutup[f.id] ? 0 : 1}">${tutup[f.id] ? 'Tampilkan ke peserta' : 'Sembunyikan'}</button>` : ''}` : ''}</div></div>`).join('')}`;
 }
 async function muatRekap(form, kunci) {
   const data = await api('rekap', { form: form.id, kunci: kunci || '' });
@@ -282,13 +282,17 @@ function sTahapan() {
   ${S.d.tahap.map(t => `<div class="kartu"><h3>${esc(t.nama)}</h3><p><b>${rentang(t)}</b></p><p>${petunjuk(t.info)}</p>${t.tautan ? `<p><a class="btn fill sm" href="${esc(t.tautan)}" target="_blank" rel="noopener">Buka tautan</a></p>` : ''}${kirimanTahap(t)}</div>`).join('')}`;
 }
 function vPeserta() {
-  const d = S.d, perlu = (d.isian || []).filter(f => !f.terkirim && (f.menit && f.mulai ? f.sisa > 0 : f.buka)).length;
+  const d = S.d, perlu = (d.isian || []).filter(f => !f.terkirim && (f.menit && f.mulai ? f.sisa > 0 : f.buka) && !sudahTutup(f)).length;
   const menu = [['beranda', 'Beranda', berandaPeserta]]
-    .concat(jenisHarian() ? [['amalan', 'Amalan harian', vAmalan]] : [])
+    .concat(jenisHarian() && terlihat('amalan') ? [['amalan', 'Amalan harian', vAmalan]] : [])
     .concat(d.isian ? [['isian', 'Isian', sIsian, perlu]] : [])
-    .concat([['wawancara', 'Wawancara', sWawancara]])
-    .concat(d.chat ? [['chat', 'Chat Nakes', sChat, d.belum || 0]] : [])
-    .concat([['tahapan', 'Tahapan', sTahapan]]);
+    .concat(terlihat('wawancara') ? [['wawancara', 'Wawancara', sWawancara]] : [])
+    .concat(d.chat && terlihat('chat') ? [['chat', 'Chat Nakes', sChat, d.belum || 0]] : [])
+    .concat(d.belumAnonim !== undefined ? [['anonim', 'Chat anonim', vAnonim, d.belumAnonim]] : [])
+    .concat(d.galeri && terlihat('galeri') ? [['galeri', 'Galeri', vGaleri]] : [])
+    .concat(terlihat('ibadah') ? [['ibadah', 'Ibadah', vIbadah]] : [])
+    .concat(terlihat('bingkai') ? [['bingkai', 'Bingkai foto', vBingkai]] : [])
+    .concat(terlihat('tahapan') ? [['tahapan', 'Tahapan', sTahapan]] : []);
   return kerangka(menu, 'Peserta SLS');
 }
 
@@ -331,7 +335,7 @@ function pJadwal() {
 function pNilai() {
   const d = S.d;
   if (!d.tahap.some(t => t.id === S.tahap)) S.tahap = d.tahap[0].id;
-  return `<div class="chips">${d.tahap.map(t => `<button class="chip" aria-pressed="${t.id === S.tahap}" data-a="pilihtahap" data-v="${esc(t.id)}">${esc(t.nama)}</button>`).join('')}</div>
+  return `${d.bobot ? panelBobot() : ''}<div class="chips">${d.tahap.map(t => `<button class="chip" aria-pressed="${t.id === S.tahap}" data-a="pilihtahap" data-v="${esc(t.id)}">${esc(t.nama)}</button>`).join('')}</div>
   <p class="hint">Skor hanya terlihat Kapro dan SC. Putusan terlihat peserta setelah diumumkan.</p>${kotakCari()}
   ${aktif().map(p => { const n = d.nilai.find(x => x.id === p.id && x.tahap === S.tahap) || { skor: '', catatan: '' };
     return `<form class="kartu" data-f="nilai" data-id="${esc(p.id)}" data-nama="${esc(p.nama.toLowerCase())}"><div class="baris"><b>${esc(p.nama)}</b><select data-putusan="${esc(p.id)}" style="width:auto">${[['', 'Belum diputuskan'], ['lulus', 'Lolos'], ['tidak', 'Tidak lolos']].map(([v, t]) => `<option value="${v}" ${(d.putusan[p.id] || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
@@ -362,18 +366,21 @@ function pTahap() {
 }
 function pUmum() {
   const u = S.d.umum, v = Object.values(S.d.putusan);
-  return `<form class="kartu isian" data-f="umum" style="max-width:none"><h3>Pengumuman akhir</h3><p>${v.filter(x => x === 'lulus').length} lolos, ${v.filter(x => x === 'tidak').length} tidak lolos, ${aktif().filter(p => !S.d.putusan[p.id]).length} belum diputuskan.</p>
+  return `${S.d.unggah ? pMaklumat() : ''}<form class="kartu isian" data-f="umum" style="max-width:none"><h3>Pengumuman akhir</h3><p>${v.filter(x => x === 'lulus').length} lolos, ${v.filter(x => x === 'tidak').length} tidak lolos, ${aktif().filter(p => !S.d.putusan[p.id]).length} belum diputuskan.</p>
   <label>Pesan untuk yang lolos<textarea name="lulus">${esc(u.lulus)}</textarea></label><label>Pesan untuk yang tidak lolos<textarea name="tidak">${esc(u.tidak)}</textarea></label>
   <label style="display:flex;gap:8px"><input type="checkbox" name="tampil" ${u.tampil ? 'checked' : ''}> Tampilkan hasil ke peserta sekarang</label><button class="btn fill">Simpan</button></form>`;
 }
 function vPanitia() {
   const d = S.d;
-  if (d.nakes) return kerangka([['chat', 'Chat peserta', pChat, d.belum || 0]], 'Tenaga kesehatan');
+  if (d.nakes) return kerangka([['chat', 'Chat peserta', pChat, d.belum || 0], ['info', 'Beranda', berandaNakes]].concat(d.galeri ? [['galeri', 'Galeri', vGaleri]] : [], [['ibadah', 'Ibadah', vIbadah]]), 'Tenaga kesehatan');
   const menu = [['beranda', 'Beranda', berandaPanitia], ['peserta', 'Peserta', pPeserta], ['jadwal', 'Jadwal wawancara', pJadwal]]
     .concat(d.isian && d.isian.length ? [['isian', 'Isian peserta', pIsian]] : [])
     .concat(d.kelola || (d.kiriman && tahapKiriman().length) ? [['kiriman', 'Kiriman peserta', pKiriman]] : [])
     .concat(d.chat ? [['chat', 'Chat Nakes', pChat, d.chat === 'balas' ? d.belum || 0 : 0]] : [])
-    .concat(d.kelola ? [['nilai', 'Penilaian', pNilai], ['tahap', 'Tahapan', pTahap], ['umum', 'Pengumuman', pUmum]] : []);
+    .concat(d.kelola ? [['nilai', 'Penilaian', pNilai], ['tahap', 'Tahapan', pTahap], ['umum', 'Pengumuman', pUmum]] : d.unggah ? [['umum', 'Pengumuman', pMaklumat]] : [])
+    .concat(d.galeri ? [['galeri', 'Galeri', vGaleri]] : [])
+    .concat(d.aturSembunyi ? [['tampilan', 'Atur tampilan', pTampilan, (d.laporanAnonim || []).length]] : [])
+    .concat([['ibadah', 'Ibadah', vIbadah], ['bingkai', 'Bingkai foto', vBingkai]]);
   return kerangka(menu, d.kelola ? 'Panitia pengelola' : d.isian && d.isian.length ? 'Panitia (boleh membaca data kesehatan)' : 'Panitia (hanya melihat)');
 }
 function saring() { const q = S.cari.toLowerCase(); document.querySelectorAll('[data-nama]').forEach(e => { e.hidden = !!q && !e.dataset.nama.includes(q); }); }
@@ -386,6 +393,7 @@ function render() {
   // di layar sempit daftar tab digeser supaya tab yang sedang dibuka tetap terlihat
   const tab = document.querySelector('.ds-nav [aria-selected="true"]');
   if (tab) tab.parentNode.scrollLeft = tab.offsetLeft - 40;
+  if (typeof sesudahRender === 'function') sesudahRender();
 }
 
 /* ---------- aksi ---------- */
@@ -407,7 +415,8 @@ document.addEventListener('click', e => {
   if (a === 'segarkan') return jalankan(async () => { await muat(); toast('Data terbaru dimuat.'); });
   if (a === 'tab' && v === 'amalan') return bukaAmalan();
   if (a === 'tab' && v === 'chat') return bukaChat();
-  if (a === 'tab') { S.tab = v; S.cari = ''; S.rekap = null; render(); scrollTo(0, 0); return ['beranda', 'kiriman', 'isian'].includes(v) ? jalankan(muat) : undefined; }
+  if (a === 'tab' && v === 'anonim') return bukaAnonim();
+  if (a === 'tab') { S.tab = v; S.cari = ''; S.rekap = null; render(); scrollTo(0, 0); return ['beranda', 'kiriman', 'isian', 'info', 'galeri', 'nilai', 'tampilan'].includes(v) ? jalankan(muat) : undefined; }
   if (a === 'bukaisian') return jalankan(() => bukaIsian(id));
   if (a === 'tutupisian') { S.isi = null; return jalankan(async () => { render(); scrollTo(0, 0); await muat(); }); }
   if (a === 'rekap') return jalankan(async () => { S.cari = ''; await muatRekap(S.d.isian.find(f => f.id === id)); scrollTo(0, 0); });
@@ -469,6 +478,7 @@ document.addEventListener('submit', e => {
     if (jenis === 'login') {
       const j = await api('login', { role: S.lg, id: S.pilih.id, pin: x.pin });
       S.token = j.token; simpan('sls_seleksi_token', j.token); S.pilih = null; S.tab = 'beranda'; await muat(); scrollTo(0, 0);
+      if (j.token && S.d.me.role === 'peserta' && (S.d.maklumat || []).some(m => !mkDitutup().includes(m.kode))) bunyikan('pengumuman');
     }
     if (jenis === 'kirim') {
       const berkas = f.elements.berkas.files[0];
@@ -500,5 +510,5 @@ document.addEventListener('submit', e => {
     }
   });
 });
-render();
-if (S.token) jalankan(muat);
+// menunggu semua berkas skrip lain siap
+document.addEventListener('DOMContentLoaded', () => { render(); if (S.token) jalankan(muat); });

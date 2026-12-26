@@ -5,7 +5,8 @@ const CHAT_JEDA = 6000, CHAT_JEDA_LATAR = 30000;
 const chatBaru = () => ({ peserta: '', pesan: null, utas: null, v: '', draf: {}, cari: '', memuat: false, terakhir: 0, galat: '' });
 S.chat = S.chat || chatBaru();
 S.push = ''; // '' belum diperiksa, 'aktif', atau 'mati'
-let mauChat = location.hash === '#chat';
+let mauChat = location.hash === '#chat', mauTab = (/^#(amalan|anonim|beranda)$/.exec(location.hash) || [])[1] || '';
+function bukaTab(t) { if (t === 'chat') return S.d.chat && bukaChat(); if (S.d.me.role !== 'peserta') t = 'beranda'; return t === 'amalan' ? bukaAmalan() : t === 'anonim' ? bukaAnonim() : (S.tab = 'beranda', jalankan(muat)); }
 
 const staf = () => S.d && S.d.me.role !== 'peserta';
 const bisaBalas = () => S.d && S.d.chat === 'balas';
@@ -113,7 +114,7 @@ function kartuNotif() {
   if (!pushBisa()) return kartu('<p class="hint">Notifikasi belum didukung di sini. Buka web lewat Chrome.</p>');
   if (Notification.permission === 'denied') return kartu('<b>Notifikasi diblokir</b><p class="hint">Izinkan di pengaturan situs, lalu muat ulang.</p>');
   if (S.push === 'aktif') return kartu('<div class="baris"><b>Notifikasi aktif di perangkat ini</b><button type="button" class="btn sm" data-ch="ujinotif">Coba notifikasi</button></div>', ' aktif');
-  return kartu('<p class="hint">Dapat pemberitahuan pesan walau web ditutup.</p><button type="button" class="btn fill sm" data-ch="notif">Aktifkan notifikasi</button>');
+  return kartu('<p class="hint">Pesan, pengumuman, dan pengingat amalan tetap masuk walau web ditutup.</p><button type="button" class="btn fill sm" data-ch="notif">Aktifkan notifikasi</button>');
 }
 const keBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function daftarPush() {
@@ -199,11 +200,12 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); e.target.form.requestSubmit();
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
-  if (!e.data || e.data.buka !== 'chat') return;
-  if (S.d && S.d.chat) { if (!S.isi) bukaChat(); } else mauChat = true;
+  const t = e.data && e.data.buka; if (!t) return;
+  if (S.d) { if (!S.isi) bukaTab(t); } else if (t === 'chat') mauChat = true; else mauTab = t;
 });
 
 setInterval(() => {
+  if (S.d && mauTab) { const t = mauTab; mauTab = ''; history.replaceState(null, '', location.pathname); if (!S.isi) bukaTab(t); }
   if (!S.d || !S.d.chat) return;
   sinkronPush();
   if (mauChat) { mauChat = false; history.replaceState(null, '', location.pathname); return bukaChat(); }

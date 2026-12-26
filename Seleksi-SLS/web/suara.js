@@ -1,0 +1,49 @@
+"use strict";
+/* Suara panduan. Teks di sini adalah naskah rekamannya.
+   Taruh rekaman di folder suara/ dengan nama <kode>.mp3, lalu tambahkan kodenya ke SUARA_ADA. Yang belum ada tampil sebagai tulisan saja. */
+const SUARA_ADA = [];
+const NASKAH = {
+  'halo-pagi': 'Assalamu\'alaikum, Sanak! Selamat pagi. Yuk mulai hari dengan amalan terbaikmu.',
+  'halo-siang': 'Assalamu\'alaikum, Sanak! Semoga harimu lancar.',
+  'halo-malam': 'Assalamu\'alaikum, Sanak! Sebelum istirahat, cek dulu amalanmu hari ini.',
+  'semangat-amalan': 'Amalan hari ini belum diisi. Ayo, sedikit demi sedikit!',
+  'semangat-isian': 'Masih ada isian yang menunggu. Kita selesaikan satu-satu, ya!',
+  'semangat-jadwal': 'Kamu belum memilih jadwal wawancara. Pilih sekarang, sebelum jamnya penuh!',
+  'semangat-ujian': 'Waktu assessment masih berjalan. Fokus, kamu pasti bisa!',
+  'senang-beres': 'Mantap! Semua tugasmu hari ini sudah beres.',
+  'senang-lima': 'Masya Allah, kamu masuk lima besar amalan! Pertahankan, dan tetap luruskan niat.',
+  'sedih-kemarin': 'Kemarin amalanmu kosong. Tidak apa-apa, kita mulai lagi hari ini.',
+  'marah-malam': 'Eits, sebentar lagi pukul sepuluh! Isi dulu amalanmu sebelum ditutup.',
+  'lolos': 'Alhamdulillah, barakallah! Kamu lolos. Sampai jumpa di LMD!',
+  'belum-lolos': 'Terima kasih sudah berjuang sejauh ini. Langkahmu tidak berhenti di sini.',
+  'pandu-beranda': 'Ini berandamu. Di sini ada agenda terdekat, timeline, dan hal yang perlu kamu kerjakan.',
+  'pandu-amalan': 'Isi amalan sesuai yang kamu kerjakan, lalu tekan kirim sebelum pukul sepuluh malam. Isi dengan jujur, ya.',
+  'pandu-isian': 'Pilih formulir yang sudah dibuka, isi sampai selesai, lalu tekan kirim.',
+  'pandu-wawancara': 'Pilih tanggal dan jam. Setelah itu, kirim konfirmasi ke pewawancara lewat WhatsApp.',
+  'pandu-chat': 'Butuh bantuan kesehatan? Tulis di sini. Kalau darurat, jangan tunggu balasan, langsung hubungi satu satu sembilan.',
+  'pandu-anonim': 'Di sini kamu bisa mengirim pesan tanpa nama. Tetap santun, dan laporkan pesan yang mengganggu.',
+  'pandu-galeri': 'Ini galeri foto, video, dan dokumen dari panitia. Ketuk untuk membukanya.',
+  'pandu-ibadah': 'Lihat waktu salat di kotamu, arah kiblat, dzikir pagi petang, dan musik Minang.',
+  'pandu-bingkai': 'Pilih fotomu, geser sampai pas, lalu simpan. Bingkai SLS terpasang otomatis.',
+  'pandu-tahapan': 'Ini urutan tahap seleksi beserta petunjuknya. Perhatikan tanggalnya.',
+  'pandu-ujian': 'Sebelum mulai, siapkan internet dan tempat yang tenang. Jangan keluar dari halaman. Pada kali ketiga, jawabanmu terkirim otomatis.',
+  'pandu-fisik': 'Lakukan pemanasan dulu. Kalau pusing, sesak, atau nyeri dada, berhenti dan segera minta bantuan.',
+  'ingat-pagi': 'Selamat pagi! Jangan lupa dzikir pagi dan amalan harimu.',
+  'ingat-sore': 'Sudah sore. Waktunya dzikir petang, lalu cek amalan yang belum.',
+  'ingat-malam': 'Amalanmu belum terisi. Isi sekarang, sebelum pukul sepuluh malam.',
+  'terkirim': 'Sudah terkirim. Terima kasih, Sanak!',
+  'pengumuman': 'Ada pengumuman baru dari panitia. Dibaca dulu, ya.'
+};
+const suaraAktif = () => simpan('sls_suara') !== '0';
+let pemutarSuara = null;
+function bunyikan(kode) {
+  if (!suaraAktif() || !SUARA_ADA.includes(kode)) return;
+  if (pemutarSuara) pemutarSuara.pause();
+  pemutarSuara = new Audio(`suara/${kode}.mp3`);
+  const m = typeof MU !== 'undefined' && MU.a && !MU.a.paused ? MU.a : null;
+  if (m) { m.volume = 0.15; pemutarSuara.onended = () => { m.volume = 0.7; }; }
+  pemutarSuara.play().catch(() => { if (m) m.volume = 0.7; }); // peramban menolak suara sebelum halaman disentuh
+}
+// tombol panduan hanya muncul kalau rekamannya sudah ada
+const tombolPandu = tab => SUARA_ADA.includes('pandu-' + tab) ? `<button class="btn sm" data-suara="pandu-${tab}">Dengarkan panduan</button>` : '';
+document.addEventListener('click', e => { const b = e.target.closest('[data-suara]'); if (b) bunyikan(b.dataset.suara); });

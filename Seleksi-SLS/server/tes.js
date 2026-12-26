@@ -3,7 +3,7 @@ let lulus = 0, gagal = 0;
 const cek = (n, c, x) => { if (c) lulus++; else { gagal++; console.log('GAGAL:', n, x === undefined ? '' : JSON.stringify(x)); } };
 const env = envUji(path.join(__dirname, 'Code.tpl.gs'));
 const P = env.post;
-cek('siapkan menyalin 5 panitia', env.api.siapkan() === 5);
+cek('siapkan menyalin 6 panitia', env.api.siapkan() === 6);
 cek('siapkan diulang tidak menggandakan', env.api.siapkan() === 0);
 const login = (role, id, pin = 'UJIC-OBA1') => P({ act: 'login', role, id, pin });
 const sc = login('panitia', 'sc').token, medik = login('panitia', 'medik').token;
@@ -80,6 +80,9 @@ const msdm = login('panitia', 'msdm').token, logistik = login('panitia', 'logist
 const F = (act, o, token = tAni) => P({ act, token, ...o });
 const info = () => F('data').isian;
 const satu = id => info().find(x => x.id === id);
+cek('komitmen tersembunyi sejak awal', info().length === 5 && !info().some(x => x.id === 'komitmen') && F('formulir', { form: 'komitmen' }).ok === false && F('isi', { form: 'komitmen', jawaban: {} }).ok === false);
+cek('peserta dan divisi lain tidak bisa mengatur yang tersembunyi', F('sembunyi', { jenis: 'form', id: 'komitmen', v: false }).err === 'izin' && P({ act: 'sembunyi', token: medik, jenis: 'form', id: 'komitmen', v: false }).err === 'izin');
+cek('SC menampilkan komitmen', P({ act: 'sembunyi', token: sc, jenis: 'form', id: 'komitmen', v: false }).ok);
 cek('daftar isian tanpa soal', info().length === 6 && !JSON.stringify(F('data')).includes('SOAL-RAHASIA') && !JSON.stringify(P({ act: 'data', token: sc })).includes('SOAL-RAHASIA'));
 cek('asesmen dan presensi tertutup di awal', !satu('asesmen').buka && !satu('tmawal').buka && satu('mcu').buka);
 cek('formulir tertutup tidak bisa dibuka atau diisi', F('formulir', { form: 'asesmen' }).ok === false && F('mulai', { form: 'asesmen' }).ok === false && F('isi', { form: 'tmawal', jawaban: { q1: 'Ya, saya hadir' } }).ok === false);
@@ -312,6 +315,93 @@ r = Q({ act: 'nakes', token: sc, id: 'nakes1' });
 cek('reset PIN Nakes memutus sesi lama', r.ok && Q({ act: 'data', token: nk }).err === 'auth' && !!masuk('panitia', 'nakes1', r.pin));
 Q({ act: 'nakes', token: sc, id: 'nakes1', aktif: false });
 cek('Nakes dinonaktifkan tidak bisa masuk', !masuk('panitia', 'nakes1', r.pin));
+}
+
+// ---------- ver 8 ----------
+{
+const e = envUji(path.join(__dirname, 'Code.tpl.gs')), Q = e.post;
+e.clock.fix = Date.parse('2026-12-28T03:00:00Z'); // 10.00 WIB
+e.api.siapkan(); e.api.siapkan();
+cek('pemicu pengingat hanya satu', e.pemicu.length === 1 && e.pemicu[0].getHandlerFunction() === 'ingatkanAmalan');
+const masuk = (role, id) => Q({ act: 'login', role, id, pin: 'UJICOBA1' }).token;
+const sc = masuk('panitia', 'sc'), medik = masuk('panitia', 'medik'), mm = masuk('panitia', 'mediamarketing'), log = masuk('panitia', 'logistik');
+Q({ act: 'impor', token: sc, teks: 'm1\nm2\nm3\nm4', simpan: true });
+const [m1, m2, m3, m4] = ['m1', 'm2', 'm3', 'm4'].map(i => masuk('peserta', i));
+const isi = (t, hari, jawaban) => Q({ act: 'isi', token: t, form: 'amyau', kunci: hari, jawaban });
+const penuh = { q1: '5 kali', q2: 'Hikmah hari ini panjang sekali', jk: 'Putra', pushup: '25' };
+// papan
+cek('papan kosong', Q({ act: 'data', token: m1 }).papan.atas.length === 0 && !Q({ act: 'data', token: m1 }).papan.saya);
+cek('isi amalan', isi(m1, '2026-12-28', penuh).ok && isi(m2, '2026-12-28', { ...penuh, pushup: '10' }).ok && isi(m3, '2026-12-28', { ...penuh, jk: 'Putri', pushup: '20', khusus: '1' }).ok);
+let d = Q({ act: 'data', token: m2 }).papan;
+cek('skor setara dan seri', d.atas[0].t === 100 && d.atas[1].t === 100 && d.atas[1].pos === 1 && d.saya.pos === 3 && d.saya.t === 75 && d.jumlah === 4, d);
+cek('papan tidak membawa id', !JSON.stringify(d).includes('"m1"') && d.atas[2].saya === true);
+cek('papan tampil untuk panitia mana pun', Q({ act: 'data', token: log }).papan.atas.length === 3);
+isi(m2, '2026-12-28', penuh);
+cek('isian diperbarui tidak menggandakan poin', Q({ act: 'data', token: m2 }).papan.saya.t === 100 && e.ss.tabs.poin.rows.filter(x => x[0] === 'm2').length === 1);
+Q({ act: 'hapusIsian', token: sc, form: 'amyau', id: 'm2', kunci: '2026-12-28' });
+cek('hapus isian menghapus poin', !Q({ act: 'data', token: m2 }).papan.saya);
+e.ss.tabs.poin.rows.length = 1; e.api.siapkan();
+cek('siapkan menghitung ulang poin', Q({ act: 'data', token: m1 }).papan.saya.t === 100);
+cek('amalan rata-rata untuk SC saja', Q({ act: 'data', token: sc }).amalan.m1 === 100 && Q({ act: 'data', token: medik }).amalan === undefined);
+// pengingat
+const ep = n => 'https://fcm.googleapis.com/fcm/send/perangkat-' + n;
+['m1', 'm2'].forEach((i, k) => Q({ act: 'pushSimpan', token: [m1, m2][k], endpoint: ep(i) }));
+e.push.kiriman.length = 0;
+cek('di luar jam pengingat diam', e.api.ingatkanAmalan() === 0);
+e.clock.fix = Date.parse('2026-12-28T09:20:00Z'); // 16.20 WIB
+cek('hanya yang belum mengisi diingatkan', e.api.ingatkanAmalan() === 1 && e.push.kiriman[0].url === ep('m2'));
+cek('satu kali tiap jam', e.api.ingatkanAmalan() === 0);
+cek('teks notifikasi sesuai jenis', /belum diisi.*22\.00/.test(Q({ act: 'pushApa', endpoint: ep('m2') }).teks) && Q({ act: 'pushApa', endpoint: 'x' }).ok);
+cek('atur pengingat', Q({ act: 'pengingat', token: sc, aktif: true, jam: [] }).ok === false && Q({ act: 'pengingat', token: sc, aktif: true, jam: [18, 99, 18] }).ok && Q({ act: 'data', token: sc }).pengingat.jam.join() === '18' && Q({ act: 'pengingat', token: m1, aktif: false }).err === 'izin');
+// galeri
+const b64 = s => Buffer.from(s).toString('base64'), mini = 'data:image/jpeg;base64,' + b64('kecil');
+cek('media marketing mengunggah', Q({ act: 'galeriTambah', token: mm, judul: '=RUMUS', berkas: 'a.jpg', data: b64('foto'), mini }).ok);
+cek('pdf dan video diterima, exe dan zip ditolak', Q({ act: 'galeriTambah', token: sc, judul: 'Panduan', berkas: 'a.pdf', data: b64('pdf') }).ok && Q({ act: 'galeriTambah', token: sc, berkas: 'v.mp4', data: b64('v') }).ok && !Q({ act: 'galeriTambah', token: sc, berkas: 'v.exe', data: b64('v') }).ok && !Q({ act: 'galeriTambah', token: sc, berkas: 'v.zip', data: b64('v') }).ok);
+cek('tautan galeri', Q({ act: 'galeriTambah', token: sc, judul: 'YT', tautan: 'https://youtu.be/abcdefghijk' }).ok && !Q({ act: 'galeriTambah', token: sc, judul: 'x', tautan: 'javascript:alert(1)' }).ok);
+cek('peserta dan divisi lain tidak bisa mengunggah', Q({ act: 'galeriTambah', token: m1, berkas: 'a.jpg', data: b64('x') }).err === 'izin' && Q({ act: 'galeriTambah', token: medik, berkas: 'a.jpg', data: b64('x') }).err === 'izin');
+let g = Q({ act: 'galeri', token: m1 });
+cek('peserta melihat galeri', g.jumlah === 4 && g.isi[3].mini === mini && g.isi[3].judul === '=RUMUS' && !JSON.stringify(g).includes('1f0'), g);
+cek('peserta mengambil berkas', Buffer.from(Q({ act: 'media', token: m1, kode: g.isi[3].kode }).data, 'base64').toString() === 'foto');
+cek('tanpa sesi ditolak', Q({ act: 'media', kode: g.isi[3].kode }).err === 'auth');
+cek('slide hanya foto', !Q({ act: 'galeriTambah', token: mm, tempat: 'slide', berkas: 'a.pdf', data: b64('x') }).ok && Q({ act: 'galeriTambah', token: mm, tempat: 'slide', berkas: 'a.png', data: b64('s') }).ok && Q({ act: 'data', token: m1 }).slide.length === 1 && Q({ act: 'galeri', token: m1 }).jumlah === 4);
+cek('hapus galeri membuang berkas', Q({ act: 'galeriHapus', token: mm, kode: g.isi[3].kode }).ok && Q({ act: 'galeri', token: m1 }).jumlah === 3 && [...e.drive.berkas.values()].filter(x => x.buang).length === 1);
+// pengumuman
+e.push.kiriman.length = 0;
+let r = Q({ act: 'maklumat', token: sc, judul: 'Kumpul pukul 8', isi: 'Bawa <b>alat tulis</b>', berkas: 'u.pdf', data: b64('u') });
+cek('pengumuman terkirim dan memberi tahu', r.ok && r.terkirim === 2 && /Kumpul pukul 8/.test(Q({ act: 'pushApa', endpoint: ep('m1') }).teks), r);
+const mk = Q({ act: 'data', token: m1 }).maklumat;
+cek('pengumuman tampil dengan lampiran', mk.length === 1 && mk[0].jenis === 'pdf' && Q({ act: 'media', token: m1, kode: mk[0].media }).ok && Q({ act: 'galeri', token: m1 }).jumlah === 3);
+cek('hapus pengumuman', Q({ act: 'maklumatHapus', token: m1, kode: mk[0].kode }).err === 'izin' && Q({ act: 'maklumatHapus', token: sc, kode: mk[0].kode }).ok && Q({ act: 'data', token: m1 }).maklumat.length === 0);
+// anonim
+e.push.kiriman.length = 0;
+r = Q({ act: 'anonimKirim', token: m1, tujuan: 'm2', teks: 'Semangat ya' });
+cek('pesan anonim terkirim dan memberi tahu', r.ok && e.push.kiriman.length === 1 && e.push.kiriman[0].url === ep('m2'));
+let x = Q({ act: 'anonim', token: m2 });
+cek('penerima tidak tahu pengirim', x.daftar.length === 1 && x.belum === 1 && /^[A-Z][a-z]+ \d{3}$/.test(x.daftar[0].nama) && !/Ani|"m1"/.test(JSON.stringify(x)), x);
+cek('lencana di beranda', Q({ act: 'data', token: m2 }).belumAnonim === 1);
+x = Q({ act: 'anonim', token: m2, utas: r.utas });
+cek('membuka menandai dibaca', x.pesan.length === 1 && !x.pesan[0].aku && x.belum === 0 && !/Ani|"m1"/.test(JSON.stringify(x)));
+cek('membalas', Q({ act: 'anonimKirim', token: m2, utas: r.utas, teks: 'Makasih' }).ok && Q({ act: 'anonim', token: m1, utas: r.utas }).pesan[1].aku === false && Q({ act: 'anonim', token: m1 }).daftar[0].nama === 'Budi Contoh');
+cek('orang ketiga tidak bisa membuka atau menulis', !Q({ act: 'anonim', token: m3, utas: r.utas }).ok && !Q({ act: 'anonimKirim', token: m3, utas: r.utas, teks: 'x' }).ok && !Q({ act: 'anonimLapor', token: m3, kode: x.pesan[0].kode }).ok);
+cek('panitia tidak bisa membuka percakapan', Q({ act: 'anonim', token: sc, utas: r.utas }).err === 'izin' && Q({ act: 'data', token: sc }).laporanAnonim.length === 0);
+cek('ke diri sendiri ditolak', !Q({ act: 'anonimKirim', token: m1, tujuan: 'm1', teks: 'x' }).ok);
+Q({ act: 'anonimKirim', token: m1, utas: 'ruang', teks: 'Halo semua' }); Q({ act: 'anonimKirim', token: m3, utas: 'ruang', teks: 'Halo juga' });
+let rg = Q({ act: 'anonim', token: m2, utas: 'ruang' });
+cek('ruang bersama memakai samaran', rg.pesan.length === 2 && rg.pesan[0].nama !== rg.pesan[1].nama && !/Ani|Citra|"m1"|"m3"/.test(JSON.stringify(rg.pesan)), rg);
+cek('lapor membuka identitas hanya ke Kapro/SC', Q({ act: 'anonimLapor', token: m2, kode: rg.pesan[0].kode }).ok && Q({ act: 'data', token: sc }).laporanAnonim[0].nama === 'Ani Contoh' && Q({ act: 'data', token: medik }).laporanAnonim === undefined);
+cek('bisukan', Q({ act: 'anonimTindak', token: sc, kode: rg.pesan[0].kode, aksi: 'bisu', v: true }).ok && !Q({ act: 'anonimKirim', token: m1, utas: 'ruang', teks: 'x' }).ok && Q({ act: 'anonimTindak', token: sc, kode: rg.pesan[0].kode, aksi: 'bisu', v: false }).ok);
+cek('hapus pesan dilaporkan', Q({ act: 'anonimTindak', token: sc, kode: rg.pesan[0].kode, aksi: 'hapus' }).ok && Q({ act: 'anonim', token: m2, utas: 'ruang' }).pesan[0].teks === '(dihapus panitia)' && Q({ act: 'data', token: sc }).laporanAnonim.length === 0);
+cek('pesan yang tidak dilaporkan tidak bisa ditindak', !Q({ act: 'anonimTindak', token: sc, kode: rg.pesan[1].kode, aksi: 'hapus' }).ok);
+cek('blokir menutup dua arah', Q({ act: 'anonimBlokir', token: m2, utas: r.utas }).ok && !Q({ act: 'anonimKirim', token: m1, utas: r.utas, teks: 'x' }).ok && !Q({ act: 'anonimKirim', token: m1, tujuan: 'm2', teks: 'x' }).ok);
+cek('menu disembunyikan ikut menutup server', Q({ act: 'sembunyi', token: sc, jenis: 'menu', id: 'anonim', v: true }).ok && !Q({ act: 'anonim', token: m1 }).ok && Q({ act: 'data', token: m1 }).sembunyi.join() === 'anonim');
+Q({ act: 'sembunyi', token: sc, jenis: 'menu', id: 'papan', v: true });
+cek('papan disembunyikan dari peserta saja', !Q({ act: 'data', token: m1 }).papan && !!Q({ act: 'data', token: sc }).papan);
+// bobot dan ekspor
+cek('bobot harus 100', !Q({ act: 'bobot', token: sc, bobot: { asesmen: 50 } }).ok && Q({ act: 'bobot', token: sc, bobot: { asesmen: '40', wawancara: '35,5', amalan: 24.5, ngawur: 9 } }).ok && Q({ act: 'data', token: sc }).bobot.amalan === 24.5 && Q({ act: 'bobot', token: medik, bobot: {} }).err === 'izin');
+const eks = Q({ act: 'ekspor', token: sc }), em = Q({ act: 'ekspor', token: medik });
+cek('ekspor SC lengkap', eks.form.length === 6 && eks.peserta.length === 4 && eks.form.find(f => f.harian).isi.length === 2 && !!eks.nilai);
+cek('ekspor Medik hanya kesehatan', em.form.map(f => f.id).join() === 'mcu,fisik,amyau' && em.nilai === undefined && em.jadwal === undefined);
+cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }).err === 'izin' && Q({ act: 'ekspor', token: m1 }).err === 'izin' && Q({ act: 'ekspor', token: mm }).err === 'izin');
 }
 console.log(lulus + ' lulus, ' + gagal + ' gagal');
 process.exit(gagal ? 1 : 0);

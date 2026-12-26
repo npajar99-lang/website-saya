@@ -28,7 +28,7 @@ Perubahan kode berikutnya: Deploy > Manage deployments > pensil > New version (a
 1. Di Apps Script, hapus semua isi `Code.gs`, tempel isi `Code_Seleksi.gs` yang baru, lalu Simpan.
 2. Jalankan fungsi `siapkan` sekali (membuat tab baru dan meminta izin Drive).
 3. Deploy > Manage deployments > ikon pensil > Version: **New version** > Deploy. Alamat `/exec` tidak berubah.
-4. Buka alamat `/exec`: harus tampil `"ver":7`.
+4. Buka alamat `/exec`: harus tampil `"ver":8`.
 
 Jangan membuat "New deployment", karena alamatnya akan berbeda.
 
@@ -38,7 +38,7 @@ Formulir diisi langsung di web, jawabannya masuk ke tab `jawaban` di Sheet, berk
 
 | Formulir | Awalnya | Dibaca oleh |
 |---|---|---|
-| Surat komitmen & konfirmasi kehadiran | dibuka | Kapro, SC |
+| Surat komitmen & konfirmasi kehadiran | disembunyikan sampai pengumuman tahap akhir | Kapro, SC |
 | Medical check-up (MCU) | dibuka | Kapro, SC, MSDM, Medik |
 | Pengumpulan tes fisik | dibuka | Kapro, SC, MSDM, Medik |
 | Amalan yaumi & pembiasaan fisik (harian, halaman Amalan harian, batas pukul 22.00 WIB) | dibuka | Kapro, SC, MSDM, Medik |
@@ -90,3 +90,22 @@ Sesudah memilih jadwal, peserta melihat tombol **Kirim konfirmasi ke pewawancara
 - **Notifikasi:** tiap orang menekan "Aktifkan notifikasi" sekali di perangkatnya, lalu "Coba notifikasi". Isi pesan tidak ikut dikirim ke layanan notifikasi.
 - **iPhone:** iOS 16.4 ke atas, dan web harus ditambahkan ke Layar Utama lewat Safari lebih dulu.
 - **Batas:** notifikasi bergantung pada baterai, mode senyap, dan internet perangkat; di laptop peramban harus berjalan. Pesan muncul di halaman chat dalam beberapa detik, bukan seketika. Kuota harian Apps Script terbatas, jadi tutup halaman chat kalau tidak dipakai.
+
+## Fitur server versi 8
+
+Setelah menempel kode, jalankan `siapkan` lagi dan setujui izin pemicu (dipakai pengingat amalan tiap jam).
+
+- **Atur tampilan** (Kapro, SC): sembunyikan atau tampilkan formulir dan menu peserta, jam pengingat amalan, dan laporan chat anonim.
+- **Pengumuman** dan **Galeri** (Kapro, SC, Media Marketing): pengumuman mengirim notifikasi ke semua perangkat terdaftar. Berkas maksimal 10 MB; video besar lewat tautan YouTube atau Drive. Slide beranda paling banyak 10 foto.
+- **Penilaian**: bobot tiap seleksi harus berjumlah 100%. Komponen "Amalan harian" terisi otomatis dari rata-rata poin harian. Komponen yang belum diisi dihitung 0.
+- **Unduh semua data (Excel)** di beranda: Kapro dan SC mendapat semuanya; MSDM dan Medik hanya data kesehatan dan amalan.
+- **Papan amalan**: skor harian 0-100 (poin dibagi poin maksimal), dijumlahkan. Nama lima teratas terlihat semua akun.
+- **Chat anonim**: peserta lain tidak menerima identitas pengirim. Kapro dan SC melihat pengirim hanya pada pesan yang dilaporkan. Tab `anonim` di Sheet tetap memuat kode akun, jadi pemegang Sheet bisa menelusurinya.
+- **Suara panduan**: taruh rekaman di `web/suara/<kode>.mp3`, lalu tambahkan kodenya ke `SUARA_ADA` di `web/suara.js`. Suara hanya berbunyi saat web terbuka; notifikasi memakai bunyi bawaan perangkat.
+
+## Sumber
+
+- Koordinat kabupaten/kota: github.com/cahyadsn/wilayah (MIT). Waktu salat dihitung dengan kriteria Kemenag RI.
+- Arah kiblat: perhitungan arah ke Ka'bah, sejalan dengan Fatwa MUI Nomor 5 Tahun 2010.
+- Dzikir: fitrahive/dua-dhikr dan aliifam/almatsurat (MIT). Huruf: Amiri Quran (SIL OFL).
+- Avatar: dibuat sendiri dengan three.js (MIT), sumbernya di `sumber/`. Musik: instrumental sintesis buatan sendiri.

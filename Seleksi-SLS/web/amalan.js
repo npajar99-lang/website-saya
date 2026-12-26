@@ -26,6 +26,7 @@ function poinHari(butir, data) {
   return { p, mx };
 }
 
+const sudahTutup = f => !!f.harian && !!f.batas && jamTeks(Date.now()).slice(0, 5) > f.batas; // isian hari ini sudah lewat batas jam
 const jenisHarian = () => (S.d && S.d.isian || []).find(f => f.harian);
 const hariIso = n => new Date(n * HARI_MS).toISOString().slice(0, 10);
 const kunciAm = () => `sls_draf_${S.d.me.id}_amyau_${S.am.kunci}`;
@@ -126,7 +127,7 @@ function vAmalan() {
       ${kalenderAmalan()}<p class="am-ringkas"><b>${a.riwayat.length}</b> hari terisi · <b>${beruntun()}</b> hari beruntun${a.terkirim ? ' · hari ini sudah dikirim' : ''}</p></section>
     <section class="ds-card ds-tengah"><h3>Poin ${hariIni ? 'hari ini' : 'isianmu hari ini'}</h3><div id="am-poin">${cincinPoin(P.p, P.mx)}</div><p>2 poin sesuai target, 1 poin kurang dari target</p></section></div>
   ${hariIni ? `<div class="am-isi">${isi}<button class="btn fill am-kirim" data-a="am-simpan"${tutup ? ' disabled' : ''}>${a.terkirim ? 'Perbarui isian hari ini' : 'Kirim amalan hari ini'}</button>
-    <p class="hint">Dibaca Kapro, SC, MSDM, dan Medik.</p></div>` : hariLama()}`;
+    <p class="hint">Isianmu dibaca Kapro, SC, MSDM, dan Medik. Nama dan total poinmu tampil di papan amalan.</p></div>` : hariLama()}`;
 }
 
 /* ---------- mengisi ---------- */

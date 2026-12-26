@@ -52,7 +52,10 @@ function buatEnv(kode, lama) {
   const prop = new Map(), push = { kiriman: [], kode: () => 201 };
   const PropertiesService = { getScriptProperties: () => ({ getProperty: k => prop.get(k) ?? null, setProperty: (k, v) => prop.set(k, v) }) };
   const UrlFetchApp = { fetchAll: list => list.map(q => { push.kiriman.push(q); const k = push.kode(q.url); return { getResponseCode: () => k }; }) };
+  const pemicu = [];
+  const ScriptApp = { getProjectTriggers: () => pemicu.slice(), deleteTrigger: x => pemicu.splice(pemicu.indexOf(x), 1), newTrigger: f => ({ timeBased: () => ({ everyHours: n => ({ create: () => pemicu.push({ getHandlerFunction: () => f, n }) }) }) }) };
   const ctx = {
+    ScriptApp,
     PropertiesService, UrlFetchApp,
     Utilities, DriveApp, Date: D, console: { log() {} },
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: () => ssLama },
@@ -64,13 +67,13 @@ function buatEnv(kode, lama) {
   // Formulir uji: contoh rekaan di repo, atau berkas asli lewat variabel FORMULIR_UJI.
   const formulir = fs.readFileSync(process.env.FORMULIR_UJI || path.join(__dirname, 'formulir.contoh.json'), 'utf8');
   const sumber = fs.readFileSync(kode, 'utf8').replace(/\/\*FORMULIR\*\/[\s\S]*?\/\*AKHIR\*\//, () => formulir);
-  vm.runInContext(sumber + '\n;this.api={doPost,doGet,siapkan,hashPin_};', ctx);
-  return { ss, drive, clock, cache, prop, push, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
+  vm.runInContext(sumber + '\n;this.api={doPost,doGet,siapkan,hashPin_,ingatkanAmalan};', ctx);
+  return { ss, drive, clock, cache, prop, push, pemicu, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
 }
 // Data rekaan: semua PIN uji = UJICOBA1
 function akunRekaan(env) {
   const h = (r, i) => env.api.hashPin_(r, i, 'UJICOBA1');
-  const orang = [['panitia', 'kapro', 'Kapro'], ['panitia', 'sc', 'SC'], ['panitia', 'medik', 'Medik'], ['panitia', 'msdm', 'MSDM'], ['panitia', 'logistik', 'Logistik'], ['peserta', 'm1', 'Ani Contoh'], ['peserta', 'm2', 'Budi Contoh'], ['peserta', 'm3', 'Citra Contoh'], ['peserta', 'm4', 'Dodi Kembar'], ['peserta', 'm5', 'Dodi Kembar'], ['mentor', 'g1', 'Mentor Contoh']];
+  const orang = [['panitia', 'kapro', 'Kapro'], ['panitia', 'sc', 'SC'], ['panitia', 'medik', 'Medik'], ['panitia', 'msdm', 'MSDM'], ['panitia', 'logistik', 'Logistik'], ['panitia', 'mediamarketing', 'Media Marketing'], ['peserta', 'm1', 'Ani Contoh'], ['peserta', 'm2', 'Budi Contoh'], ['peserta', 'm3', 'Citra Contoh'], ['peserta', 'm4', 'Dodi Kembar'], ['peserta', 'm5', 'Dodi Kembar'], ['mentor', 'g1', 'Mentor Contoh']];
   return orang.map(([r, i, n]) => [r, i, n, 0, '', h(r, i), 1, '', 0, 1]);
 }
 function envUji(kode) {
@@ -81,13 +84,13 @@ module.exports = { buatEnv, envUji };
 if (require.main === module) {
   const env = envUji(path.join(__dirname, 'Code.tpl.gs'));
   env.api.siapkan();
-  const web = path.join(__dirname, '..', 'web'), jenis = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+  const web = path.join(__dirname, '..', 'web'), jenis = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
   http.createServer((q, res) => {
     if (q.method === 'POST') { const p = []; q.on('data', c => p.push(c)); q.on('end', () => res.end(JSON.stringify(env.post(JSON.parse(Buffer.concat(p)))))); return; }
     let f = q.url.split('?')[0]; if (f === '/') f = '/index.html';
     if (f === '/config.js') { res.setHeader('Content-Type', 'text/javascript'); return res.end("window.SELEKSI_API='/api'"); }
-    const file = path.join(web, path.basename(f));
-    if (!fs.existsSync(file)) { res.statusCode = 404; return res.end(); }
+    const file = path.join(web, path.normalize(decodeURIComponent(f)));
+    if (!file.startsWith(web) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; return res.end(); }
     res.setHeader('Content-Type', jenis[path.extname(file)] || 'application/octet-stream'); res.end(fs.readFileSync(file));
   }).listen(Number(process.argv[2] || 8799));
 }

@@ -8,7 +8,11 @@ out = pathlib.Path(sys.argv[3])
 penanda = r'/\*FORMULIR\*/([\s\S]*?)/\*AKHIR\*/'
 sumber = pathlib.Path(sys.argv[4]).read_text(encoding='utf-8')
 formulir = json.loads(re.search(penanda, sumber).group(1) if sys.argv[4].endswith('.gs') else sumber)
-for a, b in (('__SALT__', salt), ('__RAHASIA__', secrets.token_hex(32)), ('__ID_SHEET_LAMA__', sys.argv[2])):
+# rahasia lama dipakai lagi supaya sesi masuk dan samaran chat anonim tidak berubah
+ada_lama = re.search(r"const RAHASIA = '([0-9a-f]{64})'", out.read_text(encoding='utf-8')) if out.exists() else None
+rahasia = ada_lama.group(1) if ada_lama else secrets.token_hex(32)
+print('rahasia lama dipakai' if ada_lama else 'rahasia baru')
+for a, b in (('__SALT__', salt), ('__RAHASIA__', rahasia), ('__ID_SHEET_LAMA__', sys.argv[2])):
     isi = isi.replace("'%s'" % a, "'%s'" % b)
 # daftar pewawancara dan jenis kelamin peserta: dari berkas di folder yang sama dengan formulir, atau dari Code_Seleksi.gs lama
 for tanda, akhir, berkas, kosong in (('PW', 'AKHIR_PW', 'pewawancara.json', []), ('JK', 'AKHIR_JK', 'jk.json', {})):
