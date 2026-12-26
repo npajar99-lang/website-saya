@@ -4,3 +4,7 @@ Forum-surau243/web/index.html
 Forum-surau243/web/config.js
 Forum-surau243/web/musik/
 Forum-surau243/web/bc/
+# Berisi data peserta, jangan di-commit
+Forum-surau243/server/Code.gs
+Forum-surau243/server/secret.json
+DAFTAR_PIN*
