@@ -10,6 +10,19 @@ sumber = pathlib.Path(sys.argv[4]).read_text(encoding='utf-8')
 formulir = json.loads(re.search(penanda, sumber).group(1) if sys.argv[4].endswith('.gs') else sumber)
 for a, b in (('__SALT__', salt), ('__RAHASIA__', secrets.token_hex(32)), ('__ID_SHEET_LAMA__', sys.argv[2])):
     isi = isi.replace("'%s'" % a, "'%s'" % b)
+# daftar pewawancara dan jenis kelamin peserta: dari berkas di folder yang sama dengan formulir, atau dari Code_Seleksi.gs lama
+for tanda, akhir, berkas, kosong in (('PW', 'AKHIR_PW', 'pewawancara.json', []), ('JK', 'AKHIR_JK', 'jk.json', {})):
+    pola = r'/\*%s\*/([\s\S]*?)/\*%s\*/' % (tanda, akhir)
+    data = kosong
+    if sys.argv[4].endswith('.gs'):
+        ada = re.search(pola, sumber)
+        if ada: data = json.loads(ada.group(1))
+    else:
+        f = pathlib.Path(sys.argv[4]).parent / berkas
+        if f.exists(): data = json.loads(f.read_text(encoding='utf-8'))
+    ganti = '/*%s*/%s/*%s*/' % (tanda, json.dumps(data, ensure_ascii=False, separators=(',', ':')), akhir)
+    isi = re.sub(pola, lambda m: ganti, isi, count=1)
+    print(berkas, len(data))
 blok = '/*FORMULIR*/' + json.dumps(formulir, ensure_ascii=False, separators=(',', ':')) + '/*AKHIR*/'
 isi = re.sub(penanda, lambda m: blok, isi, count=1)
 out.write_text(isi, encoding='utf-8')

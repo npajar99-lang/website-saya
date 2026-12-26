@@ -24,7 +24,7 @@ const tautan = s => /^https:\/\/\S+$/.test(s || '') ? `<a href="${esc(s)}" targe
 
 /* ---------- masuk ---------- */
 function vMasuk() {
-  const tabs = [['peserta', 'Peserta', 'Yang lolos ke tahap seleksi'], ['panitia', 'Panitia', 'Per divisi']];
+  const tabs = [['peserta', 'Peserta', 'Peserta SLS 2027'], ['panitia', 'Panitia', 'Per divisi']];
   return `<div class="hero"><h2>Masuk</h2><p>Gunakan PIN yang sama dengan PIN Forum Surau.</p></div>
   <div class="lgtabs">${tabs.map(([k, t, s]) => `<button class="${S.lg === k ? 'on' : ''}" data-a="lg" data-v="${k}">${t}<small>${s}</small></button>`).join('')}</div>
   ${S.pilih ? `<form class="kartu isian" data-f="login"><b>${esc(S.pilih.nama)}</b><label>PIN<input type="password" name="pin" autocomplete="current-password" required></label>
@@ -66,7 +66,7 @@ function bacaFormTahap() {
 function susunBahan(list) {
   TAHAP_BAHAN.forEach(([id, nama]) => { if (!list.some(t => t.id === id) && list.length < 10) list.push(tahapKosong(id, nama)); });
   const w = list.find(t => t.id === 'wawancara');
-  if (w && (!w.info.trim() || /^Jadwalmu muncul di halaman ini/.test(w.info))) w.info = 'Jadwalmu muncul di halaman ini setelah diisi panitia.\n' + SOP_WAWANCARA;
+  if (w && (!w.info.trim() || /^(Jadwalmu muncul di halaman ini|Pilih sendiri tanggal)/.test(w.info))) w.info = 'Pilih sendiri tanggal dan jammu di halaman Wawancara.\n' + SOP_WAWANCARA;
   return list;
 }
 
@@ -100,7 +100,7 @@ async function unduh(kode) {
 /* ---------- isian seleksi (peserta) ---------- */
 const TAHAP_SEHAT = ['fisik', 'mcu', 'amyau'];
 const soalSaja = butir => butir.filter(q => q.t !== 'bagian');
-const kunciDraf = () => `sls_draf_${S.d.me.id}_${S.isi.id}_${S.isi.kunci}`;
+const kunciDraf = () => `sls_draf_${S.d.me.id}_${S.isi.id}_${S.isi.kunci || S.isi.mulai || ''}`;
 function kartuIsian(f) {
   let status, tombol = '';
   if (f.menit) {
@@ -115,16 +115,18 @@ function kartuIsian(f) {
   }
   return `<div class="kartu"><h3>${esc(f.nama)}</h3><p>${esc(f.info)}</p><div class="baris"><b class="stat${f.terkirim ? ' ok' : ''}">${status}</b>${tombol ? `<button class="btn fill sm" data-a="bukaisian" data-id="${esc(f.id)}">${tombol}</button>` : ''}</div></div>`;
 }
-async function bukaIsian(id) {
+async function bukaIsian(id, siap) {
   const f = S.d.isian.find(x => x.id === id);
   if (f.harian) { S.tab = 'amalan'; S.am = null; render(); scrollTo(0, 0); return muatAmalan(); }
-  if (f.menit && !f.mulai && !confirm(`Waktu ${f.menit} menit mulai berjalan sekarang dan tidak bisa dihentikan. Mulai?`)) return;
+  if (f.maksKeluar && !siap) return tanyaUjian(f);
+  if (f.menit && !f.mulai && !f.maksKeluar && !confirm(`Waktu ${f.menit} menit mulai berjalan sekarang dan tidak bisa dihentikan. Mulai?`)) return;
   const j = await api(f.menit && !f.mulai ? 'mulai' : 'formulir', { form: id });
   if (j.selesai) { await muat(); return toast('Formulir ini sudah dikirim.'); }
-  S.isi = { id, nama: f.nama, info: f.info, menit: f.menit, sekali: f.sekali, butir: j.butir, kunci: j.kunci, terkirim: j.terkirim, berkas: {}, akhir: f.menit ? Date.now() + j.sisa * 1000 : 0, coba: 0 };
+  S.isi = { id, nama: f.nama, info: f.info, menit: f.menit, sekali: f.sekali, butir: j.butir, kunci: j.kunci, terkirim: j.terkirim, berkas: {}, akhir: f.menit ? Date.now() + j.sisa * 1000 : 0, coba: 0, mulai: j.mulai || '', maks: j.maksKeluar || 0 };
   let draf = {};
   try { draf = JSON.parse(simpan(kunciDraf()) || '{}'); } catch (e) { /* draf rusak diabaikan */ }
   S.isi.jawab = Object.assign({}, j.jawaban, draf);
+  if (S.isi.maks) return mulaiJaga(j.keluar || 0);
   render(); scrollTo(0, 0);
 }
 function kontrol(q) {
@@ -150,7 +152,7 @@ function vIsi() {
     ? `<div class="sec-t">${esc(q.q)}</div>${q.ket ? `<p class="hint ket">${esc(q.ket)}</p>` : ''}`
     : `<div class="kartu soal" data-q="${esc(q.id)}"><p class="tanya">${esc(q.q)}${q.w ? ' <i title="wajib">*</i>' : ''}</p>${q.ket ? `<p class="hint ket">${esc(q.ket)}</p>` : ''}${kontrol(q)}</div>`).join('')}
   <p class="hint">Tanda * wajib diisi.${f.akhir ? ' Jawaban terkirim otomatis saat waktu habis.' : ' Isian yang belum dikirim tersimpan di perangkat ini.'}</p>
-  <div class="baris"><button type="button" class="btn" data-a="tutupisian">Kembali</button><button class="btn fill">Kirim</button></div></form>`;
+  <div class="baris">${f.maks ? '<span></span>' : '<button type="button" class="btn" data-a="tutupisian">Kembali</button>'}<button class="btn fill">Kirim</button></div></form>`;
 }
 const kosong = q => q.t === 'berkas' ? !S.isi.berkas[q.id] && !(S.isi.jawab[q.id] || {}).kode : !String(S.isi.jawab[q.id] || '').trim();
 function tandai(id) {
@@ -162,7 +164,8 @@ async function kirimIsian(otomatis) {
   if (!otomatis) {
     const kurang = soalSaja(f.butir).filter(q => q.w && kosong(q));
     if (kurang.length) { kurang.forEach(q => { const k = document.querySelector(`[data-q="${q.id}"]`); if (k) k.classList.add('kurang'); }); tandai(kurang[0].id); return toast(`${kurang.length} pertanyaan wajib belum diisi.`); }
-    if ((f.menit || f.sekali) && !confirm('Setelah dikirim, jawaban tidak bisa diubah. Kirim sekarang?')) return;
+    // ujian terkunci memakai dialog sendiri, karena dialog bawaan browser menutup layar penuh
+    if ((f.menit || f.sekali) && !await (f.maks ? tanyaKirim() : confirm('Setelah dikirim, jawaban tidak bisa diubah. Kirim sekarang?'))) return;
   }
   toast('Mengirim, jangan tutup halaman...');
   try {
@@ -181,14 +184,16 @@ async function kirimIsian(otomatis) {
       // pertanyaan kosong tidak ikut dikirim
       if (v) jawaban[q.id] = v;
     });
-    await api('isi', { form: f.id, kunci: f.kunci, jawaban });
+    await api('isi', { form: f.id, kunci: f.kunci, jawaban, keluar: f.keluar || 0 });
   } catch (e) {
     if (e.soal) tandai(e.soal);
-    if (e.err === 'waktu') { S.isi = null; await muat(); }
+    if (e.err === 'waktu') { S.isi = null; akhiriJaga(); await muat(); }
+    if (e.err === 'terkirim') return sudahTerkirim(f.maks && f.keluar >= f.maks);
     throw e;
   }
   simpan(kunciDraf(), null);
-  S.isi = null; await muat(); scrollTo(0, 0); toast('Terkirim ke panitia.');
+  const paksa = f.maks && f.keluar >= f.maks;
+  S.isi = null; akhiriJaga(); await muat(); scrollTo(0, 0); toast(paksa ? `Jawaban dikirim otomatis karena keluar halaman ${f.keluar} kali.` : 'Terkirim ke panitia.');
 }
 setInterval(() => {
   const f = S.isi;
@@ -220,7 +225,7 @@ function isiJawaban(q, v, data) {
 function detailIsian(id) {
   const r = S.rekap, x = r.data.isian.find(i => i.id === id);
   const P = r.form.harian && r.data.butir.some(q => q.t === 'hitung') ? poinHari(r.data.butir, x.data) : null;
-  return (P ? `<p><b>${P.p} dari ${P.mx} poin</b></p>` : '') + soalSaja(r.data.butir).filter(q => tampilSoal(q, x.data)).map(q => `<div class="jawab"><small>${esc(q.q)}</small><p>${isiJawaban(q, x.data[q.id], x.data)}</p></div>`).join('')
+  return catatanKeluar(x.data) + (P ? `<p><b>${P.p} dari ${P.mx} poin</b></p>` : '') + soalSaja(r.data.butir).filter(q => tampilSoal(q, x.data)).map(q => `<div class="jawab"><small>${esc(q.q)}</small><p>${isiJawaban(q, x.data[q.id], x.data)}</p></div>`).join('')
     + (S.d.kelola ? `<button type="button" class="btn sm" data-a="hapusisian" data-id="${esc(id)}">Hapus isian (peserta bisa mengisi ulang)</button>` : '');
 }
 function pRekap() {
@@ -230,8 +235,8 @@ function pRekap() {
   <h3>${esc(r.form.nama)}</h3>
   ${r.form.harian ? `<div class="isian"><label>Tanggal<input type="date" id="tglrekap" value="${esc(d.kunci)}"></label></div>` : ''}
   <p class="hint">${sudah.length} dari ${aktif().length} peserta sudah mengirim. Ketuk nama untuk melihat jawabannya.</p>${kotakCari()}
-  ${sudah.map(i => `<details class="kartu" data-id="${esc(i.id)}" data-nama="${esc(i.nama.toLowerCase())}"><summary><b>${esc(i.nama)}</b> <small>${esc(waktu(i.waktu))}${i.mulai ? ` · ${Math.round((new Date(i.waktu) - new Date(i.mulai)) / 60000)} menit` : ''}</small></summary><div class="isi"></div></details>`).join('') || '<p class="lgnote">Belum ada yang mengirim.</p>'}
-  ${jalan.length ? `<div class="sec-t">Sedang atau belum selesai mengerjakan (${jalan.length})</div>${jalan.map(i => `<div class="kartu baris"><b>${esc(i.nama)}</b><small>mulai ${esc(waktu(i.mulai))}</small>${S.d.kelola ? `<button class="btn sm" data-a="hapusisian" data-id="${esc(i.id)}">Ulang dari awal</button>` : ''}</div>`).join('')}` : ''}
+  ${sudah.map(i => `<details class="kartu" data-id="${esc(i.id)}" data-nama="${esc(i.nama.toLowerCase())}"><summary><b>${esc(i.nama)}</b> <small>${esc(waktu(i.waktu))}${i.mulai ? ` · ${Math.round((new Date(i.waktu) - new Date(i.mulai)) / 60000)} menit` : ''}</small>${lencanaKeluar(i.data)}</summary><div class="isi"></div></details>`).join('') || '<p class="lgnote">Belum ada yang mengirim.</p>'}
+  ${jalan.length ? `<div class="sec-t">Sedang atau belum selesai mengerjakan (${jalan.length})</div>${jalan.map(i => `<div class="kartu baris"><b>${esc(i.nama)}</b><small>mulai ${esc(waktu(i.mulai))}</small>${lencanaKeluar(i.data)}${S.d.kelola ? `<button class="btn sm" data-a="hapusisian" data-id="${esc(i.id)}">Ulang dari awal</button>` : ''}</div>`).join('')}` : ''}
   ${belum.length ? `<div class="sec-t">Belum mengisi (${belum.length})</div><div class="kartu"><p>${belum.map(p => esc(p.nama)).join(', ')}</p></div>` : ''}`;
 }
 function pIsian() {
@@ -248,7 +253,8 @@ async function muatRekap(form, kunci) {
 function unduhCsv() {
   const { form, data } = S.rekap, soal = soalSaja(data.butir);
   const sel = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-  const baris = [['Nama', 'Dikirim', ...soal.map(q => q.q)]].concat(data.isian.filter(i => i.waktu).map(i => [i.nama, waktu(i.waktu), ...soal.map(q => { const v = i.data[q.id]; return v && v.kode ? v.nama : v; })]));
+  const jaga = !!form.menit;
+  const baris = [['Nama', 'Dikirim', ...(jaga ? ['Keluar halaman', 'Dikirim otomatis'] : []), ...soal.map(q => q.q)]].concat(data.isian.filter(i => i.waktu).map(i => [i.nama, waktu(i.waktu), ...(jaga ? [(i.data._keluar || []).length, i.data._otomatis || ''] : []), ...soal.map(q => { const v = i.data[q.id]; return v && v.kode ? v.nama : v; })]));
   const url = URL.createObjectURL(new Blob(['\ufeff' + baris.map(b => b.map(sel).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: `${form.id}${data.kunci ? '-' + data.kunci : ''}.csv` });
   document.body.appendChild(a); a.click(); a.remove();
@@ -272,10 +278,6 @@ function ruang(t) {
 function sIsian() {
   return S.d.isian.map(kartuIsian).join('');
 }
-function sWawancara() {
-  const j = S.d.jadwal;
-  return `<div class="kartu utama"><h3>Jadwal wawancaramu</h3>${j && j.tgl ? `<div class="pdata"><div><small>Tanggal</small><b>${tgl(j.tgl)}</b></div><div><small>Jam (WIB)</small><b>${esc(j.jam) || 'menyusul'}</b></div><div><small>Pewawancara</small><b>${esc(j.pw) || 'menyusul'}</b></div><div><small>Tempat / tautan</small>${j.tempat ? ruang(j.tempat) : '<b>menyusul</b>'}</div></div>` : '<p>Belum ada jadwal. Cek lagi setelah panitia mengisinya.</p>'}</div>`;
-}
 function sTahapan() {
   return `${kartuTimeline()}<div class="sec-t">Petunjuk tiap tahap</div>
   ${S.d.tahap.map(t => `<div class="kartu"><h3>${esc(t.nama)}</h3><p><b>${rentang(t)}</b></p><p>${petunjuk(t.info)}</p>${t.tautan ? `<p><a class="btn fill sm" href="${esc(t.tautan)}" target="_blank" rel="noopener">Buka tautan</a></p>` : ''}${kirimanTahap(t)}</div>`).join('')}`;
@@ -284,9 +286,9 @@ function vPeserta() {
   const d = S.d, perlu = (d.isian || []).filter(f => !f.terkirim && (f.menit && f.mulai ? f.sisa > 0 : f.buka)).length;
   const menu = [['beranda', 'Beranda', berandaPeserta]]
     .concat(jenisHarian() ? [['amalan', 'Amalan harian', vAmalan]] : [])
-    .concat(d.isian ? [['isian', 'Isian seleksi', sIsian, perlu]] : [])
+    .concat(d.isian ? [['isian', 'Isian', sIsian, perlu]] : [])
     .concat([['wawancara', 'Wawancara', sWawancara], ['tahapan', 'Tahapan', sTahapan]]);
-  return kerangka(menu, 'Peserta seleksi');
+  return kerangka(menu, 'Peserta SLS');
 }
 
 /* ---------- panitia ---------- */
@@ -303,14 +305,14 @@ function pPeserta() {
       ${pr.ganda.map(g => `<p><b>${esc(g.cari)}</b> cocok dengan: ${g.pilihan.map(esc).join(' / ')}. Ganti barisnya dengan kode (mis. m12) lalu periksa lagi.</p>`).join('')}` : ''}</div>
   <form class="kartu isian" data-f="tambah"><h3>Peserta yang tidak ikut Forum Surau</h3><label>Nama lengkap<input type="text" name="nama" required></label><button class="btn">Tambah dan buat PIN</button></form>` : ''}
   ${S.pin ? `<div class="peringatan">PIN baru untuk ${esc(S.pin.nama)}: <b>${esc(S.pin.pin)}</b>. Catat sekarang, tidak ditampilkan lagi. <button class="btn sm" data-a="tutuppin">Sudah dicatat</button></div>` : ''}
-  <div class="sec-t">Peserta seleksi (${aktif().length})</div>${kotakCari()}
-  ${d.peserta.map(p => `<div class="kartu baris" data-nama="${esc(p.nama.toLowerCase())}"><b>${esc(p.nama)}${p.aktif ? '' : ' (dikeluarkan)'}</b>${d.kelola ? `<span><button class="btn sm" data-a="reset" data-id="${esc(p.id)}">Reset PIN</button> <button class="btn sm" data-a="aktif" data-id="${esc(p.id)}" data-v="${p.aktif ? 0 : 1}">${p.aktif ? 'Keluarkan' : 'Masukkan lagi'}</button></span>` : ''}</div>`).join('') || '<p class="lgnote">Belum ada peserta.</p>'}`;
+  <div class="sec-t">Peserta SLS (${aktif().length})</div>${kotakCari()}
+  ${d.peserta.map(p => `<div class="kartu baris" data-nama="${esc(p.nama.toLowerCase())}"><b>${esc(p.nama)}${p.aktif ? '' : ' (dikeluarkan)'}</b>${d.kelola ? `<span><select class="pilih-jk" data-id="${esc(p.id)}" aria-label="Ikhwan atau akhwat">${[['', 'Belum diisi'], ['L', 'Ikhwan'], ['P', 'Akhwat']].map(([v, n]) => `<option value="${v}"${(p.jk || '') === v ? ' selected' : ''}${v ? '' : ' disabled'}>${n}</option>`).join('')}</select> <button class="btn sm" data-a="reset" data-id="${esc(p.id)}">Reset PIN</button> <button class="btn sm" data-a="aktif" data-id="${esc(p.id)}" data-v="${p.aktif ? 0 : 1}">${p.aktif ? 'Keluarkan' : 'Masukkan lagi'}</button></span>` : ''}</div>`).join('') || '<p class="lgnote">Belum ada peserta.</p>'}`;
 }
 function formJadwal(p) {
   const j = jadwalDari(p.id);
   return `<form class="kartu" data-f="jadwal" data-id="${esc(p.id)}" data-nama="${esc(p.nama.toLowerCase())}"><b>${esc(p.nama)}</b><div class="kol">
   <label>Tanggal<input type="date" name="tgl" value="${esc(j.tgl)}"></label><label>Jam (WIB)<input type="text" name="jam" value="${esc(j.jam)}" placeholder="09.00-09.30"></label>
-  <label>Pewawancara<input type="text" name="pw" value="${esc(j.pw)}"></label><label>Tempat / tautan<input type="text" name="tempat" value="${esc(j.tempat)}"></label>
+  <label>Pewawancara<input type="text" name="pw" list="daftar-pw" value="${esc(j.pw)}"></label><label>Tempat / tautan<input type="text" name="tempat" value="${esc(j.tempat)}"></label>
   <label>Status<select name="status">${['', 'selesai', 'tidak hadir'].map(s => `<option value="${s}" ${j.status === s ? 'selected' : ''}>${s || 'terjadwal'}</option>`).join('')}</select></label>
   <button class="btn fill sm">Simpan</button></div></form>`;
 }
@@ -318,7 +320,7 @@ function pJadwal() {
   const d = S.d, h = S.hasilTempel;
   const terisi = aktif().filter(p => jadwalDari(p.id).tgl).length;
   if (!d.kelola) return `<div class="sec-t">Jadwal wawancara</div>${d.jadwal.map(j => `<div class="kartu"><b>${esc(j.nama)}</b><p>${tgl(j.tgl)} ${esc(j.jam)}\n${esc(j.pw)} ${j.tempat ? '· ' + tautan(j.tempat) : ''}</p></div>`).join('') || '<p class="lgnote">Belum ada jadwal.</p>'}`;
-  return `<div class="kartu"><h3>Tempel dari spreadsheet</h3><p class="hint">Urutan kolom: Nama, Tanggal, Jam, Pewawancara, Tempat/tautan. Contoh tanggal: 2/1/2027.</p>
+  return `${kelolaPewawancara()}<div class="kartu"><h3>Tempel dari spreadsheet</h3><p class="hint">Urutan kolom: Nama, Tanggal, Jam, Pewawancara, Tempat/tautan. Contoh tanggal: 2/1/2027.</p>
     <textarea id="tmp" rows="6">${esc(S.tempel || '')}</textarea>
     <div class="baris"><button class="btn" data-a="cektempel">Periksa dulu</button>${h && !h.disimpan && h.jumlah ? `<button class="btn fill" data-a="simpantempel">Simpan ${h.jumlah} jadwal</button>` : ''}</div>
     ${h ? `<div class="peringatan">${h.disimpan ? `${h.jumlah} jadwal disimpan.` : `${h.jumlah} baris siap disimpan.`} ${h.salah.length} baris bermasalah.</div>${h.salah.map(x => `<p>${esc(x)}</p>`).join('')}` : ''}
@@ -445,6 +447,10 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.type === 'file') return catatIsian(e.target);
   if (e.target.id === 'tglrekap') return jalankan(() => muatRekap(S.rekap.form, e.target.value));
+  if (e.target.classList.contains('pilih-jk')) {
+    const peserta = e.target.dataset.id, jk = e.target.value;
+    return jalankan(async () => { await api('jk', { id: peserta, jk }); await muat(); toast('Disimpan.'); });
+  }
   const id = e.target.dataset.putusan; if (!id) return;
   const putusan = e.target.value;
   jalankan(async () => { await api('putusan', { id, putusan }); S.d.putusan[id] = putusan; toast('Putusan disimpan.'); });
@@ -452,6 +458,7 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, jenis = f.dataset.f, x = Object.fromEntries(new FormData(f)), id = f.dataset.id;
+  if (!jenis) return; // formulir lain punya pendengarnya sendiri
   jalankan(async () => {
     if (jenis === 'isiform') return kirimIsian(false);
     if (jenis === 'login') {

@@ -10,7 +10,8 @@ const AGENDA = [
   ['wawancara', 'Wawancara', '2027-01-01', '2027-01-11'],
   ['final', 'Finalisasi dan pengumuman akhir SLS', '2027-01-12', '2027-01-12'],
   ['akhir', 'Pengumuman tahap akhir', '2027-01-13', '2027-01-13'],
-  ['tm', 'Technical meeting LMD', '2027-01-15', '2027-01-15']
+  ['tm', 'Technical meeting LMD', '2027-01-15', '2027-01-15'],
+  ['fisik', 'Tes fisik', '2027-01-18', '2027-01-23']
 ];
 const HARI_MS = 864e5, WIB_MS = 7 * 3600e3;
 const BLN3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -70,13 +71,13 @@ function angkaHitung(ke, sekarang) {
 }
 function kartuHitung() {
   const t = Date.now(), s = sasaran(t);
-  if (!s) return `<section class="ds-card ds-gelap"><small>Agenda seleksi</small><h3>Seluruh agenda sudah selesai</h3></section>`;
+  if (!s) return `<section class="ds-card ds-gelap"><small>Agenda</small><h3>Seluruh agenda sudah selesai</h3></section>`;
   return `<section class="ds-card ds-gelap">${s.kini.length ? `<p class="ds-kini"><i></i>Sedang berlangsung: ${s.kini.map(a => esc(a.nama)).join(', ')}</p>` : ''}
     <small>${s.label}</small><h3>${esc(s.judul)}</h3><p>${s.tanggal}</p><div class="ds-hitung" id="ds-hitung" data-ke="${s.ke}">${angkaHitung(s.ke, t)}</div></section>`;
 }
 function kartuTimeline() {
   const t = Date.now(), ag = agenda(t), lewat = ag.filter(a => a.status === 'lewat').length;
-  return `<section class="ds-card"><div class="ds-judul"><h3>Timeline seleksi</h3><small><i class="ds-titik"></i>berjalan realtime · ${lewat} dari ${ag.length} selesai</small></div>
+  return `<section class="ds-card"><div class="ds-judul"><h3>Timeline</h3><small><i class="ds-titik"></i>berjalan realtime · ${lewat} dari ${ag.length} selesai</small></div>
   <ol class="ds-tl">${ag.map(a => {
     const persen = a.status === 'kini' ? Math.min(100, Math.round((t - a.awal) / (a.akhir - a.awal) * 100)) : 0;
     const label = a.status === 'lewat' ? '✓ Selesai' : a.status === 'kini' ? '● Berlangsung' : sisaHari(a, t);
@@ -89,7 +90,7 @@ function kartuAngka(judul, nilai, sub, k, tab) {
   return `<${tab ? `button data-a="tab" data-v="${tab}"` : 'div'} class="ds-card ds-angka"><span><small>${judul}</small><b>${nilai}</b><em>${sub}</em></span><i>${ikon(k)}</i></${tab ? 'button' : 'div'}>`;
 }
 function kartuSambut(teks, tombol) {
-  return `<section class="ds-card ds-sambut"><div><small>Sumatera Leadership Summit 2027</small><h3>Halo, ${esc(S.d.me.nama)}</h3><p>${teks}</p>${tombol || ''}</div><img src="house.png" alt=""></section>`;
+  return `<section class="ds-card ds-sambut"><div><small>Sumatera Leadership Summit (SLS) 2027 Chapter Padang</small><h3>Halo, ${esc(S.d.me.nama)}</h3><p>${teks}</p>${tombol || ''}</div><img src="house.png" alt=""></section>`;
 }
 const cincin = (n, dari) => {
   const k = 2 * Math.PI * 42, p = dari ? n / dari : 0;
@@ -108,7 +109,7 @@ function berandaPeserta() {
     ${kartuAngka('Wawancara', j && j.tgl ? tglPendek(j.tgl) : '–', j && j.tgl ? `${esc(j.jam) || 'jam menyusul'}${j.pw ? ' · ' + esc(j.pw) : ''}` : 'Jadwal menyusul', 'wawancara', 'wawancara')}
     ${kartuAngka('Agenda terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'jadwal', 'tahapan')}
   </div>
-  <div class="ds-dua">${kartuSambut('Pantau timeline, lengkapi isian, dan cek jadwal wawancaramu di sini.', d.isian ? '<button class="btn fill sm" data-a="tab" data-v="isian">Buka isian seleksi</button>' : '')}${kartuHitung()}</div>
+  <div class="ds-dua">${kartuSambut('Pantau timeline, lengkapi isian, dan cek jadwal wawancaramu di sini.', d.isian ? '<button class="btn fill sm" data-a="tab" data-v="isian">Buka isian</button>' : '')}${kartuHitung()}</div>
   <div class="ds-dua">${kartuTimeline()}${d.isian ? `<div class="ds-tumpuk"><section class="ds-card ds-tengah"><h3>Kelengkapan isian</h3>${cincin(terkirim, sekali.length)}<p>${terkirim} dari ${sekali.length} formulir terkirim</p></section>
     <section class="ds-card"><h3>Perlu kamu kerjakan</h3>${perlu.map(f => `<div class="ds-tugas"><span>${esc(f.nama)}</span><button class="btn fill sm" data-a="bukaisian" data-id="${esc(f.id)}">${f.menit ? (f.mulai ? 'Lanjutkan' : 'Mulai') : 'Isi'}</button></div>`).join('') || '<p class="ds-kosong">Tidak ada isian yang menunggu.</p>'}</section></div>` : ''}</div>`;
 }
@@ -134,13 +135,13 @@ function berandaPanitia() {
   const depan = agenda(t).find(a => a.status !== 'lewat');
   const lolos = d.kelola ? aktif().filter(p => d.putusan[p.id] === 'lulus').length : 0;
   return `<div class="ds-baris4">
-    ${kartuAngka('Peserta seleksi', total, total ? 'akun aktif' : 'Belum dimasukkan', 'peserta', 'peserta')}
+    ${kartuAngka('Peserta SLS', total, total ? 'akun aktif' : 'Belum dimasukkan', 'peserta', 'peserta')}
     ${kartuAngka('Jadwal wawancara', `${terjadwal}<span>/${total}</span>`, 'peserta terjadwal', 'jadwal', 'jadwal')}
     ${d.isian && d.isian.length ? kartuAngka('Formulir terkirim', masuk, 'di luar isian harian', 'isian', 'isian') : ''}
     ${d.kelola ? kartuAngka('Diputuskan lolos', lolos, `${aktif().filter(p => !d.putusan[p.id]).length} belum diputuskan`, 'nilai', 'nilai')
       : kartuAngka('Agenda terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'tahapan')}
   </div>
-  <div class="ds-dua">${kartuSambut(d.kelola ? 'Kelola peserta, jadwal, isian, dan penilaian dari menu.' : 'Pantau timeline dan data seleksi sesuai tugas divisimu.',
+  <div class="ds-dua">${kartuSambut(d.kelola ? 'Kelola peserta, jadwal, isian, dan penilaian dari menu.' : 'Pantau timeline dan data peserta sesuai tugas divisimu.',
     `<button class="btn fill sm" data-a="tab" data-v="${d.isian && d.isian.length ? 'isian">Lihat jawaban peserta' : 'jadwal">Lihat jadwal wawancara'}</button>`)}${kartuHitung()}</div>
   <div class="ds-dua">${kartuTimeline()}<div class="ds-tumpuk">${d.isian && d.isian.length && total ? grafikFormulir() : ''}${grafikWawancara()}</div></div>`;
 }
@@ -150,11 +151,11 @@ let diperbarui = Date.now();
 function kerangka(menu, peran) {
   const m = menu.find(x => x[0] === S.tab) || menu[0];
   return `<div class="ds">
-  <aside class="ds-sisi"><div class="ds-merek"><img src="logo.png" alt=""><b>Seleksi SLS<small>LMD 243 · Padang</small></b></div>
+  <aside class="ds-sisi"><div class="ds-merek"><img src="logo.png" alt=""><b>SLS 2027<small>Chapter Padang</small></b></div>
     <nav class="ds-nav" aria-label="Menu">${menu.map(([k, label, , lencana]) => `<button aria-selected="${k === m[0]}" data-a="tab" data-v="${k}"><i>${ikon(k)}</i><span>${label}</span>${lencana ? `<em>${lencana}</em>` : ''}</button>`).join('')}</nav>
     <div class="ds-akun"><b>${esc(S.d.me.nama)}</b><small>${peran}</small></div></aside>
   <div class="ds-isi">
-    <div class="ds-atas"><div><small>Seleksi SLS / ${m[1]}</small><h2>${m[1]}</h2></div>
+    <div class="ds-atas"><div><small>SLS 2027 / ${m[1]}</small><h2>${m[1]}</h2></div>
       <div class="ds-alat"><div class="ds-jam"><b id="ds-jam">${jamTeks(Date.now())}</b><small>${tgl(new Date(Date.now() + WIB_MS).toISOString().slice(0, 10))} · WIB</small></div>
         <button class="ds-ikonbtn" data-a="segarkan" title="Muat ulang data" aria-label="Muat ulang data">${ikon('muat')}</button>
         <button class="ds-ikonbtn" data-a="keluar" title="Keluar" aria-label="Keluar">${ikon('keluar')}</button></div></div>

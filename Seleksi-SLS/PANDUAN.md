@@ -28,11 +28,11 @@ Perubahan kode berikutnya: Deploy > Manage deployments > pensil > New version (a
 1. Di Apps Script, hapus semua isi `Code.gs`, tempel isi `Code_Seleksi.gs` yang baru, lalu Simpan.
 2. Jalankan fungsi `siapkan` sekali (membuat tab baru dan meminta izin Drive).
 3. Deploy > Manage deployments > ikon pensil > Version: **New version** > Deploy. Alamat `/exec` tidak berubah.
-4. Buka alamat `/exec`: harus tampil `"ver":4`.
+4. Buka alamat `/exec`: harus tampil `"ver":5`.
 
 Jangan membuat "New deployment", karena alamatnya akan berbeda.
 
-## 5. Isian seleksi
+## 5. Isian peserta
 
 Formulir diisi langsung di web, jawabannya masuk ke tab `jawaban` di Sheet, berkasnya ke folder Drive `Kiriman Seleksi SLS`.
 
@@ -57,3 +57,25 @@ Formulir diisi langsung di web, jawabannya masuk ke tab `jawaban` di Sheet, berk
 ## Dashboard dan timeline
 
 Setelah masuk, peserta dan panitia melihat beranda bergaya dashboard dengan timeline yang berjalan otomatis (data diperbarui tiap 1 menit di beranda). Agenda bawaan ada di bagian atas `web/dasbor.js`. Tanggal yang diisi panitia di menu Tahapan menggantikan tanggal bawaan. Tidak perlu memperbarui server untuk tampilan ini. Halaman Amalan harian (kalender, hitungan, timer, GPS, poin) butuh server versi 4.
+
+## Pengunci assessment
+
+Sebelum mulai, peserta membaca aturannya dulu. Tiap kali keluar dari tab, pindah ke jendela atau aplikasi lain, keluar layar penuh, atau memuat ulang halaman, hitungannya dicatat di server. Kali pertama dan kedua diperingatkan; kali ketiga jawaban langsung terkirim apa adanya. Menyalin, menempel, dan klik kanan dimatikan. Panitia melihat catatannya di Isian peserta dan di berkas CSV. Kalau ternyata karena gangguan perangkat, Kapro atau SC bisa memberi kesempatan ulang lewat "Hapus isian".
+
+Batas yang perlu diketahui panitia: web tidak bisa menahan orang pindah tab (hanya mendeteksi), tidak bisa melihat HP atau laptop kedua, catatan kertas, orang lain di ruangan, atau tangkapan layar, iPhone tidak mendukung layar penuh, dan orang yang paham teknis bisa mengakalinya. Untuk ujian yang penting, tetap awasi lewat Zoom. Butuh server versi 5.
+
+## Tes fisik
+
+Mengikuti SOP Tes Fisik: lari 2,5 km, push up 1 menit, sit up 1 menit, dan Harvard step test 4 menit, dikerjakan 18–23 Januari 2027 dengan batas kumpul 24 Januari. Formulirnya tertutup di awal; Kapro atau SC membukanya pada 18 Januari.
+
+## Jadwal wawancara
+
+Peserta memilih sendiri di halaman Wawancara: tanggal 1–11 Januari 2027, sesi satu jam dari 07.00 sampai 22.00 WIB. Pewawancara dibagikan otomatis, ikhwan dengan ikhwan dan akhwat dengan akhwat, yang jadwalnya paling sedikit didahulukan. Jadwal bisa diganti selama sesinya belum mulai.
+
+Kapro dan SC, di halaman Jadwal wawancara:
+
+1. Isi tautan Google Meet tiap pewawancara. Di meet.google.com pilih "Rapat baru", lalu "Buat rapat untuk nanti", salin tautannya.
+2. Tandai jam pewawancara yang tidak bisa (semua jam dianggap bisa), sebaiknya sebelum peserta mulai memilih.
+3. Pendaftaran bisa ditutup atau dibuka kapan saja. Jadwal juga tetap bisa diisi manual atau ditempel dari spreadsheet.
+
+Daftar nama pewawancara dan jenis kelamin peserta ikut tertanam di berkas server, tidak di repo ini. Butuh server versi 5.

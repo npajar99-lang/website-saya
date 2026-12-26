@@ -140,6 +140,24 @@ F('isi', { form: 'amyau', kunci: hari2, jawaban: { q1: '5 kali', q2: 'hari dua' 
 r = P({ act: 'rekap', token: sc, form: 'amyau', kunci: hari });
 cek('rekap per tanggal', r.isian.length === 1 && r.isian[0].data.q2 === 'hari satu rev' && r.tanggal.length === 2 && satu('amyau').hari === 2, r);
 env.clock.fix = null;
+// penjaga ujian: hitungan keluar halaman
+P({ act: 'buka', token: sc, form: 'asesmen', buka: true });
+P({ act: 'hapusIsian', token: sc, form: 'asesmen', id: 'm1' });
+const uj = F('mulai', { form: 'asesmen' });
+cek('mulai membawa batas keluar', uj.maksKeluar === 3 && uj.keluar === 0, uj);
+cek('keluar pertama dicatat', F('langgar', { form: 'asesmen', jenis: 'tab', ke: 1 }).keluar === 1);
+cek('kejadian yang sama tidak dihitung dua kali', F('langgar', { form: 'asesmen', jenis: 'tab', ke: 1 }).keluar === 1);
+F('langgar', { form: 'asesmen', jenis: 'jendela', ke: 2 });
+cek('hitungan bertahan saat dibuka lagi', F('formulir', { form: 'asesmen' }).keluar === 2);
+cek('dua kali keluar masih wajib lengkap', F('isi', { form: 'asesmen', jawaban: {}, keluar: 2 }).ok === false);
+const tiga = F('langgar', { form: 'asesmen', jenis: 'layar penuh', ke: 3, jawaban: { q1: '2' } });
+cek('tiga kali keluar: server langsung mengirim', tiga.selesai === true && F('isi', { form: 'asesmen', jawaban: { q1: '3' } }).err === 'terkirim', tiga);
+const rk = P({ act: 'rekap', token: sc, form: 'asesmen' }).isian.filter(i => i.id === 'm1')[0];
+cek('panitia melihat catatannya', rk.data._keluar.length === 3 && rk.data._otomatis === 'keluar halaman 3 kali' && !!rk.waktu && rk.data.q1 === '2', rk);
+cek('sesudah terkirim tidak bisa diulang sendiri', F('formulir', { form: 'asesmen' }).selesai === true);
+cek('panitia bisa memberi kesempatan ulang', P({ act: 'hapusIsian', token: sc, form: 'asesmen', id: 'm1' }).ok && F('mulai', { form: 'asesmen' }).keluar === 0);
+cek('laporan yang tidak sampai disusulkan saat mengirim', F('isi', { form: 'asesmen', jawaban: {}, keluar: 3 }).ok);
+P({ act: 'hapusIsian', token: sc, form: 'asesmen', id: 'm1' });
 // sekali
 P({ act: 'buka', token: sc, form: 'tmawal', buka: true });
 cek('presensi sekali', F('isi', { form: 'tmawal', jawaban: { q1: 'Ya, saya hadir' } }).ok && F('isi', { form: 'tmawal', jawaban: { q1: 'Ya, saya hadir' } }).ok === false && F('formulir', { form: 'tmawal' }).selesai === true);
@@ -164,6 +182,54 @@ cek('lewat jauh dari batas ditolak', F('isi', { form: 'asesmen', jawaban: { q1: 
 env.clock.fix = null;
 P({ act: 'hapusIsian', token: sc, form: 'mcu', id: 'm1' });
 cek('hapus isian MCU ikut membuang berkas', hidup() === 0 && satu('mcu').terkirim === '');
+// pendaftaran jadwal wawancara oleh peserta (sesi dibuat pada jam uji)
+env.clock.fix = Date.parse('2026-12-29T10:00:00+07:00');
+{
+const sc = login('panitia', 'sc').token, medik = login('panitia', 'medik').token;
+let tA = login('peserta', 'm1').token, tB = login('peserta', 'm2').token;
+const DA = () => P({ act: 'data', token: tA }), DW = () => P({ act: 'data', token: tB }), DS = () => P({ act: 'data', token: sc });
+P({ act: 'jadwal', token: sc, id: 'm1', tgl: '', jam: '', pw: '' }); P({ act: 'jadwal', token: sc, id: 'm2', tgl: '', jam: '', pw: '' });
+let w = DS();
+cek('ada 11 pewawancara bawaan', w.pewawancara.length === 11 && w.pewawancara.every(p => p.aktif && p.jk) && w.daftarBuka === true);
+w = DW();
+cek('pilihan 1-11 Januari, jam 07-22', w.slot.tanggal.length === 11 && w.slot.tanggal[0] === '2027-01-01' && w.slot.tanggal[10] === '2027-01-11' && w.slot.jam.length === 15 && w.slot.jam[0] === 7 && w.slot.jam[14] === 21 && w.slot.ganti && w.slot.jk === '', w.slot);
+const pilih = (t, tgl, jam, jk = 'P') => P({ act: 'pilihJadwal', token: t, tgl, jam, jk });
+cek('di luar rentang ditolak', !pilih(tA, '2027-01-12', 9).ok && !pilih(tA, '2027-01-02', 22).ok && !pilih(tA, '2027-01-02', 6).ok);
+cek('panitia tidak memilih jadwal', pilih(sc, '2027-01-02', 9).err === 'izin');
+cek('tanpa keterangan ikhwan/akhwat ditolak', !pilih(tA, '2027-01-02', 9, '').ok);
+cek('peserta memilih jadwal', pilih(tA, '2027-01-02', 9).ok && pilih(tB, '2027-01-02', 9).ok);
+cek('pilihan jenis kelamin tersimpan dan terkunci', pilih(tA, '2027-01-02', 9, 'L').ok && DA().slot.jk === 'P' && DS().peserta.find(p => p.id === 'm1').jk === 'P');
+const j1 = DA().jadwal, j2 = DW().jadwal, orang = n => DS().pewawancara.find(p => p.nama === n);
+cek('pewawancara dibagikan berbeda dan sejenis', j1.jam === '09.00-10.00' && j1.tgl === '2027-01-02' && j1.pw !== j2.pw && orang(j1.pw).jk === 'P' && orang(j2.pw).jk === 'P', [j1, j2]);
+cek('panitia mengubah jenis kelamin', P({ act: 'jk', token: sc, id: 'm2', jk: 'L' }).ok && pilih(tB, '2027-01-02', 9).ok && orang(DW().jadwal.pw).jk === 'L');
+const salah = P({ act: 'jadwal', token: sc, id: 'm2', tgl: '2027-01-02', jam: '11.00', pw: j1.pw });
+cek('jadwal isian panitia yang tidak sejenis diperingatkan', salah.bentrok.some(x => /ikhwan.*dijadwalkan/.test(x)), salah);
+P({ act: 'jk', token: sc, id: 'm2', jk: 'P' }); pilih(tB, '2027-01-02', 9);
+const daftar = DS().pewawancara.map(p => ({ id: p.id, nama: p.nama === j1.pw ? 'Kak Satu' : p.nama, jk: p.jk, tautan: p.nama === j1.pw ? 'meet.google.com/abc-defg-hij' : '', aktif: true }));
+cek('tautan selain Google Meet ditolak', !P({ act: 'pewawancara', token: sc, daftar: daftar.map((p, i) => i ? p : { ...p, tautan: 'https://zoom.us/j/1' }) }).ok);
+cek('nama kembar ditolak', !P({ act: 'pewawancara', token: sc, daftar: daftar.map(p => ({ ...p, nama: 'Sama' })) }).ok);
+cek('simpan pewawancara', P({ act: 'pewawancara', token: sc, daftar }).ok);
+const j3 = DA().jadwal;
+cek('ganti nama dan tautan ikut ke jadwal lama', j3.pw === 'Kak Satu' && j3.tempat === 'https://meet.google.com/abc-defg-hij', j3);
+P({ act: 'jadwal', token: sc, id: 'm1', tgl: j3.tgl, jam: j3.jam, pw: j3.pw, tempat: j3.tempat });
+P({ act: 'pewawancara', token: sc, daftar: daftar.map(p => p.nama === 'Kak Satu' ? { ...p, tautan: 'https://meet.google.com/zzz-zzzz-zzz' } : p) });
+cek('disimpan ulang panitia, tautan tetap mengikuti', DA().jadwal.tempat === 'https://meet.google.com/zzz-zzzz-zzz');
+const akhwat = daftar.filter(p => p.jk === 'P')[0].id;
+P({ act: 'pewawancara', token: sc, daftar: daftar.map(p => ({ ...p, aktif: p.id === akhwat || p.jk === 'L' })) });
+cek('slot terisi jadi penuh', pilih(tA, '2027-01-03', 7).ok && DW().slot.penuh.P['2027-01-03'].includes(7) && pilih(tB, '2027-01-03', 7).err === 'penuh');
+cek('ganti jadwal membebaskan slot lama', pilih(tA, '2027-01-03', 8).ok && pilih(tB, '2027-01-03', 7).ok);
+P({ act: 'pewawancara', token: sc, daftar: daftar.map(p => ({ ...p, aktif: true })) });
+DS().pewawancara.forEach(p => P({ act: 'libur', token: sc, id: p.id, tgl: '2027-01-04', jam: [10] }));
+cek('jam tidak bisa ikut dihitung penuh', DW().slot.penuh.P['2027-01-04'].join() === '10' && pilih(tB, '2027-01-04', 10).err === 'penuh');
+cek('pendaftaran bisa ditutup', P({ act: 'daftarWawancara', token: sc, buka: false }).ok && !pilih(tB, '2027-01-05', 9).ok && DW().slot.buka === false);
+cek('hanya Kapro dan SC mengatur pewawancara', P({ act: 'pewawancara', token: medik, daftar }).err === 'izin' && P({ act: 'libur', token: medik, id: 'pw1', tgl: '2027-01-04', jam: [] }).err === 'izin' && P({ act: 'jk', token: medik, id: 'm1', jk: 'L' }).err === 'izin');
+P({ act: 'daftarWawancara', token: sc, buka: true });
+env.clock.fix = Date.parse('2027-01-03T08:30:00+07:00');
+tA = login('peserta', 'm1').token; tB = login('peserta', 'm2').token;
+cek('jam lewat ditolak', !pilih(tB, '2027-01-03', 8).ok && !pilih(tB, '2027-01-02', 9).ok);
+cek('jadwal yang sudah mulai tidak bisa diganti', !pilih(tA, '2027-01-05', 9).ok && DA().slot.ganti === false);
+}
+env.clock.fix = null;
 // lebih dari 1000 baris
 const lembar = env.ss.tabs.jawaban;
 while (lembar.getLastRow() < 1000) lembar.rows.push(['x' + lembar.rows.length, 'lain', 'Lain', 'amyau', '2000-01-01', '', 't', '{}']);
