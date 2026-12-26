@@ -315,7 +315,7 @@ function formJadwal(p) {
   <label>Tanggal<input type="date" name="tgl" value="${esc(j.tgl)}"></label><label>Jam (WIB)<input type="text" name="jam" value="${esc(j.jam)}" placeholder="09.00-09.30"></label>
   <label>Pewawancara<input type="text" name="pw" list="daftar-pw" value="${esc(j.pw)}"></label><label>Tempat / tautan<input type="text" name="tempat" value="${esc(j.tempat)}"></label>
   <label>Status<select name="status">${['', 'selesai', 'tidak hadir'].map(s => `<option value="${s}" ${j.status === s ? 'selected' : ''}>${s || 'terjadwal'}</option>`).join('')}</select></label>
-  <button class="btn fill sm">Simpan</button></div></form>`;
+  <div class="baris" style="justify-content:flex-start"><button class="btn fill sm">Simpan</button>${j.tgl || j.jam || j.pw ? `<button type="button" class="btn sm" data-a="hapusjadwal" data-id="${esc(p.id)}">Hapus jadwal</button>` : ''}</div></div></form>`;
 }
 function pJadwal() {
   const d = S.d, h = S.hasilTempel;
@@ -436,6 +436,7 @@ document.addEventListener('click', e => {
   if (a === 'tutuppin') { S.pin = null; return render(); }
   if (a === 'periksa' || a === 'impor') return jalankan(async () => { S.pratinjau = await api('impor', { teks: S.impTeks || '', simpan: a === 'impor' }); await muat(); });
   if (a === 'cektempel' || a === 'simpantempel') return jalankan(async () => { S.hasilTempel = await api('jadwalTempel', { teks: S.tempel || '', simpan: a === 'simpantempel' }); S.bentrok = S.hasilTempel.bentrok; await muat(); });
+  if (a === 'hapusjadwal') { if (!confirm(`Hapus jadwal wawancara ${namaDari(id)}?`)) return; return jalankan(async () => { await api('jadwal', { id, tgl: '', jam: '', pw: '', tempat: '', status: '' }); await muat(); toast('Jadwal dihapus.'); }); }
   if (a === 'reset') { if (!confirm(`Buat PIN baru untuk ${namaDari(id)}? PIN lamanya tidak berlaku lagi di web seleksi.`)) return; return jalankan(async () => { const j = await api('reset', { id }); S.pin = { nama: namaDari(id), pin: j.pin }; await muat(); scrollTo(0, 0); }); }
   if (a === 'aktif') { if (v === '0' && !confirm(`Keluarkan ${namaDari(id)} dari seleksi?`)) return; return jalankan(async () => { await api('aktif', { id, aktif: v === '1' }); await muat(); }); }
 });
