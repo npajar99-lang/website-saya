@@ -208,3 +208,20 @@ html.ujian .ds-form input,html.ujian .ds-form textarea{-webkit-user-select:text;
 .ww-kirim{display:block;text-align:center;text-decoration:none;margin-top:14px}
 .ww-orang label{display:flex;gap:5px;align-items:center;font-size:.8rem;font-weight:700}
 @media (max-width:640px){.ww-orang{grid-template-columns:minmax(0,1fr) auto auto}.ww-orang input[name=tautan],.ww-orang input[name=wa]{grid-column:1/-1;order:4}}
+
+/* chat Nakes */
+.ch-kartu h3{margin-bottom:4px}
+.ch-isi{display:flex;flex-direction:column;gap:8px;max-height:52vh;min-height:180px;overflow-y:auto;padding:10px 2px;margin:8px 0;border-top:1px solid var(--garis);border-bottom:1px solid var(--garis)}
+.ch-balon{align-self:flex-start;max-width:82%;background:#f1eeee;border-radius:14px 14px 14px 4px;padding:8px 12px;overflow-wrap:anywhere}
+.ch-balon.saya{align-self:flex-end;background:#fdeadb;border-radius:14px 14px 4px 14px}
+.ch-balon b{display:block;font-size:.76rem;color:var(--merah)}
+.ch-balon span{display:block;white-space:pre-wrap}
+.ch-balon small{display:block;font-size:.68rem;opacity:.65;text-align:right;margin-top:2px}
+.ch-tulis{display:flex;gap:8px;align-items:flex-end}
+.ch-tulis textarea{flex:1;min-width:0;resize:vertical;padding:9px 12px;border:2px solid var(--garis);border-radius:12px;background:#fff;font:inherit;font-size:1rem}
+.ch-utas{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:#fff;border:1px solid var(--garis);border-radius:14px;padding:11px 14px;margin:8px 0;font:inherit;color:inherit;cursor:pointer}
+.ch-utas span{min-width:0}
+.ch-utas b{display:block}
+.ch-utas small{display:block;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-utas em{flex:none;font-style:normal;font-weight:800;font-size:.75rem;background:var(--emas);color:#3a1005;border-radius:999px;padding:2px 8px}
+.ch-notif.aktif{padding-top:10px;padding-bottom:10px}

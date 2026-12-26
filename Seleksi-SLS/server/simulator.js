@@ -49,7 +49,11 @@ function buatEnv(kode, lama) {
     getFileById: id => { if (!drive.berkas.has(id)) throw new Error('berkas tidak ada'); return drive.berkas.get(id); }
   };
   class D extends Date { constructor(...x) { if (x.length) super(...x); else super(clock.fix ?? Date.now()); } static now() { return clock.fix ?? Date.now(); } }
+  const prop = new Map(), push = { kiriman: [], kode: () => 201 };
+  const PropertiesService = { getScriptProperties: () => ({ getProperty: k => prop.get(k) ?? null, setProperty: (k, v) => prop.set(k, v) }) };
+  const UrlFetchApp = { fetchAll: list => list.map(q => { push.kiriman.push(q); const k = push.kode(q.url); return { getResponseCode: () => k }; }) };
   const ctx = {
+    PropertiesService, UrlFetchApp,
     Utilities, DriveApp, Date: D, console: { log() {} },
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: () => ssLama },
     CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: k => cache.delete(k) }) },
@@ -61,7 +65,7 @@ function buatEnv(kode, lama) {
   const formulir = fs.readFileSync(process.env.FORMULIR_UJI || path.join(__dirname, 'formulir.contoh.json'), 'utf8');
   const sumber = fs.readFileSync(kode, 'utf8').replace(/\/\*FORMULIR\*\/[\s\S]*?\/\*AKHIR\*\//, () => formulir);
   vm.runInContext(sumber + '\n;this.api={doPost,doGet,siapkan,hashPin_};', ctx);
-  return { ss, drive, clock, cache, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
+  return { ss, drive, clock, cache, prop, push, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
 }
 // Data rekaan: semua PIN uji = UJICOBA1
 function akunRekaan(env) {
@@ -77,7 +81,7 @@ module.exports = { buatEnv, envUji };
 if (require.main === module) {
   const env = envUji(path.join(__dirname, 'Code.tpl.gs'));
   env.api.siapkan();
-  const web = path.join(__dirname, '..', 'web'), jenis = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
+  const web = path.join(__dirname, '..', 'web'), jenis = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
   http.createServer((q, res) => {
     if (q.method === 'POST') { const p = []; q.on('data', c => p.push(c)); q.on('end', () => res.end(JSON.stringify(env.post(JSON.parse(Buffer.concat(p)))))); return; }
     let f = q.url.split('?')[0]; if (f === '/') f = '/index.html';

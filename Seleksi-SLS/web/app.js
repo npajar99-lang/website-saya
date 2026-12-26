@@ -14,7 +14,7 @@ async function api(act, body) {
   return j;
 }
 async function muat() { S.d = await api('data'); render(); }
-function keluar() { S.tab = 'beranda'; S.token = ''; S.d = null; S.pilih = null; S.pin = null; S.pratinjau = null; S.hasilTempel = null; S.isi = null; S.rekap = null; S.am = null; simpan('sls_seleksi_token', null); render(); }
+function keluar() { S.tab = 'beranda'; S.token = ''; S.d = null; S.pilih = null; S.pin = null; S.pratinjau = null; S.hasilTempel = null; S.isi = null; S.rekap = null; S.am = null; if (typeof chatBaru === 'function') S.chat = chatBaru(); simpan('sls_seleksi_token', null); render(); }
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -287,7 +287,9 @@ function vPeserta() {
   const menu = [['beranda', 'Beranda', berandaPeserta]]
     .concat(jenisHarian() ? [['amalan', 'Amalan harian', vAmalan]] : [])
     .concat(d.isian ? [['isian', 'Isian', sIsian, perlu]] : [])
-    .concat([['wawancara', 'Wawancara', sWawancara], ['tahapan', 'Tahapan', sTahapan]]);
+    .concat([['wawancara', 'Wawancara', sWawancara]])
+    .concat(d.chat ? [['chat', 'Chat Nakes', sChat, d.belum || 0]] : [])
+    .concat([['tahapan', 'Tahapan', sTahapan]]);
   return kerangka(menu, 'Peserta SLS');
 }
 
@@ -303,7 +305,7 @@ function pPeserta() {
     ${pr ? `<div class="peringatan">${pr.disimpan ? `${pr.masuk.length} peserta dimasukkan.` : `${pr.masuk.length} siap dimasukkan.`} ${pr.sudah.length} sudah terdaftar. ${pr.tidak.length} tidak ditemukan. ${pr.ganda.length} namanya ganda.</div>
       ${pr.tidak.length ? `<p><b>Tidak ditemukan:</b> ${pr.tidak.map(esc).join(', ')}</p>` : ''}
       ${pr.ganda.map(g => `<p><b>${esc(g.cari)}</b> cocok dengan: ${g.pilihan.map(esc).join(' / ')}. Ganti barisnya dengan kode (mis. m12) lalu periksa lagi.</p>`).join('')}` : ''}</div>
-  <form class="kartu isian" data-f="tambah"><h3>Peserta yang tidak ikut Forum Surau</h3><label>Nama lengkap<input type="text" name="nama" required></label><button class="btn">Tambah dan buat PIN</button></form>` : ''}
+  <form class="kartu isian" data-f="tambah"><h3>Peserta yang tidak ikut Forum Surau</h3><label>Nama lengkap<input type="text" name="nama" required></label><button class="btn">Tambah dan buat PIN</button></form>${kartuNakes()}` : ''}
   ${S.pin ? `<div class="peringatan">PIN baru untuk ${esc(S.pin.nama)}: <b>${esc(S.pin.pin)}</b>. Catat sekarang, tidak ditampilkan lagi. <button class="btn sm" data-a="tutuppin">Sudah dicatat</button></div>` : ''}
   <div class="sec-t">Peserta SLS (${aktif().length})</div>${kotakCari()}
   ${d.peserta.map(p => `<div class="kartu baris" data-nama="${esc(p.nama.toLowerCase())}"><b>${esc(p.nama)}${p.aktif ? '' : ' (dikeluarkan)'}</b>${d.kelola ? `<span><select class="pilih-jk" data-id="${esc(p.id)}" aria-label="Ikhwan atau akhwat">${[['', 'Belum diisi'], ['L', 'Ikhwan'], ['P', 'Akhwat']].map(([v, n]) => `<option value="${v}"${(p.jk || '') === v ? ' selected' : ''}${v ? '' : ' disabled'}>${n}</option>`).join('')}</select> <button class="btn sm" data-a="reset" data-id="${esc(p.id)}">Reset PIN</button> <button class="btn sm" data-a="aktif" data-id="${esc(p.id)}" data-v="${p.aktif ? 0 : 1}">${p.aktif ? 'Keluarkan' : 'Masukkan lagi'}</button></span>` : ''}</div>`).join('') || '<p class="lgnote">Belum ada peserta.</p>'}`;
@@ -367,9 +369,11 @@ function pUmum() {
 }
 function vPanitia() {
   const d = S.d;
+  if (d.nakes) return kerangka([['chat', 'Chat peserta', pChat, d.belum || 0]], 'Tenaga kesehatan');
   const menu = [['beranda', 'Beranda', berandaPanitia], ['peserta', 'Peserta', pPeserta], ['jadwal', 'Jadwal wawancara', pJadwal]]
     .concat(d.isian && d.isian.length ? [['isian', 'Isian peserta', pIsian]] : [])
     .concat(d.kelola || (d.kiriman && tahapKiriman().length) ? [['kiriman', 'Kiriman peserta', pKiriman]] : [])
+    .concat(d.chat ? [['chat', 'Chat Nakes', pChat, d.chat === 'balas' ? d.belum || 0 : 0]] : [])
     .concat(d.kelola ? [['nilai', 'Penilaian', pNilai], ['tahap', 'Tahapan', pTahap], ['umum', 'Pengumuman', pUmum]] : []);
   return kerangka(menu, d.kelola ? 'Panitia pengelola' : d.isian && d.isian.length ? 'Panitia (boleh membaca data kesehatan)' : 'Panitia (hanya melihat)');
 }
@@ -403,6 +407,7 @@ document.addEventListener('click', e => {
   if (a === 'keluar') return keluar();
   if (a === 'segarkan') return jalankan(async () => { await muat(); toast('Data terbaru dimuat.'); });
   if (a === 'tab' && v === 'amalan') return bukaAmalan();
+  if (a === 'tab' && v === 'chat') return bukaChat();
   if (a === 'tab') { S.tab = v; S.cari = ''; S.rekap = null; render(); scrollTo(0, 0); return ['beranda', 'kiriman', 'isian'].includes(v) ? jalankan(muat) : undefined; }
   if (a === 'bukaisian') return jalankan(() => bukaIsian(id));
   if (a === 'tutupisian') { S.isi = null; return jalankan(async () => { render(); scrollTo(0, 0); await muat(); }); }

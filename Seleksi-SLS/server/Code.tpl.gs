@@ -27,7 +27,9 @@ const KOLOM = {
   hasil: ['id', 'nama', 'putusan'],
   pengaturan: ['kunci', 'isi'],
   kiriman: ['kode', 'id', 'nama', 'tahap', 'berkas', 'id berkas', 'ukuran', 'tautan', 'catatan', 'waktu'],
-  jawaban: ['kode', 'id', 'nama', 'form', 'kunci', 'mulai', 'waktu', 'data']
+  jawaban: ['kode', 'id', 'nama', 'form', 'kunci', 'mulai', 'waktu', 'data'],
+  chat: ['kode', 'peserta', 'dari', 'nama', 'peran', 'teks', 'waktu', 'dibaca'],
+  push: ['akun', 'endpoint', 'waktu']
 };
 // Isi formulir. Jangan taruh di repo publik: memuat soal assessment.
 const FORMULIR = /*FORMULIR*/[]/*AKHIR*/;
@@ -126,6 +128,7 @@ function siapkan() {
   segarkanAkun_();
   if (!baca_('pengaturan').some(function (x) { return x[0] === 'tahap'; })) simpanAtur_('tahap', TAHAP_AWAL);
   folder_(); // sekaligus meminta izin Drive
+  vapid_();  // kunci notifikasi; izin "layanan eksternal" ikut diminta saat fungsi ini dijalankan
   console.log('Siap. Akun panitia disalin: ' + n);
   return n;
 }
@@ -172,6 +175,11 @@ function baris_(r) { return { id: r[0], nama: r[1], tgl: r[2], jam: r[3], pw: r[
 function data_(a) {
   const tahap = atur_('tahap', TAHAP_AWAL), umum = atur_('pengumuman', { tampil: false, lulus: '', tidak: '' });
   const me = { role: a.r, id: a.i, nama: a.n };
+  // Nakes hanya perlu nama peserta untuk chat, tidak data seleksi lainnya
+  if (nakes_(a)) {
+    const jk = petaJk_();
+    return Object.assign({ ok: true, me: me, nakes: true, peserta: daftarPeserta_().filter(function (p) { return p.aktif; }).map(function (p) { return { id: p.id, nama: p.nama, aktif: true, jk: jk[p.id] || '' }; }) }, infoChat_(a));
+  }
   const daftarPw = pewawancara_();
   const jadwal = baca_('wawancara').map(baris_).map(function (j) { return ruangJadwal_(j, daftarPw); });
   if (a.r === 'peserta') {
@@ -183,7 +191,8 @@ function data_(a) {
       if (h && h[2]) hasil = { putusan: h[2], pesan: h[2] === 'lulus' ? umum.lulus : umum.tidak };
     }
     const kiriman = kirimanTahap_().filter(function (r) { return r[1] === a.i; }).map(kiriman_);
-    return { ok: true, me: me, tahap: tahap.filter(function (t) { return t.tampil; }), jadwal: milik, slot: slotPeserta_(a), hasil: hasil, kiriman: kiriman, isian: isianPeserta_(a) };
+    const o = { ok: true, me: me, tahap: tahap.filter(function (t) { return t.tampil; }), jadwal: milik, slot: slotPeserta_(a), hasil: hasil, kiriman: kiriman, isian: isianPeserta_(a) };
+    return Object.assign(o, infoChat_(a));
   }
   const kelola = PENGELOLA.indexOf(a.i) >= 0;
   const semua = akun_(), jkSemua = petaJk_();
@@ -194,6 +203,8 @@ function data_(a) {
       .map(function (x) { return { id: x.i, nama: x.n, aktif: x.a, jk: jkSemua[x.i] || '' }; }),
     isian: isianPanitia_(a)
   };
+  Object.assign(o, infoChat_(a));
+  if (kelola) o.nakes_akun = daftarNakes_();
   if (bolehLihat_(a, true)) o.kiriman = kirimanTahap_().filter(function (r) { return kelola || TAHAP_SEHAT.indexOf(r[3]) >= 0; }).map(kiriman_);
   if (kelola) {
     o.umum = umum;
@@ -818,7 +829,231 @@ function umumkan_(b) {
   return kunci_(function () { simpanAtur_('pengumuman', { tampil: !!b.tampil, lulus: teks_(b.lulus, 1000), tidak: teks_(b.tidak, 1000) }); return { ok: true }; });
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 6 }); }
+// ---------- chat dengan tenaga kesehatan ----------
+const MAKS_PESAN = 1000, MAKS_PER_MENIT = 20, MAKS_PERANGKAT = 5;
+const SUBJEK_PUSH = 'https://npajar99-lang.github.io';
+// hanya layanan notifikasi resmi peramban yang boleh dihubungi server
+const LAYANAN_PUSH = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9\-]+\.)*push\.apple\.com|([a-z0-9\-]+\.)*notify\.windows\.com)\/[^\s]{10,800}$/i;
+
+function nakes_(a) { return a.r === 'panitia' && /^nakes\d*$/.test(a.i); }
+function bolehBalas_(a) { return a.r === 'peserta' || nakes_(a) || (a.r === 'panitia' && a.i === 'medik'); }
+function bolehBaca_(a) { return bolehBalas_(a) || (a.r === 'panitia' && SEHAT.indexOf(a.i) >= 0); }
+function daftarPeserta_() {
+  const semua = akun_();
+  return Object.keys(semua).map(function (k) { return semua[k]; }).filter(function (x) { return x.r === 'peserta'; })
+    .map(function (x) { return { id: x.i, nama: x.n, aktif: x.a }; });
+}
+function daftarNakes_() {
+  const semua = akun_();
+  return Object.keys(semua).map(function (k) { return semua[k]; }).filter(nakes_)
+    .map(function (x) { return { id: x.i, nama: x.n, aktif: x.a }; });
+}
+function belumDibaca_(a, rows) {
+  if (!bolehBalas_(a)) return 0;
+  return rows.filter(function (r) { return !r[7] && (a.r === 'peserta' ? r[1] === a.i && r[4] !== 'peserta' : r[4] === 'peserta'); }).length;
+}
+function infoChat_(a) {
+  if (!bolehBaca_(a)) return { chat: '' };
+  return { chat: bolehBalas_(a) ? 'balas' : 'baca', belum: belumDibaca_(a, baca_('chat')), vapid: vapid_().k };
+}
+function versiChat_(baru) {
+  const c = CacheService.getScriptCache();
+  let v = baru ? '' : c.get('chatv');
+  if (!v) { v = Date.now() + '-' + Utilities.getUuid().slice(0, 6); c.put('chatv', v, 21600); }
+  return v;
+}
+function pesan_(r) { return { kode: r[0], nama: r[3], peran: r[4], teks: r[5], waktu: r[6], dibaca: !!r[7] }; }
+function chat_(a, b) {
+  if (!bolehBaca_(a)) return gagal_('Chat hanya untuk peserta dan tenaga kesehatan', 'izin');
+  const peserta = a.r === 'peserta' ? a.i : String(b.peserta || '');
+  if (b.v && b.v === versiChat_()) return { ok: true, sama: true, v: b.v };
+  let rows = baca_('chat');
+  // tandai pesan dari lawan bicara sudah dibaca, hanya oleh yang memang membuka percakapannya
+  const perlu = function (r) { return r[1] === peserta && !r[7] && (a.r === 'peserta' ? r[4] !== 'peserta' : r[4] === 'peserta'); };
+  if (peserta && bolehBalas_(a) && b.buka !== false && rows.some(perlu)) {
+    kunci_(function () {
+      const s = tab_('chat');
+      rows = baca_('chat');
+      rows.forEach(function (r, i) { if (perlu(r)) { r[7] = '1'; s.getRange(i + 2, 8, 1, 1).setValues([['1']]); } });
+    });
+    versiChat_(true);
+  }
+  const o = { ok: true, v: versiChat_(), belum: belumDibaca_(a, rows) };
+  if (peserta) o.pesan = rows.filter(function (r) { return r[1] === peserta; }).slice(-100).map(pesan_);
+  if (a.r !== 'peserta') {
+    const utas = {};
+    rows.forEach(function (r) {
+      const u = utas[r[1]] || (utas[r[1]] = { id: r[1], belum: 0 });
+      u.teks = r[5].slice(0, 80); u.waktu = r[6]; u.dari = r[4];
+      if (r[4] === 'peserta' && !r[7]) u.belum++;
+    });
+    o.utas = Object.keys(utas).map(function (k) { return utas[k]; }).sort(function (x, y) { return x.waktu < y.waktu ? 1 : -1; });
+  }
+  return o;
+}
+function chatKirim_(a, b) {
+  if (!bolehBalas_(a)) return gagal_('Hanya peserta, Nakes, dan Medik yang bisa mengirim pesan', 'izin');
+  const peserta = a.r === 'peserta' ? a.i : String(b.peserta || ''), teks = teks_(b.teks, MAKS_PESAN);
+  if (!teks) return gagal_('Pesan masih kosong');
+  const lawan = akun_()['peserta|' + peserta];
+  if (!lawan || !lawan.a) return gagal_('Peserta tidak ditemukan');
+  const c = CacheService.getScriptCache(), rk = 'laju|' + a.r + '|' + a.i, n = Number(c.get(rk) || 0);
+  if (n >= MAKS_PER_MENIT) return gagal_('Terlalu banyak pesan. Tunggu sebentar.');
+  c.put(rk, String(n + 1), 60);
+  kunci_(function () {
+    const s = tab_('chat'), baris = s.getLastRow() + 1;
+    cukup_(s, baris);
+    const r = s.getRange(baris, 1, 1, KOLOM.chat.length);
+    r.setNumberFormat('@');
+    r.setValues([[Utilities.getUuid().slice(0, 8), peserta, a.i, a.n, a.r === 'peserta' ? 'peserta' : 'nakes', teks, new Date().toISOString(), ''].map(sel_)]);
+  });
+  versiChat_(true);
+  // gagal mengirim notifikasi tidak boleh membatalkan pesannya
+  try {
+    const semua = akun_();
+    beriTahu_(a.r === 'peserta'
+      ? Object.keys(semua).filter(function (k) { return semua[k].a && semua[k].r === 'panitia' && bolehBalas_(semua[k]); })
+      : ['peserta|' + peserta]);
+  } catch (e) { console.log('notifikasi gagal: ' + e.message); }
+  return { ok: true };
+}
+
+// ---------- notifikasi web (Web Push tanpa isi: isi pesan tidak pernah lewat layanan notifikasi) ----------
+function pushSimpan_(a, b) {
+  const ep = String(b.endpoint || ''), akun = a.r + '|' + a.i;
+  if (!LAYANAN_PUSH.test(ep)) return gagal_('Layanan notifikasi peramban ini tidak dikenali');
+  return kunci_(function () {
+    // satu perangkat hanya untuk akun yang terakhir masuk di situ
+    let rows = baca_('push').filter(function (r) { return r[1] !== ep; });
+    rows.push([akun, ep, new Date().toISOString()]);
+    const punya = rows.filter(function (r) { return r[0] === akun; });
+    if (punya.length > MAKS_PERANGKAT) { const buang = punya.slice(0, punya.length - MAKS_PERANGKAT); rows = rows.filter(function (r) { return buang.indexOf(r) < 0; }); }
+    tulis_('push', rows);
+    return { ok: true };
+  });
+}
+function pushHapus_(a, b) {
+  const ep = String(b.endpoint || ''), akun = a.r + '|' + a.i;
+  return kunci_(function () { tulis_('push', baca_('push').filter(function (r) { return !(r[0] === akun && r[1] === ep); })); return { ok: true }; });
+}
+function pushUji_(a) {
+  if (!bolehBaca_(a)) return gagal_('Tidak tersedia untuk akun ini', 'izin');
+  const hasil = beriTahu_([a.r + '|' + a.i]);
+  if (!hasil.length) return gagal_('Perangkat ini belum terdaftar. Aktifkan notifikasi dulu.');
+  const ok = hasil.filter(function (k) { return k >= 200 && k < 300; }).length;
+  return ok ? { ok: true, terkirim: ok } : gagal_('Layanan notifikasi menolak (kode ' + hasil.join(', ') + ')');
+}
+function beriTahu_(akun) {
+  const tujuan = baca_('push').filter(function (r) { return akun.indexOf(r[0]) >= 0 && LAYANAN_PUSH.test(r[1]); });
+  if (!tujuan.length) return [];
+  const kunci = vapid_();
+  const jawab = UrlFetchApp.fetchAll(tujuan.map(function (r) {
+    return { url: r[1], method: 'post', payload: '', muteHttpExceptions: true, headers: { Authorization: 'vapid t=' + jwt_(r[1], kunci) + ', k=' + kunci.k, TTL: '86400', Urgency: 'high' } };
+  }));
+  const kode = jawab.map(function (j) { return j.getResponseCode(); });
+  const mati = tujuan.filter(function (r, i) { return kode[i] === 404 || kode[i] === 410; }).map(function (r) { return r[1]; });
+  if (mati.length) kunci_(function () { tulis_('push', baca_('push').filter(function (r) { return mati.indexOf(r[1]) < 0; })); });
+  return kode;
+}
+
+// ---------- tanda tangan VAPID (ES256, kurva P-256). Apps Script tidak punya bawaan ECDSA. ----------
+function b64u_(x) { return Utilities.base64EncodeWebSafe(x).replace(/=+$/, ''); }
+function byte_(hex) { const o = []; for (let i = 0; i < hex.length; i += 2) { const v = parseInt(hex.substr(i, 2), 16); o.push(v > 127 ? v - 256 : v); } return o; }
+function h64_(n) { return ('0000000000000000000000000000000000000000000000000000000000000000' + n.toString(16)).slice(-64); }
+function kurva_() {
+  // BigInt ditulis lewat BigInt('...'), bukan akhiran n, supaya editor Apps Script mau menyimpannya
+  const N0 = BigInt(0), N1 = BigInt(1), N2 = BigInt(2), N3 = BigInt(3), N4 = BigInt(4), N8 = BigInt(8);
+  const p = BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff');
+  const n = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+  const gx = BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296');
+  const gy = BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5');
+  const mod = function (a, m) { const r = a % m; return r < N0 ? r + m : r; };
+  const balik = function (a, m) {
+    let x = mod(a, m), y = m, u = N1, v = N0;
+    while (x !== N0) { const q = y / x; const x2 = y - q * x; y = x; x = x2; const u2 = v - q * u; v = u; u = u2; }
+    return mod(v, m);
+  };
+  const ganda = function (P) {
+    if (!P || P[1] === N0) return null;
+    const d = mod(P[2] * P[2], p), g = mod(P[1] * P[1], p), b = mod(P[0] * g, p), al = mod(N3 * (P[0] - d) * (P[0] + d), p);
+    const x = mod(al * al - N8 * b, p);
+    return [x, mod(al * (N4 * b - x) - N8 * g * g, p), mod((P[1] + P[2]) * (P[1] + P[2]) - g - d, p)];
+  };
+  const tambahG = function (P) {
+    if (!P) return [gx, gy, N1];
+    const zz = mod(P[2] * P[2], p), h = mod(gx * zz - P[0], p), r = mod(gy * P[2] * zz - P[1], p);
+    if (h === N0) return r === N0 ? ganda(P) : null;
+    const hh = mod(h * h, p), hhh = mod(h * hh, p), v = mod(P[0] * hh, p), x = mod(r * r - hhh - N2 * v, p);
+    return [x, mod(r * (v - x) - P[1] * hhh, p), mod(P[2] * h, p)];
+  };
+  const kaliG = function (k) {
+    let R = null;
+    for (let i = 255; i >= 0; i--) { R = ganda(R); if ((k >> BigInt(i)) & N1) R = tambahG(R); }
+    const z = balik(R[2], p), z2 = mod(z * z, p);
+    return [mod(R[0] * z2, p), mod(R[1] * z2 * z, p)];
+  };
+  return { n: n, mod: mod, balik: balik, kaliG: kaliG, skalar: function (hex) { return mod(BigInt('0x' + hex), n - N1) + N1; } };
+}
+// Kunci dibuat sekali dan disimpan di Script Properties, jadi tidak berubah saat kode ditempel ulang.
+function vapid_() {
+  const c = CacheService.getScriptCache(), ada = c.get('vapid');
+  if (ada) return JSON.parse(ada);
+  const prop = PropertiesService.getScriptProperties();
+  let v = prop.getProperty('vapid');
+  if (!v) {
+    v = kunci_(function () {
+      let x = prop.getProperty('vapid');
+      if (x) return x;
+      const K = kurva_(), d = K.skalar(sha_(Utilities.getUuid() + '|' + Utilities.getUuid() + '|' + RAHASIA + '|' + Date.now())), Q = K.kaliG(d);
+      x = JSON.stringify({ d: h64_(d), k: b64u_(byte_('04' + h64_(Q[0]) + h64_(Q[1]))) });
+      prop.setProperty('vapid', x);
+      return x;
+    });
+  }
+  c.put('vapid', v, 21600);
+  return JSON.parse(v);
+}
+function es256_(isi, dHex) {
+  const K = kurva_(), d = BigInt('0x' + dHex), z = BigInt('0x' + sha_(isi));
+  const k = K.skalar(hex_(Utilities.computeHmacSha256Signature(isi + '|' + Utilities.getUuid(), dHex)));
+  const r = K.mod(K.kaliG(k)[0], K.n), s = K.mod(K.balik(k, K.n) * (z + r * d), K.n);
+  return b64u_(byte_(h64_(r) + h64_(s)));
+}
+function jwt_(endpoint, kunci) {
+  const asal = /^https:\/\/[^\/]+/i.exec(endpoint)[0], c = CacheService.getScriptCache(), ck = 'jwt|' + asal + '|' + kunci.k.slice(-12);
+  const ada = c.get(ck);
+  if (ada) return ada;
+  const isi = b64u_(JSON.stringify({ typ: 'JWT', alg: 'ES256' })) + '.' + b64u_(JSON.stringify({ aud: asal, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: SUBJEK_PUSH }));
+  const j = isi + '.' + es256_(isi, kunci.d);
+  c.put(ck, j, 21600);
+  return j;
+}
+
+// ---------- akun Nakes (dibuat Kapro/SC) ----------
+function nakesAkun_(b) {
+  return kunci_(function () {
+    const rows = baca_('akun');
+    let r = rows.filter(function (x) { return x[0] === 'panitia' && x[1] === String(b.id || '') && /^nakes\d*$/.test(x[1]); })[0];
+    let pin = '';
+    if (b.id) {
+      if (!r) return gagal_('Akun Nakes tidak ditemukan');
+      if (b.aktif !== undefined) r[5] = b.aktif ? '1' : '0';
+      else { pin = pinBaru_(); r[3] = hashPin_('panitia', r[1], pin); r[4] = String((Number(r[4]) || 1) + 1); }
+    } else {
+      const nama = teks_(b.nama, 60);
+      if (nama.length < 3) return gagal_('Nama terlalu pendek');
+      if (rows.some(function (x) { return x[0] === 'panitia' && kunciNama_(x[2]) === kunciNama_('Nakes ' + nama); })) return gagal_('Nama itu sudah terdaftar');
+      const no = rows.reduce(function (m, x) { const y = /^nakes(\d*)$/.exec(x[1]); return x[0] === 'panitia' && y ? Math.max(m, Number(y[1] || 1)) : m; }, 0) + 1;
+      const id = 'nakes' + no;
+      pin = pinBaru_();
+      rows.push(['panitia', id, /^nakes\b/i.test(nama) ? nama : 'Nakes ' + nama, hashPin_('panitia', id, pin), '1', '1', '']);
+    }
+    tulis_('akun', rows); segarkanAkun_();
+    return pin ? { ok: true, pin: pin.slice(0, 4) + '-' + pin.slice(4) } : { ok: true };
+  });
+}
+
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 7 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
@@ -828,6 +1063,8 @@ function doPost(e) {
     if (!a) return out_(gagal_('Sesi habis. Silakan masuk lagi.', 'auth'));
     if (act === 'data') return out_(data_(a));
     if (act === 'berkas') return out_(berkas_(a, b));
+    const percakapan = { chat: chat_, chatKirim: chatKirim_, pushSimpan: pushSimpan_, pushHapus: pushHapus_, pushUji: pushUji_ };
+    if (Object.prototype.hasOwnProperty.call(percakapan, act)) return out_(percakapan[act](a, b));
     const milikPeserta = { kirim: kirim_, hapusKiriman: hapusKiriman_, formulir: formulir_, mulai: mulai_, unggah: unggah_, isi: isi_, langgar: langgar_, pilihJadwal: pilihJadwal_ };
     if (Object.prototype.hasOwnProperty.call(milikPeserta, act)) {
       if (a.r !== 'peserta') return out_(gagal_('Hanya peserta yang mengisi dan mengirim', 'izin'));
@@ -837,6 +1074,7 @@ function doPost(e) {
     // Semua aksi di bawah ini hanya untuk pengelola.
     if (a.r !== 'panitia' || PENGELOLA.indexOf(a.i) < 0) return out_(gagal_('Hanya Kapro dan SC', 'izin'));
     if (act === 'buka') return out_(buka_(b));
+    if (act === 'nakes') return out_(nakesAkun_(b));
     if (act === 'hapusIsian') return out_(hapusIsian_(b));
     if (act === 'impor') return out_(impor_(b));
     if (act === 'tambah') return out_(tambah_(b));

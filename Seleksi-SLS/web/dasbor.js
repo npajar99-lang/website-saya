@@ -44,6 +44,7 @@ const GARIS_IKON = {
   amalan: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5zM16 5l1 2 2 1-2 1-1 2-1-2-2-1 2-1z',
   wawancara: 'M5 5h14v10H10l-4 4v-4H5zM9 10h.01M12 10h.01M15 10h.01',
   tahapan: 'M6 21V4h11l-2 4 2 4H6',
+  chat: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.600-7 10-7 10zM9 11h2l1-2 1.500 4 1-2h1',
   tahap: 'M6 21V4h11l-2 4 2 4H6',
   peserta: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6',
   jadwal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
@@ -102,7 +103,7 @@ function berandaPeserta() {
   const harian = isian.find(f => f.harian);
   const perlu = isian.filter(f => !f.terkirim && (f.menit && f.mulai ? f.sisa > 0 : f.buka));
   const depan = agenda(t).find(a => a.status !== 'lewat');
-  return `${d.hasil ? `<div class="ds-card ds-hasil"><h3>${d.hasil.putusan === 'lulus' ? 'Kamu dinyatakan LOLOS' : 'Pengumuman: belum lolos'}</h3><p>${esc(d.hasil.pesan)}</p></div>` : ''}
+  return `${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari Nakes</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka chat</button></div>` : ''}${S.push === 'aktif' ? '' : kartuNotif()}${d.hasil ? `<div class="ds-card ds-hasil"><h3>${d.hasil.putusan === 'lulus' ? 'Kamu dinyatakan LOLOS' : 'Pengumuman: belum lolos'}</h3><p>${esc(d.hasil.pesan)}</p></div>` : ''}
   <div class="ds-baris4">
     ${d.isian ? kartuAngka('Isian terkirim', `${terkirim}<span>/${sekali.length}</span>`, perlu.length ? `${perlu.length} menunggu diisi` : 'Tidak ada yang menunggu', 'isian', 'isian') : ''}
     ${harian ? kartuAngka('Amalan harian', `${harian.hari || 0}<span> hari</span>`, harian.terkirim ? 'Hari ini sudah diisi' : harian.buka ? 'Hari ini belum diisi' : 'Ditutup', 'amalan', 'amalan') : ''}

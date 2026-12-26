@@ -28,7 +28,7 @@ Perubahan kode berikutnya: Deploy > Manage deployments > pensil > New version (a
 1. Di Apps Script, hapus semua isi `Code.gs`, tempel isi `Code_Seleksi.gs` yang baru, lalu Simpan.
 2. Jalankan fungsi `siapkan` sekali (membuat tab baru dan meminta izin Drive).
 3. Deploy > Manage deployments > ikon pensil > Version: **New version** > Deploy. Alamat `/exec` tidak berubah.
-4. Buka alamat `/exec`: harus tampil `"ver":6`.
+4. Buka alamat `/exec`: harus tampil `"ver":7`.
 
 Jangan membuat "New deployment", karena alamatnya akan berbeda.
 
@@ -81,3 +81,12 @@ Kapro dan SC, di halaman Jadwal wawancara:
 Daftar nama pewawancara dan jenis kelamin peserta ikut tertanam di berkas server, tidak di repo ini. Butuh server versi 5.
 
 Sesudah memilih jadwal, peserta melihat tombol **Kirim konfirmasi ke pewawancara** yang membuka WhatsApp pewawancara dengan pesan berisi hari dan jam. Nomor WhatsApp diatur Kapro/SC di kartu pewawancara, ikut tertanam di berkas server (bukan di repo), dan hanya dikirim ke peserta yang dijadwalkan dengan pewawancara itu. Butuh server versi 6.
+
+## Chat Nakes dan notifikasi (server versi 7)
+
+- **Memasang:** tempel `Code.gs` baru, jalankan `siapkan` sekali dari editor (Google meminta izin tambahan untuk menghubungi layanan luar, dipakai untuk notifikasi), lalu Deploy versi baru.
+- **Akun Nakes:** dibuat Kapro/SC di menu Peserta, kartu "Akun Nakes". Nakes masuk lewat tab Panitia dan hanya melihat chat serta nama peserta.
+- **Siapa membaca:** peserta hanya percakapannya sendiri. Nakes dan Medik membaca dan membalas. Kapro, SC, MSDM hanya membaca.
+- **Notifikasi:** tiap orang menekan "Aktifkan notifikasi" sekali di perangkatnya, lalu "Coba notifikasi". Isi pesan tidak ikut dikirim ke layanan notifikasi.
+- **iPhone:** iOS 16.4 ke atas, dan web harus ditambahkan ke Layar Utama lewat Safari lebih dulu.
+- **Batas:** notifikasi bergantung pada baterai, mode senyap, dan internet perangkat; di laptop peramban harus berjalan. Pesan muncul di halaman chat dalam beberapa detik, bukan seketika. Kuota harian Apps Script terbatas, jadi tutup halaman chat kalau tidak dipakai.
