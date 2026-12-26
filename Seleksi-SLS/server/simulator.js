@@ -81,7 +81,7 @@ module.exports = { buatEnv, envUji };
 if (require.main === module) {
   const env = envUji(path.join(__dirname, 'Code.tpl.gs'));
   env.api.siapkan();
-  const web = path.join(__dirname, '..', 'web'), jenis = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+  const web = path.join(__dirname, '..', 'web'), jenis = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
   http.createServer((q, res) => {
     if (q.method === 'POST') { const p = []; q.on('data', c => p.push(c)); q.on('end', () => res.end(JSON.stringify(env.post(JSON.parse(Buffer.concat(p)))))); return; }
     let f = q.url.split('?')[0]; if (f === '/') f = '/index.html';
