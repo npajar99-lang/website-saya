@@ -28,7 +28,7 @@ Perubahan kode berikutnya: Deploy > Manage deployments > pensil > New version (a
 1. Di Apps Script, hapus semua isi `Code.gs`, tempel isi `Code_Seleksi.gs` yang baru, lalu Simpan.
 2. Jalankan fungsi `siapkan` sekali (membuat tab baru dan meminta izin Drive).
 3. Deploy > Manage deployments > ikon pensil > Version: **New version** > Deploy. Alamat `/exec` tidak berubah.
-4. Buka alamat `/exec`: harus tampil `"ver":5`.
+4. Buka alamat `/exec`: harus tampil `"ver":6`.
 
 Jangan membuat "New deployment", karena alamatnya akan berbeda.
 
@@ -79,3 +79,5 @@ Kapro dan SC, di halaman Jadwal wawancara:
 3. Pendaftaran bisa ditutup atau dibuka kapan saja. Jadwal juga tetap bisa diisi manual atau ditempel dari spreadsheet.
 
 Daftar nama pewawancara dan jenis kelamin peserta ikut tertanam di berkas server, tidak di repo ini. Butuh server versi 5.
+
+Sesudah memilih jadwal, peserta melihat tombol **Kirim konfirmasi ke pewawancara** yang membuka WhatsApp pewawancara dengan pesan berisi hari dan jam. Nomor WhatsApp diatur Kapro/SC di kartu pewawancara, ikut tertanam di berkas server (bukan di repo), dan hanya dikirim ke peserta yang dijadwalkan dengan pewawancara itu. Butuh server versi 6.

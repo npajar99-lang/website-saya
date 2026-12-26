@@ -176,6 +176,7 @@ function data_(a) {
   const jadwal = baca_('wawancara').map(baris_).map(function (j) { return ruangJadwal_(j, daftarPw); });
   if (a.r === 'peserta') {
     const milik = jadwal.filter(function (j) { return j.id === a.i; })[0] || null;
+    if (milik) milik.wa = (daftarPw.filter(function (p) { return kunciNama_(p.nama) === kunciNama_(milik.pw); })[0] || {}).wa || '';
     let hasil = null;
     if (umum.tampil) {
       const h = baca_('hasil').filter(function (r) { return r[0] === a.i; })[0];
@@ -598,11 +599,20 @@ function dua_(n) { return ('0' + n).slice(-2); }
 function salinan_(x) { return JSON.parse(JSON.stringify(x)); }
 function pewawancara_() {
   const tersimpan = atur_('pewawancara', null);
-  if (tersimpan) return tersimpan;
+  // daftar yang disimpan sebelum ada nomor WhatsApp: lengkapi dari bawaan selama orangnya masih sama
+  if (tersimpan) return tersimpan.map(function (p) {
+    if (p.wa === undefined) p.wa = (PEWAWANCARA_AWAL.filter(function (x) { return x.id === p.id && kunciNama_(x.nama) === kunciNama_(p.nama); })[0] || {}).wa || '';
+    return p;
+  });
   if (PEWAWANCARA_AWAL.length) return salinan_(PEWAWANCARA_AWAL);
   return Array.apply(null, Array(11)).map(function (_, i) {
-    return { id: 'pw' + (i + 1), nama: 'Pewawancara ' + (i + 1), jk: i < 7 ? 'P' : 'L', tautan: '', aktif: true, libur: {} };
+    return { id: 'pw' + (i + 1), nama: 'Pewawancara ' + (i + 1), jk: i < 7 ? 'P' : 'L', tautan: '', wa: '', aktif: true, libur: {} };
   });
+}
+// 0812..., +62 812..., atau wa.me/62812... menjadi 62812...; kosong tetap kosong, salah menjadi null
+function nomorWa_(s) {
+  const n = teks_(s, 60).replace(/^(https?:\/\/)?wa\.me\//i, '').replace(/[\s\-().+]/g, '').replace(/^0/, '62');
+  return !n || /^62\d{8,13}$/.test(n) ? n : null;
 }
 // pilihan Kapro/SC (atau peserta baru) didahulukan daripada data bawaan
 function petaJk_() { return Object.assign({}, JK_AWAL, atur_('jk', {})); }
@@ -686,6 +696,11 @@ function pewawancaraSimpan_(b) {
         if (/^meet\.google\.com\//i.test(tautan)) tautan = 'https://' + tautan;
         if (tautan && !/^https:\/\/meet\.google\.com\/[A-Za-z0-9\-_?=&\/]+$/.test(tautan)) return gagal_('Tautan ' + (i + 1) + ' harus tautan Google Meet (meet.google.com/...)');
         const baru = teks_(x.nama, 60) || 'Pewawancara ' + (i + 1);
+        if (x.wa !== undefined) {
+          const wa = nomorWa_(x.wa);
+          if (wa === null) return gagal_('Nomor WhatsApp ' + (i + 1) + ' tidak dikenali. Contoh: 081234567890');
+          p.wa = wa;
+        }
         if (baru !== p.nama) ganti[kunciNama_(p.nama)] = baru;
         if (JK.indexOf(x.jk) >= 0) p.jk = x.jk;
         p.nama = baru; p.tautan = tautan; p.aktif = !!x.aktif;
@@ -803,7 +818,7 @@ function umumkan_(b) {
   return kunci_(function () { simpanAtur_('pengumuman', { tampil: !!b.tampil, lulus: teks_(b.lulus, 1000), tidak: teks_(b.tidak, 1000) }); return { ok: true }; });
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 5 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 6 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');

@@ -202,7 +202,9 @@ html.ujian .ds-form input,html.ujian .ds-form textarea{-webkit-user-select:text;
 .ww-pil:disabled{opacity:.4;cursor:default;text-decoration:line-through}
 .ww-pil.tutup{background:var(--tidak-bg);color:var(--tidak);text-decoration:line-through}
 .pilih-jk{padding:5px 6px;border-radius:9px;font:inherit;font-size:.85rem}
-.ww-orang{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto auto;gap:8px;align-items:center;margin:8px 0}
-.ww-orang input[type=text]{width:100%;min-width:0}
+.ww-orang{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) auto auto;gap:8px;align-items:center;margin:8px 0}
+.ww-orang input[type=text],.ww-orang input[type=tel]{width:100%;min-width:0}
+.ww-orang input[type=tel]{padding:9px 12px;border:2px solid var(--garis);border-radius:10px;background:#fff;font:inherit}
+.ww-kirim{display:block;text-align:center;text-decoration:none;margin-top:14px}
 .ww-orang label{display:flex;gap:5px;align-items:center;font-size:.8rem;font-weight:700}
-@media (max-width:520px){.ww-orang{grid-template-columns:minmax(0,1fr) auto auto}.ww-orang input[name=tautan]{grid-column:1/-1;order:4}}
+@media (max-width:640px){.ww-orang{grid-template-columns:minmax(0,1fr) auto auto}.ww-orang input[name=tautan],.ww-orang input[name=wa]{grid-column:1/-1;order:4}}

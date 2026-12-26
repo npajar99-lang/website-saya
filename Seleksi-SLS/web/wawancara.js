@@ -5,6 +5,14 @@ const jamSlot = j => `${String(j).padStart(2, '0')}.00–${String(j + 1).padStar
 const hariPendek = s => HARI[new Date(s + 'T00:00:00Z').getUTCDay()].slice(0, 3);
 
 /* ---------- peserta ---------- */
+// membuka WhatsApp pewawancara dengan pesan yang sudah berisi hari dan jam
+function tombolKonfirmasi(j) {
+  if (!j.pw) return '';
+  if (!j.wa) return '<p class="hint">Nomor WhatsApp pewawancara belum ada. Tanyakan ke panitia.</p>';
+  const pesan = `Assalamu'alaikum, Kak ${j.pw}. Saya ${S.d.me.nama}, peserta SLS 2027 Chapter Padang.\n\nSaya sudah memilih jadwal wawancara:\nHari/tanggal: ${tgl(j.tgl)}\nJam: ${j.jam || 'menyusul'} WIB\n\nApakah Kakak bersedia pada jadwal tersebut? Mohon konfirmasinya. Terima kasih.`;
+  return `<a class="btn fill ww-kirim" href="https://wa.me/${esc(j.wa)}?text=${encodeURIComponent(pesan)}" target="_blank" rel="noopener">Kirim konfirmasi ke pewawancara</a>
+  <p class="hint">WhatsApp terbuka dengan pesan berisi hari dan jammu. Tekan kirim di sana, lalu tunggu balasan pewawancara.</p>`;
+}
 function pemilihJadwal(s) {
   const p = S.pj || (S.pj = { tgl: '', jam: 0, jk: '' });
   if (s.jk) p.jk = s.jk;
@@ -24,7 +32,7 @@ function pemilihJadwal(s) {
 }
 function sWawancara() {
   const j = S.d.jadwal, s = S.d.slot, ada = j && j.tgl;
-  const kartu = ada ? `<div class="kartu utama"><h3>Jadwal wawancaramu</h3><div class="pdata"><div><small>Tanggal</small><b>${tgl(j.tgl)}</b></div><div><small>Jam (WIB)</small><b>${esc(j.jam) || 'menyusul'}</b></div><div><small>Pewawancara</small><b>${esc(j.pw) || 'menyusul'}</b></div><div><small>Google Meet</small>${j.tempat ? ruang(j.tempat) : '<b>tautan menyusul</b>'}</div></div></div>` : '';
+  const kartu = ada ? `<div class="kartu utama"><h3>Jadwal wawancaramu</h3><div class="pdata"><div><small>Tanggal</small><b>${tgl(j.tgl)}</b></div><div><small>Jam (WIB)</small><b>${esc(j.jam) || 'menyusul'}</b></div><div><small>Pewawancara</small><b>${esc(j.pw) || 'menyusul'}</b></div><div><small>Google Meet</small>${j.tempat ? ruang(j.tempat) : '<b>tautan menyusul</b>'}</div></div>${tombolKonfirmasi(j)}</div>` : '';
   if (!s) return kartu || '<div class="kartu"><p>Belum ada jadwal.</p></div>';
   if (!s.buka || !s.ganti) return kartu || '<div class="kartu"><p>Pendaftaran jadwal wawancara sedang ditutup.</p></div>';
   if (ada && !S.gantiJadwal) return kartu + '<button type="button" class="btn" data-ww="ganti">Ganti jadwal</button>';
@@ -39,10 +47,10 @@ function kelolaPewawancara() {
   const p = daftar.find(x => x.id === l.id) || daftar[0], tutup = (p.libur || {})[l.tgl] || [];
   return `<datalist id="daftar-pw">${daftar.map(x => `<option value="${esc(x.nama)}">`).join('')}</datalist>
   <div class="kartu baris"><b>Pendaftaran jadwal oleh peserta: ${d.daftarBuka ? 'dibuka' : 'ditutup'}</b><button type="button" class="btn sm" data-ww="buka" data-v="${d.daftarBuka ? 0 : 1}">${d.daftarBuka ? 'Tutup' : 'Buka'}</button></div>
-  <details class="kartu"${S.bukaPw ? ' open' : ''} id="kartu-pw"><summary><b>Pewawancara dan tautan Google Meet</b> <small>${daftar.filter(x => x.aktif && x.jk === 'L').length} ikhwan dan ${daftar.filter(x => x.aktif && x.jk === 'P').length} akhwat aktif, ${daftar.filter(x => x.tautan).length} sudah ada tautan</small></summary>
+  <details class="kartu"${S.bukaPw ? ' open' : ''} id="kartu-pw"><summary><b>Pewawancara, tautan Google Meet, dan WhatsApp</b> <small>${daftar.filter(x => x.aktif && x.jk === 'L').length} ikhwan dan ${daftar.filter(x => x.aktif && x.jk === 'P').length} akhwat aktif, ${daftar.filter(x => x.tautan).length} sudah ada tautan</small></summary>
     <p class="hint">Peserta ikhwan hanya dapat pewawancara ikhwan, akhwat dapat pewawancara akhwat.</p>
     <p class="hint">Buat ruang di meet.google.com (Rapat baru, lalu "Buat rapat untuk nanti"), tempel tautannya di sini. Tautan langsung tampil di jadwal peserta.</p>
-    <form data-ww-form="pw">${daftar.map((x, i) => `<div class="ww-orang" data-id="${esc(x.id)}"><input type="text" name="nama" value="${esc(x.nama)}" aria-label="Nama pewawancara ${i + 1}" maxlength="60"><input type="text" name="tautan" value="${esc(x.tautan)}" aria-label="Tautan Meet pewawancara ${i + 1}" placeholder="https://meet.google.com/..."><select name="jk" aria-label="Ikhwan atau akhwat">${[['L', 'Ikhwan'], ['P', 'Akhwat']].map(([v, n]) => `<option value="${v}"${x.jk === v ? ' selected' : ''}>${n}</option>`).join('')}</select><label><input type="checkbox" name="aktif"${x.aktif ? ' checked' : ''}> Aktif</label></div>`).join('')}
+    <form data-ww-form="pw">${daftar.map((x, i) => `<div class="ww-orang" data-id="${esc(x.id)}"><input type="text" name="nama" value="${esc(x.nama)}" aria-label="Nama pewawancara ${i + 1}" maxlength="60"><input type="text" name="tautan" value="${esc(x.tautan)}" aria-label="Tautan Meet pewawancara ${i + 1}" placeholder="https://meet.google.com/..."><input type="tel" name="wa" value="${esc(x.wa || '')}" aria-label="Nomor WhatsApp pewawancara ${i + 1}" placeholder="Nomor WhatsApp"><select name="jk" aria-label="Ikhwan atau akhwat">${[['L', 'Ikhwan'], ['P', 'Akhwat']].map(([v, n]) => `<option value="${v}"${x.jk === v ? ' selected' : ''}>${n}</option>`).join('')}</select><label><input type="checkbox" name="aktif"${x.aktif ? ' checked' : ''}> Aktif</label></div>`).join('')}
     <button class="btn fill sm">Simpan pewawancara</button></form></details>
   <details class="kartu"${S.bukaLibur ? ' open' : ''} id="kartu-libur"><summary><b>Jam pewawancara tidak bisa</b></summary>
     <p class="hint">Semua jam dianggap bisa. Ketuk jam yang tidak bisa, supaya peserta tidak diberi pewawancara itu.</p>
@@ -70,7 +78,7 @@ document.addEventListener('click', e => {
     return jalankan(async () => {
       try { await api('pilihJadwal', { tgl: t, jam, jk }); }
       catch (x) { await muat(); throw x; } // mis. jam baru saja penuh
-      S.gantiJadwal = false; S.pj = null; await muat(); scrollTo(0, 0); toast('Jadwal tersimpan.');
+      S.gantiJadwal = false; S.pj = null; await muat(); scrollTo(0, 0); toast('Jadwal tersimpan. Sekarang kirim konfirmasi ke pewawancaramu.');
     });
   }
   if (a === 'buka') return jalankan(async () => { await api('daftarWawancara', { buka: v === '1' }); await muat(); toast(v === '1' ? 'Pendaftaran dibuka.' : 'Pendaftaran ditutup.'); });
@@ -92,6 +100,6 @@ document.addEventListener('toggle', e => {
 document.addEventListener('submit', e => {
   const f = e.target; if (!f.dataset || f.dataset.wwForm !== 'pw') return;
   e.preventDefault();
-  const daftar = [...f.querySelectorAll('.ww-orang')].map(r => ({ id: r.dataset.id, nama: r.querySelector('[name=nama]').value, tautan: r.querySelector('[name=tautan]').value.trim(), jk: r.querySelector('[name=jk]').value, aktif: r.querySelector('[name=aktif]').checked }));
+  const daftar = [...f.querySelectorAll('.ww-orang')].map(r => ({ id: r.dataset.id, nama: r.querySelector('[name=nama]').value, tautan: r.querySelector('[name=tautan]').value.trim(), wa: r.querySelector('[name=wa]').value.trim(), jk: r.querySelector('[name=jk]').value, aktif: r.querySelector('[name=aktif]').checked }));
   jalankan(async () => { await api('pewawancara', { daftar }); await muat(); toast('Pewawancara disimpan.'); });
 });

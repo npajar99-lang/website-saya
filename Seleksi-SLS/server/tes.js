@@ -210,6 +210,12 @@ cek('tautan selain Google Meet ditolak', !P({ act: 'pewawancara', token: sc, daf
 cek('nama kembar ditolak', !P({ act: 'pewawancara', token: sc, daftar: daftar.map(p => ({ ...p, nama: 'Sama' })) }).ok);
 cek('simpan pewawancara', P({ act: 'pewawancara', token: sc, daftar }).ok);
 const j3 = DA().jadwal;
+cek('nomor WhatsApp kosong sebelum diisi', j3.wa === '', j3);
+cek('nomor WhatsApp ngawur ditolak', !P({ act: 'pewawancara', token: sc, daftar: daftar.map((p, i) => i ? p : { ...p, wa: 'halo' }) }).ok);
+P({ act: 'pewawancara', token: sc, daftar: daftar.map((p, i) => ({ ...p, wa: p.nama === 'Kak Satu' ? '+62 812-0000-1111' : '08120000' + (2000 + i) })) });
+cek('peserta menerima nomor pewawancaranya saja, sudah dirapikan', DA().jadwal.wa === '6281200001111' && !DA().pewawancara && (JSON.stringify(DA()).match(/62812\d+/g) || []).join() === '6281200001111', DA().jadwal);
+P({ act: 'pewawancara', token: sc, daftar });
+cek('disimpan dari halaman lama, nomor tidak hilang', DA().jadwal.wa === '6281200001111');
 cek('ganti nama dan tautan ikut ke jadwal lama', j3.pw === 'Kak Satu' && j3.tempat === 'https://meet.google.com/abc-defg-hij', j3);
 P({ act: 'jadwal', token: sc, id: 'm1', tgl: j3.tgl, jam: j3.jam, pw: j3.pw, tempat: j3.tempat });
 P({ act: 'pewawancara', token: sc, daftar: daftar.map(p => p.nama === 'Kak Satu' ? { ...p, tautan: 'https://meet.google.com/zzz-zzzz-zzz' } : p) });
