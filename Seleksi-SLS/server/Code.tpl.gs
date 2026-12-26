@@ -831,7 +831,7 @@ function jadwalTempel_(b) {
 // ---------- Google Kalender dan pengingat wawancara ----------
 // Acara dibuat di kalender tersendiri milik akun server; peserta dan pewawancara diundang lewat email, jadi masuk ke kalender mereka.
 // Pengingat bawaan kalender mengikuti setelan tiap orang, karena itu pengingat 1 jam dikirim server lewat email dan notifikasi.
-const NAMA_KALENDER = 'Wawancara SLS 2027', ALAMAT_WEB = 'https://npajar99-lang.github.io/website-saya/Seleksi-SLS/web/';
+const NAMA_KALENDER = 'Wawancara SLS 2027', ALAMAT_WEB = 'https://sls2027.web.id/';
 const PENGINGAT_MS = 65 * 60000, MASA_PROSES_MS = 5 * 60000, MAKS_UNDANGAN = 6; // undangan per peserta tiap 6 jam
 function email_(s) {
   const e = teks_(s, 200).toLowerCase();
@@ -1074,7 +1074,7 @@ function umumkan_(b) {
 
 // ---------- chat dengan tenaga kesehatan ----------
 const MAKS_PESAN = 1000, MAKS_PER_MENIT = 20, MAKS_PERANGKAT = 5;
-const SUBJEK_PUSH = 'https://npajar99-lang.github.io';
+const SUBJEK_PUSH = 'https://sls2027.web.id';
 // hanya layanan notifikasi resmi peramban yang boleh dihubungi server
 const LAYANAN_PUSH = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9\-]+\.)*push\.apple\.com|([a-z0-9\-]+\.)*notify\.windows\.com)\/[^\s]{10,800}$/i;
 

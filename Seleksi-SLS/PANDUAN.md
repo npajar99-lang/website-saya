@@ -1,6 +1,6 @@
 # Web Seleksi SLS: cara pasang
 
-Server: Google Apps Script di Google Sheet baru. Tampilan: folder `web/` di GitHub Pages: https://npajar99-lang.github.io/website-saya/Seleksi-SLS/web/
+Server: Google Apps Script di Google Sheet baru. Tampilan: https://sls2027.web.id (repo `npajar99-lang/sls2027`, GitHub Pages). Sumbernya folder `web/` di sini; sesudah mengubahnya jalankan `sh sinkron.sh ../../sls2027` lalu push kedua repo. Alamat lama di `npajar99-lang.github.io` dialihkan ke domain ini.
 
 ## 1. Server
 1. Dengan akun Google yang memegang Sheet Forum Surau, buat Google Sheet baru, mis. "Seleksi SLS 2027". Jangan bagikan publik.
