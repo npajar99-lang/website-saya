@@ -37,6 +37,25 @@ function agenda(sekarang) {
 }
 const sisaHari = (a, sekarang) => { const n = nomorHari(a.mulai) - hariWib(sekarang); return n <= 1 ? 'Besok' : `H-${n}`; };
 
+/* ---------- ikon ---------- */
+const GARIS_IKON = {
+  beranda: 'M4 11 12 4l8 7M6 10v10h12V10',
+  isian: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+  amalan: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5zM16 5l1 2 2 1-2 1-1 2-1-2-2-1 2-1z',
+  wawancara: 'M5 5h14v10H10l-4 4v-4H5zM9 10h.01M12 10h.01M15 10h.01',
+  tahapan: 'M6 21V4h11l-2 4 2 4H6',
+  chat: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.600-7 10-7 10zM9 11h2l1-2 1.500 4 1-2h1',
+  tahap: 'M6 21V4h11l-2 4 2 4H6',
+  peserta: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6',
+  jadwal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  kiriman: 'M4 14v6h16v-6M12 15V4M8 8l4-4 4 4',
+  nilai: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+  umum: 'M4 10v4h3l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6',
+  muat: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7',
+  keluar: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4'
+};
+const ikon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GARIS_IKON[k] || GARIS_IKON.isian}"/></svg>`;
+
 /* ---------- jam dan hitung mundur ---------- */
 const jamTeks = ms => new Date(ms).toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour12: false });
 function sasaran(sekarang) {
@@ -46,110 +65,104 @@ function sasaran(sekarang) {
   return null;
 }
 function angkaHitung(ke, sekarang) {
-  let t = Math.max(0, Math.ceil((ke - sekarang) / 1000));
-  const h = Math.floor(t / 86400), dua = v => String(v).padStart(2, '0'); t %= 86400;
-  return `${h} hari ${dua(Math.floor(t / 3600))}:${dua(Math.floor(t % 3600 / 60))}:${dua(t % 60)}`;
+  let s = Math.max(0, Math.ceil((ke - sekarang) / 1000));
+  const h = Math.floor(s / 86400); s %= 86400;
+  return [['hari', h], ['jam', Math.floor(s / 3600)], ['menit', Math.floor(s % 3600 / 60)], ['detik', s % 60]]
+    .map(([l, v]) => `<div><b>${String(v).padStart(2, '0')}</b><small>${l}</small></div>`).join('');
 }
-const panel = (judul, isi, ket, kelas) => `<section class="ds-panel${kelas || ''}"><header><h3>${judul}</h3>${ket ? `<small>${ket}</small>` : ''}</header>${isi}</section>`;
-const tag = (teks, jenis) => `<span class="ds-tag${jenis ? ' ' + jenis : ''}">${teks}</span>`;
+const panel = (judul, isi, ket) => `<section class="ds-card"><div class="ds-judul"><h3>${judul}</h3>${ket ? `<small>${ket}</small>` : ''}</div>${isi}</section>`;
+const rincian = baris => `<dl class="ds-rinci">${baris.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 function kartuHitung() {
   const t = Date.now(), s = sasaran(t);
-  if (!s) return panel('Agenda Terdekat', '<p class="ds-kosong">Seluruh agenda sudah selesai.</p>');
-  const baris = [['Kegiatan', esc(s.judul)], ['Tanggal', s.tanggal], [s.label === 'Menuju' ? 'Dimulai dalam' : s.label, `<span id="ds-hitung" data-ke="${s.ke}">${angkaHitung(s.ke, t)}</span>`]];
-  if (s.kini.length) baris.unshift(['Sedang berlangsung', s.kini.map(a => esc(a.nama)).join(', ')]);
-  return panel('Agenda Terdekat', rincian(baris));
+  if (!s) return `<section class="ds-gelap"><h3>Seluruh agenda sudah selesai</h3></section>`;
+  return `<section class="ds-gelap">${s.kini.length ? `<p class="ds-kini">Sedang berlangsung: ${s.kini.map(a => esc(a.nama)).join(', ')}</p>` : ''}
+    <small>${s.label}</small><h3>${esc(s.judul)}</h3><p>${s.tanggal}</p><div class="ds-hitung" id="ds-hitung" data-ke="${s.ke}">${angkaHitung(s.ke, t)}</div></section>`;
 }
 function kartuTimeline() {
   const t = Date.now(), ag = agenda(t), lewat = ag.filter(a => a.status === 'lewat').length;
-  return panel('Timeline Kegiatan', `<table class="ds-tabel"><thead><tr><th class="no">No</th><th>Kegiatan</th><th class="lebar">Tanggal</th><th>Keterangan</th></tr></thead><tbody>${ag.map((a, i) => {
-    const ket = a.status === 'lewat' ? tag('Selesai') : a.status === 'kini' ? tag('Berlangsung', 'aktif') : tag(sisaHari(a, t));
-    return `<tr class="${a.status}"><td class="no">${i + 1}</td><td>${esc(a.nama)}<small class="hp">${rentangPendek(a)}</small></td><td class="lebar">${rentangPendek(a)}</td><td>${ket}</td></tr>`;
-  }).join('')}</tbody></table>`, `${lewat} dari ${ag.length} selesai`);
+  return panel('Timeline', `<ol class="ds-tl">${ag.map(a => {
+    const label = a.status === 'lewat' ? 'Selesai' : a.status === 'kini' ? 'Berlangsung' : sisaHari(a, t);
+    return `<li class="${a.status}"><span class="ds-tgl">${rentangPendek(a)}</span><div><b>${esc(a.nama)}</b></div><em>${label}</em></li>`;
+  }).join('')}</ol>`, `${lewat} dari ${ag.length} selesai`);
 }
 
 /* ---------- beranda ---------- */
-const pemberitahuan = (isi, tombol, kelas) => `<div class="ds-info${kelas || ''}"><div>${isi}</div>${tombol || ''}</div>`;
-// keterangan satu formulir untuk tabel: status, rincian, dan tombol aksinya
+function kartuSambut(sebagai) {
+  return `<section class="ds-sambut"><div><p>Salamaik Datang,</p><h3>${esc(S.d.me.nama)}</h3><span>${sebagai} SLS 2027 Chapter Padang</span></div><img src="rumah-gadang.svg" alt=""></section>`;
+}
+const pemberitahuan = (isi, tombol) => `<div class="ds-info"><div>${isi}</div>${tombol || ''}</div>`;
 function barisIsian(f) {
-  let status, ket = '', aksi = '';
+  let ket, aksi = '', perlu = false;
   if (f.harian) {
-    status = f.terkirim ? tag('Terisi hari ini', 'ok') : f.buka ? tag('Belum hari ini', 'aktif') : tag('Ditutup');
-    ket = f.hari ? `${f.hari} hari terisi` : 'Diisi setiap hari';
+    ket = f.terkirim ? 'Hari ini sudah diisi' : f.buka ? 'Hari ini belum diisi' : 'Ditutup'; perlu = !f.terkirim && f.buka;
     if (f.buka) aksi = f.terkirim ? 'Ubah' : 'Isi';
   } else if (f.terkirim) {
-    status = tag('Terkirim', 'ok'); ket = esc(waktu(f.terkirim));
+    ket = `Terkirim ${esc(waktu(f.terkirim))}`;
     if (!f.menit && f.buka && !f.sekali) aksi = 'Lihat';
   } else if (f.menit && f.mulai) {
-    status = tag(f.sisa > 0 ? 'Berjalan' : 'Waktu habis', 'aktif'); ket = f.sisa > 0 ? `Sisa ${Math.ceil(f.sisa / 60)} menit` : '';
-    if (f.sisa > 0) aksi = 'Lanjutkan';
+    ket = f.sisa > 0 ? `Sisa ${Math.ceil(f.sisa / 60)} menit` : 'Waktu habis'; perlu = f.sisa > 0;
+    if (perlu) aksi = 'Lanjutkan';
   } else {
-    status = f.buka ? tag('Belum diisi', 'aktif') : tag('Belum dibuka');
-    ket = f.menit ? `${f.menit} menit, sekali kerja` : '';
+    ket = f.buka ? 'Belum diisi' : 'Belum dibuka'; perlu = f.buka;
     if (f.buka) aksi = f.menit ? 'Mulai' : 'Isi';
   }
-  return `<tr><td>${esc(f.nama)}<small class="hp">${ket}</small></td><td>${status}</td><td class="lebar">${ket}</td><td>${aksi ? `<button class="ds-taut" data-a="bukaisian" data-id="${esc(f.id)}">${aksi}</button>` : '-'}</td></tr>`;
+  return `<div class="ds-tugas${perlu ? ' perlu' : ''}"><span><b>${esc(f.nama)}</b><small>${ket}</small></span>${aksi ? `<button class="btn sm${perlu ? ' fill' : ''}" data-a="bukaisian" data-id="${esc(f.id)}">${aksi}</button>` : ''}</div>`;
 }
 function panelIsian() {
-  const isian = S.d.isian;
-  if (!isian) return '';
-  const sekali = isian.filter(f => !f.harian), terkirim = sekali.filter(f => f.terkirim).length;
-  return panel('Status Kelengkapan Isian', `<table class="ds-tabel"><thead><tr><th>Formulir</th><th>Status</th><th class="lebar">Keterangan</th><th>Aksi</th></tr></thead><tbody>${isian.map(barisIsian).join('')}</tbody></table>`, `${terkirim} dari ${sekali.length} terkirim`);
+  if (!S.d.isian) return '';
+  const sekali = S.d.isian.filter(f => !f.harian);
+  return panel('Kelengkapan isian', S.d.isian.map(barisIsian).join(''), `${sekali.filter(f => f.terkirim).length} dari ${sekali.length} terkirim`);
 }
-const rincian = baris => `<dl class="ds-rinci">${baris.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 function panelWawancara() {
   const j = S.d.jadwal;
-  if (!j || !j.tgl) return panel('Jadwal Wawancara', `<div class="ds-badan"><p class="ds-redup">Belum ada jadwal. Sesi wawancara 1–11 Januari 2027.</p><button class="btn fill sm" data-a="tab" data-v="wawancara">Pilih jadwal</button></div>`);
+  if (!j || !j.tgl) return panel('Jadwal wawancara', '<p class="ds-kosong">Belum ada jadwal. Sesi wawancara 1–11 Januari 2027.</p><button class="btn fill sm" data-a="tab" data-v="wawancara">Pilih jadwal</button>');
   const url = (String(j.tempat || '').match(/https:\/\/\S+/) || [])[0];
-  return panel('Jadwal Wawancara', `${rincian([['Tanggal', tgl(j.tgl)], ['Jam', j.jam ? esc(j.jam) + ' WIB' : 'Menyusul'], ['Pewawancara', esc(j.pw) || 'Menyusul'], ['Ruang', url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Masuk ruang wawancara</a>` : esc(j.tempat) || 'Menyusul']])}
-    <div class="ds-badan">${tombolKonfirmasi(j)}<button class="btn sm" data-a="tab" data-v="wawancara">Lihat detail</button></div>`);
+  return panel('Jadwal wawancara', `${rincian([['Tanggal', tgl(j.tgl)], ['Jam', j.jam ? esc(j.jam) + ' WIB' : 'Menyusul'], ['Pewawancara', esc(j.pw) || 'Menyusul'], ['Ruang', url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Masuk ruang wawancara</a>` : esc(j.tempat) || 'Menyusul']])}${tombolKonfirmasi(j)}`);
 }
 function berandaPeserta() {
   const d = S.d;
-  return `${d.hasil ? pemberitahuan(`<b>${d.hasil.putusan === 'lulus' ? 'Kamu dinyatakan LOLOS' : 'Pengumuman: belum lolos'}</b><p>${esc(d.hasil.pesan)}</p>`, '', ' penting') : ''}
-  ${d.belum ? pemberitahuan(`<b>${d.belum} pesan baru dari Nakes</b>`, '<button class="btn fill sm" data-a="tab" data-v="chat">Buka chat</button>', ' penting') : ''}
-  <div class="ds-dua"><div class="ds-tumpuk">${kartuTimeline()}${panelIsian()}</div>
-    <div class="ds-tumpuk">${kartuHitung()}${panelWawancara()}${S.push === 'aktif' ? '' : kartuNotif()}</div></div>`;
+  return `${d.hasil ? pemberitahuan(`<b>${d.hasil.putusan === 'lulus' ? 'Kamu dinyatakan LOLOS' : 'Pengumuman: belum lolos'}</b><p>${esc(d.hasil.pesan)}</p>`) : ''}
+  ${d.belum ? pemberitahuan(`<b>${d.belum} pesan baru dari Nakes</b>`, '<button class="btn fill sm" data-a="tab" data-v="chat">Buka chat</button>') : ''}
+  <div class="ds-dua atas">${kartuSambut('Peserta')}${kartuHitung()}</div>
+  <div class="ds-dua"><div class="ds-tumpuk">${kartuTimeline()}${panelWawancara()}</div><div class="ds-tumpuk">${panelIsian()}${S.push === 'aktif' ? '' : kartuNotif()}</div></div>`;
 }
 function grafikFormulir() {
   const total = aktif().length;
-  return panel('Pengisian Formulir', `<table class="ds-tabel"><thead><tr><th>Formulir</th><th class="kanan">Terkirim</th><th class="kanan">Belum</th></tr></thead><tbody>${S.d.isian.map(f =>
-    `<tr><td>${esc(f.nama)}${f.harian ? ' (hari ini)' : ''}</td><td class="kanan">${f.jumlah}</td><td class="kanan">${Math.max(0, total - f.jumlah)}</td></tr>`).join('')}</tbody></table>`, `dari ${total} peserta`);
+  return panel('Pengisian formulir', S.d.isian.map(f => `<div class="ds-hbar"><span>${esc(f.nama)}${f.harian ? ' (hari ini)' : ''}</span><b>${f.jumlah} / ${total}</b></div>`).join(''), 'peserta yang sudah mengirim');
 }
 function grafikWawancara() {
   const ids = new Set(aktif().map(p => p.id)), hitung = {};
   S.d.jadwal.forEach(j => { if (j.tgl && ids.has(j.id)) hitung[j.tgl] = (hitung[j.tgl] || 0) + 1; });
   const urut = Object.keys(hitung).sort();
-  return panel('Wawancara per Tanggal', urut.length ? `<table class="ds-tabel"><thead><tr><th>Tanggal</th><th class="kanan">Peserta</th></tr></thead><tbody>${urut.map(x => `<tr><td>${tgl(x)}</td><td class="kanan">${hitung[x]}</td></tr>`).join('')}</tbody></table>`
-    : '<p class="ds-kosong">Belum ada jadwal yang diisi.</p>');
+  return panel('Wawancara per tanggal', urut.length ? urut.map(x => `<div class="ds-hbar"><span>${tgl(x)}</span><b>${hitung[x]} peserta</b></div>`).join('') : '<p class="ds-kosong">Belum ada jadwal yang diisi.</p>');
 }
 function berandaPanitia() {
   const d = S.d, total = aktif().length;
   const ids = new Set(aktif().map(p => p.id)), terjadwal = d.jadwal.filter(j => j.tgl && ids.has(j.id)).length;
   const masuk = (d.isian || []).filter(f => !f.harian).reduce((n, f) => n + f.jumlah, 0);
-  const lolos = d.kelola ? aktif().filter(p => d.putusan[p.id] === 'lulus').length : 0;
-  const ke = (tab, teks) => `<button class="ds-taut" data-a="tab" data-v="${tab}">${teks}</button>`;
-  const ringkas = [['Peserta SLS', ke('peserta', total)], ['Terjadwal wawancara', ke('jadwal', `${terjadwal} / ${total}`)]]
-    .concat(d.isian && d.isian.length ? [['Formulir terkirim', ke('isian', masuk)]] : [])
-    .concat(d.kelola ? [['Diputuskan lolos', ke('nilai', lolos)], ['Belum diputuskan', ke('nilai', aktif().filter(p => !d.putusan[p.id]).length)]] : []);
-  return `<div class="ds-dua"><div class="ds-tumpuk">${kartuTimeline()}${d.isian && d.isian.length && total ? grafikFormulir() : ''}</div>
-    <div class="ds-tumpuk">${kartuHitung()}${panel('Ringkasan', rincian(ringkas))}${grafikWawancara()}</div></div>`;
+  const angka = [['Peserta', total, 'peserta'], ['Terjadwal wawancara', `${terjadwal} / ${total}`, 'jadwal']]
+    .concat(d.isian && d.isian.length ? [['Formulir terkirim', masuk, 'isian']] : [])
+    .concat(d.kelola ? [['Diputuskan lolos', aktif().filter(p => d.putusan[p.id] === 'lulus').length, 'nilai']] : []);
+  return `<div class="ds-dua atas">${kartuSambut('Panitia')}${kartuHitung()}</div>
+  <div class="ds-angka">${angka.map(([l, n, t]) => `<button data-a="tab" data-v="${t}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>
+  <div class="ds-dua">${kartuTimeline()}<div class="ds-tumpuk">${d.isian && d.isian.length && total ? grafikFormulir() : ''}${grafikWawancara()}</div></div>`;
 }
 
 /* ---------- kerangka ---------- */
 let diperbarui = Date.now();
 function kerangka(menu, peran) {
   const m = menu.find(x => x[0] === S.tab) || menu[0];
-  const sebagai = S.d.me.role === 'peserta' ? 'Peserta' : S.d.nakes ? 'Tenaga Kesehatan' : 'Panitia';
-  return `<div class="ds"><div class="ds-lembar">
-  <div class="ds-kop"><img src="logo.png" alt=""><div class="ds-nama"><b>Sumatera Leadership Summit 2027</b><span>LMD 243 · Chapter Padang</span></div>
-    <div class="ds-akun"><span>Masuk sebagai <b>${esc(S.d.me.nama)}</b></span><small>${peran}</small>
-      <span><button class="ds-taut" data-a="segarkan">Muat ulang</button> | <button class="ds-taut" data-a="keluar">Keluar</button></span></div></div>
-  <div class="ds-marawa" aria-hidden="true"></div>
-  <nav class="ds-nav" aria-label="Menu">${menu.map(([k, label, , lencana]) => `<button aria-selected="${k === m[0]}" data-a="tab" data-v="${k}">${label}${lencana ? `<em>${lencana}</em>` : ''}</button>`).join('')}</nav>
-  <div class="ds-sapa"><span>Salamaik Datang, <b>${esc(S.d.me.nama)}</b> — ${sebagai} SLS 2027 Chapter Padang</span>
-    <span>${tgl(new Date(Date.now() + WIB_MS).toISOString().slice(0, 10))}, <span id="ds-jam">${jamTeks(Date.now())}</span> WIB</span></div>
-  <div class="ds-konten"><h2 class="ds-judulhal">${m[1]}</h2>${m[2]()}</div>
-  <div class="ds-kaki">Panitia Sumatera Leadership Summit 2027 · LMD 243 Chapter Padang</div>
+  return `<div class="ds">
+  <aside class="ds-sisi"><div class="ds-merek"><img src="logo.png" alt=""><b>SLS 2027<small>Chapter Padang</small></b></div><div class="ds-itiak" aria-hidden="true"></div>
+    <nav class="ds-nav" aria-label="Menu">${menu.map(([k, label, , lencana]) => `<button aria-selected="${k === m[0]}" data-a="tab" data-v="${k}"><i>${ikon(k)}</i><span>${label}</span>${lencana ? `<em>${lencana}</em>` : ''}</button>`).join('')}</nav>
+    <p class="ds-pepatah">Alam takambang jadi guru</p><div class="ds-akun"><b>${esc(S.d.me.nama)}</b><small>${peran}</small></div></aside>
+  <div class="ds-isi">
+    <div class="ds-atas"><div><small>SLS 2027 / ${m[1]}</small><h2>${m[1]}</h2></div>
+      <div class="ds-alat"><div class="ds-jam"><b id="ds-jam">${jamTeks(Date.now())}</b><small>${tgl(new Date(Date.now() + WIB_MS).toISOString().slice(0, 10))} · WIB</small></div>
+        <button class="ds-ikonbtn" data-a="segarkan" title="Muat ulang data" aria-label="Muat ulang data">${ikon('muat')}</button>
+        <button class="ds-ikonbtn" data-a="keluar" title="Keluar" aria-label="Keluar">${ikon('keluar')}</button></div></div>
+    ${m[2]()}
+    <div class="ds-kaki" aria-hidden="true"></div>
   </div></div>`;
 }
 
@@ -171,7 +184,7 @@ setInterval(() => {
   if (!S.d || S.isi) return;
   const t = Date.now(), jam = $('#ds-jam'), h = $('#ds-hitung');
   if (jam) jam.textContent = jamTeks(t);
-  if (h) h.textContent = angkaHitung(Number(h.dataset.ke), t);
+  if (h) h.innerHTML = angkaHitung(Number(h.dataset.ke), t);
   const baru = tanda(t);
   if (tandaAgenda && baru !== tandaAgenda && S.tab === 'beranda') { render(); diperbarui = 0; }
   tandaAgenda = baru;
