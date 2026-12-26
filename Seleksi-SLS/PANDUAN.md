@@ -101,7 +101,7 @@ Setelah menempel kode, jalankan `siapkan` lagi dan setujui izin pemicu (dipakai 
 - **Unduh semua data (Excel)** di beranda: Kapro dan SC mendapat semuanya; MSDM dan Medik hanya data kesehatan dan amalan.
 - **Papan amalan**: skor harian 0-100 (poin dibagi poin maksimal), dijumlahkan. Nama lima teratas terlihat semua akun.
 - **Chat anonim**: peserta lain tidak menerima identitas pengirim. Kapro dan SC melihat pengirim hanya pada pesan yang dilaporkan. Tab `anonim` di Sheet tetap memuat kode akun, jadi pemegang Sheet bisa menelusurinya.
-- **Suara panduan**: taruh rekaman di `web/suara/<kode>.mp3`, lalu tambahkan kodenya ke `SUARA_ADA` di `web/suara.js`. Suara hanya berbunyi saat web terbuka; notifikasi memakai bunyi bawaan perangkat.
+- **Suara panduan**: taruh rekaman di `web/suara/<kode>.mp3`, lalu tambahkan kodenya ke `SUARA_ADA` di `web/suara.js`. 34 rekaman sudah terpasang. Pengguna bisa mematikan suara otomatis lewat tombol di pojok atas. Suara hanya berbunyi saat web terbuka; notifikasi memakai bunyi bawaan perangkat.
 
 ## Sumber
 

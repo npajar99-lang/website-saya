@@ -1,7 +1,13 @@
 "use strict";
 /* Suara panduan. Teks di sini adalah naskah rekamannya.
    Taruh rekaman di folder suara/ dengan nama <kode>.mp3, lalu tambahkan kodenya ke SUARA_ADA. Yang belum ada tampil sebagai tulisan saja. */
-const SUARA_ADA = [];
+const SUARA_ADA = [
+  'halo-pagi', 'halo-siang', 'halo-malam', 'semangat-amalan', 'semangat-isian', 'semangat-jadwal', 'semangat-ujian',
+  'senang-beres', 'senang-lima', 'sedih-kemarin', 'marah-malam', 'lolos', 'belum-lolos', 'pandu-beranda',
+  'pandu-amalan', 'pandu-isian', 'pandu-wawancara', 'pandu-chat', 'pandu-anonim', 'pandu-galeri', 'pandu-ibadah',
+  'pandu-bingkai', 'pandu-tahapan', 'pandu-ujian', 'pandu-fisik', 'ingat-pagi', 'ingat-siang', 'ingat-sore',
+  'ingat-malam', 'ingat-terakhir', 'notif-chat', 'notif-anonim', 'terkirim', 'pengumuman'
+];
 const NASKAH = {
   'halo-pagi': 'Assalamu\'alaikum, Sanak! Selamat pagi. Yuk mulai hari dengan amalan terbaikmu.',
   'halo-siang': 'Assalamu\'alaikum, Sanak! Semoga harimu lancar.',
@@ -41,8 +47,8 @@ const NASKAH = {
 const suaraAktif = () => simpan('sls_suara') !== '0';
 let pemutarSuara = null;
 // "lalu" diputar sesudah kode pertama selesai
-function bunyikan(kode, lalu) {
-  if (!suaraAktif()) return;
+function bunyikan(kode, lalu, sengaja) {
+  if (!sengaja && !suaraAktif()) return;
   if (!SUARA_ADA.includes(kode)) { if (lalu) bunyikan(lalu); return; }
   if (pemutarSuara) pemutarSuara.pause();
   pemutarSuara = new Audio(`suara/${kode}.mp3`);
@@ -63,4 +69,14 @@ function suaraNotif(tab) {
 }
 // tombol panduan hanya muncul kalau rekamannya sudah ada
 const tombolPandu = tab => SUARA_ADA.includes('pandu-' + tab) ? `<button class="btn sm" data-suara="pandu-${tab}">Dengarkan panduan</button>` : '';
-document.addEventListener('click', e => { const b = e.target.closest('[data-suara]'); if (b) bunyikan(b.dataset.suara); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-suara]'); if (b) bunyikan(b.dataset.suara, '', true); });
+// saklar suara di pojok atas, tersimpan di perangkat ini
+const gbrSuara = nyala => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>${nyala ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>' : '<path d="m16 9.5 5 5m0-5-5 5"/>'}</svg>`;
+const labelSuara = () => suaraAktif() ? 'Matikan suara' : 'Nyalakan suara';
+const tombolSenyap = () => `<button class="ds-ikonbtn" data-senyap title="${labelSuara()}" aria-label="${labelSuara()}">${gbrSuara(suaraAktif())}</button>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-senyap]'); if (!b) return;
+  simpan('sls_suara', suaraAktif() ? '0' : '1');
+  if (!suaraAktif()) { tertunda = null; if (pemutarSuara) { pemutarSuara.pause(); pemutarSuara.onended = null; } if (typeof MU !== 'undefined' && MU.a) MU.a.volume = 0.7; }
+  b.outerHTML = tombolSenyap(); toast(suaraAktif() ? 'Suara dinyalakan.' : 'Suara dimatikan di perangkat ini.');
+});

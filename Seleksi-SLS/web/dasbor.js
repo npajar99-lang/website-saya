@@ -169,6 +169,7 @@ function kerangka(menu, peran) {
   <div class="ds-isi">
     <div class="ds-atas"><div><small>SLS 2027 / ${m[1]}</small><h2>${m[1]}</h2></div>
       <div class="ds-alat"><div class="ds-jam"><b id="ds-jam">${jamTeks(Date.now())}</b><small>${tgl(new Date(Date.now() + WIB_MS).toISOString().slice(0, 10))} · WIB</small></div>
+        ${typeof tombolSenyap === 'function' ? tombolSenyap() : ''}
         <button class="ds-ikonbtn" data-a="segarkan" title="Muat ulang data" aria-label="Muat ulang data">${ikon('muat')}</button>
         <button class="ds-ikonbtn" data-a="keluar" title="Keluar" aria-label="Keluar">${ikon('keluar')}</button></div></div>
     ${typeof tombolPandu === 'function' && S.d.me.role === 'peserta' ? tombolPandu(m[0]) : ''}${m[2]()}
