@@ -116,11 +116,24 @@ cek('hanya Kapro dan SC yang membuka formulir', P({ act: 'buka', token: medik, f
 cek('jam ngawur ditolak di formulir', F('isi', { form: 'komitmen', jawaban: { q3: '25:00' } }).ok === false);
 cek('tautan bukan https ditolak di formulir', F('isi', { form: 'fisik', jawaban: { q1: '20', q2: 'javascript:alert(1)' } }).ok === false);
 // harian
+const jamWib = j => Date.parse(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10) + 'T' + j + ':00+07:00');
+env.clock.fix = jamWib('10:00');
 const hari = F('formulir', { form: 'amyau' }).kunci;
 cek('amalan harian terkirim', F('isi', { form: 'amyau', kunci: hari, jawaban: { q1: '5 kali', q2: 'hari satu' } }).ok);
 cek('mengisi ulang hari yang sama menimpa', F('isi', { form: 'amyau', kunci: hari, jawaban: { q1: '5 kali', q2: 'hari satu rev' } }).ok && P({ act: 'rekap', token: medik, form: 'amyau' }).isian.length === 1);
+const isiHari = x => F('isi', { form: 'amyau', kunci: hari, jawaban: Object.assign({ q1: '5 kali', q2: 'hari satu rev' }, x) });
+cek('hitungan di atas batas ditolak', isiHari({ pushup: '501' }).soal === 'pushup');
+cek('hitungan bukan angka ditolak', isiHari({ pushup: '2x' }).soal === 'pushup');
+cek('hitungan tersimpan', isiHari({ jk: 'Putra', pushup: '26', khusus: '1' }).ok);
+let am = F('formulir', { form: 'amyau' });
+cek('riwayat harian dikirim ke pemiliknya', am.riwayat.length === 1 && am.riwayat[0].data.pushup === '26' && am.batas === '22:00', am.riwayat);
+cek('jawaban bersyarat yang tersembunyi dibuang', am.riwayat[0].data.khusus === undefined);
+cek('jawaban bersyarat yang tampil disimpan', isiHari({ jk: 'Putri', khusus: '1' }).ok && F('formulir', { form: 'amyau' }).riwayat[0].data.khusus === '1');
+env.clock.fix = jamWib('22:30');
+cek('lewat pukul 22 ditolak', /22\.00/.test(isiHari({}).error || ''));
+env.clock.fix = null;
 cek('tanggal lama ditolak', F('isi', { form: 'amyau', kunci: '2000-01-01', jawaban: { q1: '5 kali', q2: 'x' } }).ok === false);
-env.clock.fix = Date.now() + 86400000;
+env.clock.fix = jamWib('10:00') + 86400000;
 const hari2 = F('formulir', { form: 'amyau' }).kunci;
 cek('besoknya kosong lagi', hari2 !== hari && JSON.stringify(F('formulir', { form: 'amyau' }).jawaban) === '{}' && satu('amyau').terkirim === '');
 F('isi', { form: 'amyau', kunci: hari2, jawaban: { q1: '5 kali', q2: 'hari dua' } });

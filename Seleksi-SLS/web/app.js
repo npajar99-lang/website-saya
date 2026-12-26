@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const simpan = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
-const S = { token: simpan('sls_seleksi_token') || '', d: null, lg: 'peserta', pilih: null, tab: 'beranda', tahap: '', pratinjau: null, tempel: null, hasilTempel: null, pin: null, cari: '', isi: null, rekap: null };
+const S = { token: simpan('sls_seleksi_token') || '', d: null, lg: 'peserta', pilih: null, tab: 'beranda', tahap: '', pratinjau: null, tempel: null, hasilTempel: null, pin: null, cari: '', isi: null, rekap: null, am: null };
 let tt;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 4000); }
 
@@ -14,7 +14,7 @@ async function api(act, body) {
   return j;
 }
 async function muat() { S.d = await api('data'); render(); }
-function keluar() { S.tab = 'beranda'; S.token = ''; S.d = null; S.pilih = null; S.pin = null; S.pratinjau = null; S.hasilTempel = null; S.isi = null; S.rekap = null; simpan('sls_seleksi_token', null); render(); }
+function keluar() { S.tab = 'beranda'; S.token = ''; S.d = null; S.pilih = null; S.pin = null; S.pratinjau = null; S.hasilTempel = null; S.isi = null; S.rekap = null; S.am = null; simpan('sls_seleksi_token', null); render(); }
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -117,6 +117,7 @@ function kartuIsian(f) {
 }
 async function bukaIsian(id) {
   const f = S.d.isian.find(x => x.id === id);
+  if (f.harian) { S.tab = 'amalan'; S.am = null; render(); scrollTo(0, 0); return muatAmalan(); }
   if (f.menit && !f.mulai && !confirm(`Waktu ${f.menit} menit mulai berjalan sekarang dan tidak bisa dihentikan. Mulai?`)) return;
   const j = await api(f.menit && !f.mulai ? 'mulai' : 'formulir', { form: id });
   if (j.selesai) { await muat(); return toast('Formulir ini sudah dikirim.'); }
@@ -211,13 +212,15 @@ function catatIsian(t) {
 }
 
 /* ---------- isian seleksi (panitia) ---------- */
-function isiJawaban(q, v) {
+function isiJawaban(q, v, data) {
+  if (q.t === 'hitung') return q.nilai === false ? (v ? `${esc(v)} ${esc(q.sat)}` : '-') : `${esc(v || '0')} ${esc(q.sat)} <small>· ${CAPAI[capaian(q, data)]} (target ${esc(targetDari(q, data) || (q.target && q.target.Putra))})</small>`;
   if (q.t === 'berkas') return v && v.kode ? `${esc(v.nama)} <button type="button" class="btn sm" data-a="unduh" data-id="${esc(v.kode)}">Unduh</button>` : '-';
   return v ? tautan(v) : '-';
 }
 function detailIsian(id) {
   const r = S.rekap, x = r.data.isian.find(i => i.id === id);
-  return soalSaja(r.data.butir).map(q => `<div class="jawab"><small>${esc(q.q)}</small><p>${isiJawaban(q, x.data[q.id])}</p></div>`).join('')
+  const P = r.form.harian && r.data.butir.some(q => q.t === 'hitung') ? poinHari(r.data.butir, x.data) : null;
+  return (P ? `<p><b>${P.p} dari ${P.mx} poin</b></p>` : '') + soalSaja(r.data.butir).filter(q => tampilSoal(q, x.data)).map(q => `<div class="jawab"><small>${esc(q.q)}</small><p>${isiJawaban(q, x.data[q.id], x.data)}</p></div>`).join('')
     + (S.d.kelola ? `<button type="button" class="btn sm" data-a="hapusisian" data-id="${esc(id)}">Hapus isian (peserta bisa mengisi ulang)</button>` : '');
 }
 function pRekap() {
@@ -280,6 +283,7 @@ function sTahapan() {
 function vPeserta() {
   const d = S.d, perlu = (d.isian || []).filter(f => !f.terkirim && (f.menit && f.mulai ? f.sisa > 0 : f.buka)).length;
   const menu = [['beranda', 'Beranda', berandaPeserta]]
+    .concat(jenisHarian() ? [['amalan', 'Amalan harian', vAmalan]] : [])
     .concat(d.isian ? [['isian', 'Isian seleksi', sIsian, perlu]] : [])
     .concat([['wawancara', 'Wawancara', sWawancara], ['tahapan', 'Tahapan', sTahapan]]);
   return kerangka(menu, 'Peserta seleksi');
@@ -396,6 +400,7 @@ document.addEventListener('click', e => {
   if (a === 'gantinama') { S.pilih = null; return render(); }
   if (a === 'keluar') return keluar();
   if (a === 'segarkan') return jalankan(async () => { await muat(); toast('Data terbaru dimuat.'); });
+  if (a === 'tab' && v === 'amalan') return bukaAmalan();
   if (a === 'tab') { S.tab = v; S.cari = ''; S.rekap = null; render(); scrollTo(0, 0); return ['beranda', 'kiriman', 'isian'].includes(v) ? jalankan(muat) : undefined; }
   if (a === 'bukaisian') return jalankan(() => bukaIsian(id));
   if (a === 'tutupisian') { S.isi = null; return jalankan(async () => { render(); scrollTo(0, 0); await muat(); }); }

@@ -40,6 +40,7 @@ const sisaHari = (a, sekarang) => { const n = nomorHari(a.mulai) - hariWib(sekar
 const GARIS_IKON = {
   beranda: 'M4 11 12 4l8 7M6 10v10h12V10',
   isian: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+  amalan: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5zM16 5l1 2 2 1-2 1-1 2-1-2-2-1 2-1z',
   wawancara: 'M5 5h14v10H10l-4 4v-4H5zM9 10h.01M12 10h.01M15 10h.01',
   tahapan: 'M6 21V4h11l-2 4 2 4H6',
   tahap: 'M6 21V4h11l-2 4 2 4H6',
@@ -103,7 +104,7 @@ function berandaPeserta() {
   return `${d.hasil ? `<div class="ds-card ds-hasil"><h3>${d.hasil.putusan === 'lulus' ? 'Kamu dinyatakan LOLOS' : 'Pengumuman: belum lolos'}</h3><p>${esc(d.hasil.pesan)}</p></div>` : ''}
   <div class="ds-baris4">
     ${d.isian ? kartuAngka('Isian terkirim', `${terkirim}<span>/${sekali.length}</span>`, perlu.length ? `${perlu.length} menunggu diisi` : 'Tidak ada yang menunggu', 'isian', 'isian') : ''}
-    ${harian ? kartuAngka('Amalan harian', `${harian.hari || 0}<span> hari</span>`, harian.terkirim ? 'Hari ini sudah diisi' : harian.buka ? 'Hari ini belum diisi' : 'Ditutup', 'nilai', 'isian') : ''}
+    ${harian ? kartuAngka('Amalan harian', `${harian.hari || 0}<span> hari</span>`, harian.terkirim ? 'Hari ini sudah diisi' : harian.buka ? 'Hari ini belum diisi' : 'Ditutup', 'amalan', 'amalan') : ''}
     ${kartuAngka('Wawancara', j && j.tgl ? tglPendek(j.tgl) : '–', j && j.tgl ? `${esc(j.jam) || 'jam menyusul'}${j.pw ? ' · ' + esc(j.pw) : ''}` : 'Jadwal menyusul', 'wawancara', 'wawancara')}
     ${kartuAngka('Agenda terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'jadwal', 'tahapan')}
   </div>

@@ -273,6 +273,9 @@ function berkas_(a, b) {
 function formDari_(id) { return FORMULIR.filter(function (f) { return f.id === id; })[0]; }
 function bolehLihat_(a, sehat) { return a.r === 'panitia' && (sehat ? SEHAT : PENGELOLA).indexOf(a.i) >= 0; }
 function hariIni_() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); } // WIB
+function jamKini_() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); } // WIB
+// Pertanyaan bersyarat: hanya berlaku bila jawaban pertanyaan sebelumnya cocok.
+function tampil_(q, data) { if (!q.bila) return true; const v = data[q.bila.s] || ''; return q.bila.bukan ? v !== q.bila.v : v === q.bila.v; }
 function bukaForm_(f, atur) { atur = atur || atur_('buka', {}); return Object.prototype.hasOwnProperty.call(atur, f.id) ? !!atur[f.id] : !!f.buka; }
 function jumlahSoal_(f) { return f.butir.filter(function (q) { return q.t !== 'bagian'; }).length; }
 // Kolom data (jawaban) tidak ikut dibaca saat hanya mencari baris, supaya ringan.
@@ -319,6 +322,11 @@ function formulir_(a, b) {
   if (terkirim && (f.sekali || f.menit)) return { ok: true, selesai: true, terkirim: terkirim };
   if (!bukaForm_(f) && !(f.menit && ada)) return gagal_('Formulir ini sedang ditutup');
   const o = { ok: true, butir: f.butir, kunci: kunci, terkirim: terkirim, jawaban: ada && terkirim ? ambilData_(ada.baris) : {} };
+  if (f.harian) {
+    o.batas = f.batas || '';
+    o.riwayat = baca_('jawaban').filter(function (r) { return r[1] === a.i && r[3] === f.id && r[6]; })
+      .map(function (r) { return { kunci: r[4], data: urai_(r[7]) }; });
+  }
   if (f.menit) {
     if (!ada) return gagal_('Tekan Mulai dulu');
     o.sisa = sisaDetik_(f, ada.r[5]);
@@ -338,6 +346,7 @@ function mulai_(a, b) {
 function nilaiIsian_(q, v) {
   v = String(v == null ? '' : v);
   if (q.t === 'pilihan' || q.t === 'skala' || q.t === 'centang') return v === '' || q.o.indexOf(v) >= 0 ? v : null;
+  if (q.t === 'hitung') { v = v.trim(); return v === '' || (/^\d{1,5}(\.\d{1,2})?$/.test(v) && Number(v) <= q.max) ? v : null; }
   if (q.t === 'angka') { v = v.trim(); return v === '' || /^\d{1,4}$/.test(v) ? v : null; }
   if (q.t === 'jam') { v = v.trim(); return v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null; }
   if (q.t === 'tautan') { v = v.trim(); return v === '' || (v.length <= 500 && /^https:\/\/\S+$/.test(v)) ? v : null; }
@@ -374,6 +383,7 @@ function isi_(a, b) {
   if (!f.menit && !bukaForm_(f)) return gagal_('Formulir ini sedang ditutup');
   const kunci = f.harian ? hariIni_() : '';
   if (f.harian && b.kunci !== kunci) return gagal_('Hari sudah berganti. Buka lagi formulirnya lalu isi untuk hari ini.');
+  if (f.batas && jamKini_() > f.batas) return gagal_('Isian hari ini sudah ditutup pukul ' + f.batas.replace(':', '.') + ' WIB. Isi lagi besok.');
   const masuk = b.jawaban || {}, data = {};
   return kunci_(function () {
     const ada = cariJawaban_(a.i, f.id, kunci);
@@ -388,7 +398,7 @@ function isi_(a, b) {
     const punya = berkasForm_(a, f), berkas = baca_('kiriman').filter(punya);
     const kurang = [], salah = [];
     f.butir.forEach(function (q) {
-      if (q.t === 'bagian') return;
+      if (q.t === 'bagian' || !tampil_(q, data)) return;
       const v = masuk[q.id];
       if (q.t === 'berkas') {
         const r = v ? berkas.filter(function (x) { return x[0] === String(v) && x[8] === q.id; })[0] : null;
@@ -618,7 +628,7 @@ function umumkan_(b) {
   return kunci_(function () { simpanAtur_('pengumuman', { tampil: !!b.tampil, lulus: teks_(b.lulus, 1000), tidak: teks_(b.tidak, 1000) }); return { ok: true }; });
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 3 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 4 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');

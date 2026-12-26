@@ -28,7 +28,7 @@ Perubahan kode berikutnya: Deploy > Manage deployments > pensil > New version (a
 1. Di Apps Script, hapus semua isi `Code.gs`, tempel isi `Code_Seleksi.gs` yang baru, lalu Simpan.
 2. Jalankan fungsi `siapkan` sekali (membuat tab baru dan meminta izin Drive).
 3. Deploy > Manage deployments > ikon pensil > Version: **New version** > Deploy. Alamat `/exec` tidak berubah.
-4. Buka alamat `/exec`: harus tampil `"ver":3`.
+4. Buka alamat `/exec`: harus tampil `"ver":4`.
 
 Jangan membuat "New deployment", karena alamatnya akan berbeda.
 
@@ -41,7 +41,7 @@ Formulir diisi langsung di web, jawabannya masuk ke tab `jawaban` di Sheet, berk
 | Surat komitmen & konfirmasi kehadiran | dibuka | Kapro, SC |
 | Medical check-up (MCU) | dibuka | Kapro, SC, MSDM, Medik |
 | Pengumpulan tes fisik | dibuka | Kapro, SC, MSDM, Medik |
-| Amalan yaumi & pembiasaan fisik (harian) | dibuka | Kapro, SC, MSDM, Medik |
+| Amalan yaumi & pembiasaan fisik (harian, halaman Amalan harian, batas pukul 22.00 WIB) | dibuka | Kapro, SC, MSDM, Medik |
 | Presensi awal dan akhir TM | ditutup | Kapro, SC |
 | Assessment test (120 menit, sekali) | ditutup | Kapro, SC |
 
@@ -56,4 +56,4 @@ Formulir diisi langsung di web, jawabannya masuk ke tab `jawaban` di Sheet, berk
 
 ## Dashboard dan timeline
 
-Setelah masuk, peserta dan panitia melihat beranda bergaya dashboard dengan timeline yang berjalan otomatis (data diperbarui tiap 1 menit di beranda). Agenda bawaan ada di bagian atas `web/dasbor.js`. Tanggal yang diisi panitia di menu Tahapan menggantikan tanggal bawaan. Tidak perlu memperbarui server untuk tampilan ini.
+Setelah masuk, peserta dan panitia melihat beranda bergaya dashboard dengan timeline yang berjalan otomatis (data diperbarui tiap 1 menit di beranda). Agenda bawaan ada di bagian atas `web/dasbor.js`. Tanggal yang diisi panitia di menu Tahapan menggantikan tanggal bawaan. Tidak perlu memperbarui server untuk tampilan ini. Halaman Amalan harian (kalender, hitungan, timer, GPS, poin) butuh server versi 4.
