@@ -3,7 +3,7 @@ let lulus = 0, gagal = 0;
 const cek = (n, c, x) => { if (c) lulus++; else { gagal++; console.log('GAGAL:', n, x === undefined ? '' : JSON.stringify(x)); } };
 const env = envUji(path.join(__dirname, 'Code.tpl.gs'));
 const P = env.post;
-cek('siapkan menyalin 3 panitia', env.api.siapkan() === 3);
+cek('siapkan menyalin 5 panitia', env.api.siapkan() === 5);
 cek('siapkan diulang tidak menggandakan', env.api.siapkan() === 0);
 const login = (role, id, pin = 'UJIC-OBA1') => P({ act: 'login', role, id, pin });
 const sc = login('panitia', 'sc').token, medik = login('panitia', 'medik').token;
@@ -50,7 +50,7 @@ d = P({ act: 'data', token: tAni });
 cek('tahap fisik tampil, tautan berbahaya dibuang', d.tahap.length === 3 && d.tahap[0].tautan === '');
 // kiriman peserta masuk ke panitia
 const isi = Buffer.from('%PDF-1.4 uji').toString('base64');
-const K = o => P({ act: 'kirim', token: tAni, tahap: 'asesmen', ...o });
+const K = o => P({ act: 'kirim', token: tAni, tahap: 'wawancara', ...o });
 cek('folder kiriman dibuat sekali', env.drive.folder.size === 1);
 cek('peserta mengirim berkas', K({ berkas: 'tugas.pdf', data: isi, catatan: 'ini tugasku' }).ok);
 cek('peserta mengirim tautan', K({ tautan: 'https://drive.example/video' }).ok);
@@ -67,14 +67,95 @@ cek('peserta lain tidak melihat kiriman', P({ act: 'data', token: tBudi }).kirim
 cek('peserta lain tidak bisa mengunduh', P({ act: 'berkas', token: tBudi, kode: ks[0].kode }).ok === false);
 cek('peserta lain tidak bisa menghapus', P({ act: 'hapusKiriman', token: tBudi, kode: ks[0].kode }).ok === false);
 const mk = P({ act: 'data', token: medik });
-cek('divisi lain tidak melihat kiriman', !('kiriman' in mk) && P({ act: 'berkas', token: medik, kode: ks[0].kode }).ok === false);
-cek('panitia tidak mengirim', P({ act: 'kirim', token: sc, tahap: 'asesmen', catatan: 'x' }).err === 'izin');
+cek('Medik tidak melihat kiriman non-kesehatan', mk.kiriman.length === 0 && P({ act: 'berkas', token: medik, kode: ks[0].kode }).ok === false);
+cek('panitia tidak mengirim', P({ act: 'kirim', token: sc, tahap: 'wawancara', catatan: 'x' }).err === 'izin');
 cek('pemilik menghapus, berkas ikut dibuang', P({ act: 'hapusKiriman', token: tAni, kode: ks[0].kode }).ok && [...env.drive.berkas.values()][0].buang === true && P({ act: 'data', token: sc }).kiriman.length === 1);
 for (let i = 0; i < 12; i++) K({ catatan: 'ke ' + i });
 cek('dibatasi 10 kiriman per tahap', P({ act: 'data', token: tAni }).kiriman.length === 10);
-const tk = P({ act: 'data', token: sc }).tahap; tk[0].kirim = false; P({ act: 'tahap', token: sc, list: tk });
+const tk = P({ act: 'data', token: sc }).tahap; tk[2].kirim = false; P({ act: 'tahap', token: sc, list: tk });
 cek('tahap ditutup: tidak bisa kirim atau hapus', K({ catatan: 'telat' }).ok === false && P({ act: 'hapusKiriman', token: tAni, kode: P({ act: 'data', token: tAni }).kiriman[0].kode }).ok === false);
-tk[0].kirim = true; P({ act: 'tahap', token: sc, list: tk });
+tk[2].kirim = true; P({ act: 'tahap', token: sc, list: tk });
+// ---------- formulir seleksi ----------
+const msdm = login('panitia', 'msdm').token, logistik = login('panitia', 'logistik').token;
+const F = (act, o, token = tAni) => P({ act, token, ...o });
+const info = () => F('data').isian;
+const satu = id => info().find(x => x.id === id);
+cek('daftar isian tanpa soal', info().length === 6 && !JSON.stringify(F('data')).includes('SOAL-RAHASIA') && !JSON.stringify(P({ act: 'data', token: sc })).includes('SOAL-RAHASIA'));
+cek('asesmen dan presensi tertutup di awal', !satu('asesmen').buka && !satu('tmawal').buka && satu('mcu').buka);
+cek('formulir tertutup tidak bisa dibuka atau diisi', F('formulir', { form: 'asesmen' }).ok === false && F('mulai', { form: 'asesmen' }).ok === false && F('isi', { form: 'tmawal', jawaban: { q1: 'Ya, saya hadir' } }).ok === false);
+cek('panitia tidak bisa mengisi', F('isi', { form: 'mcu', jawaban: {} }, sc).err === 'izin');
+// MCU: wajib, berkas, ubah, akses kesehatan
+r = F('isi', { form: 'mcu', jawaban: { q1: 'sehat' } });
+cek('wajib yang kosong ditolak dengan penunjuk soal', r.ok === false && r.soal === 'q2', r);
+cek('pilihan di luar daftar ditolak', F('isi', { form: 'mcu', jawaban: { q1: 'x', q2: 'Mungkin Saja' } }).ok === false);
+const up1 = F('unggah', { form: 'mcu', soal: 'q3', berkas: 'sehat.pdf', data: isi });
+cek('unggah surat sehat', up1.ok, up1);
+const up2 = F('unggah', { form: 'mcu', soal: 'q3', berkas: 'sehat2.pdf', data: isi });
+const hidup = () => [...env.drive.berkas.values()].filter(f => !f.buang && / - mcu - /.test(f.blob.nama)).length;
+cek('unggahan yang tidak jadi dipakai dibuang', up2.ok && hidup() === 1);
+cek('unggah ke soal bukan berkas ditolak', F('unggah', { form: 'mcu', soal: 'q1', berkas: 'a.pdf', data: isi }).ok === false);
+cek('kode berkas orang lain tidak dipakai', F('isi', { form: 'mcu', jawaban: { q1: 'x', q2: 'Tidak', q3: 'ngawur' } }).ok === false);
+r = F('isi', { form: 'mcu', jawaban: { q1: 'DATA-SEHAT =1+1', q2: 'Tidak', q3: up2.kode } });
+cek('MCU terkirim', r.ok && satu('mcu').terkirim, r);
+r = F('formulir', { form: 'mcu' });
+cek('pemilik melihat lagi jawabannya', r.jawaban.q1 === 'DATA-SEHAT =1+1' && r.jawaban.q3.kode === up2.kode, r);
+const up3 = F('unggah', { form: 'mcu', soal: 'q3', berkas: 'sehat3.pdf', data: isi });
+cek('berkas terkirim tetap ada selagi ganti belum dikirim', up3.ok && hidup() === 2);
+cek('setelah dikirim, berkas lama dibuang', F('isi', { form: 'mcu', jawaban: { q1: 'DATA-SEHAT', q2: 'Ya', q3: up3.kode } }).ok && hidup() === 1);
+cek('berkas formulir tidak tampil di daftar kiriman', P({ act: 'data', token: sc }).kiriman.every(k => !k.tahap.startsWith('f-')) && F('data').kiriman.every(k => !k.tahap.startsWith('f-')));
+for (const [nama, t] of [['SC', sc], ['MSDM', msdm], ['Medik', medik]]) {
+  const rk = P({ act: 'rekap', token: t, form: 'mcu' });
+  cek(nama + ' membaca MCU dan berkasnya', rk.ok && rk.isian.length === 1 && rk.isian[0].data.q1 === 'DATA-SEHAT' && P({ act: 'berkas', token: t, kode: up3.kode }).data === isi, rk);
+}
+cek('divisi lain tidak bisa membaca MCU', P({ act: 'rekap', token: logistik, form: 'mcu' }).err === 'izin' && P({ act: 'berkas', token: logistik, kode: up3.kode }).ok === false && P({ act: 'data', token: logistik }).isian.length === 0);
+cek('peserta tidak bisa memanggil rekap', F('rekap', { form: 'mcu' }).err === 'izin');
+cek('peserta lain tidak melihat MCU', !JSON.stringify(F('data', {}, tBudi)).includes('DATA-SEHAT') && JSON.stringify(F('formulir', { form: 'mcu' }, tBudi).jawaban) === '{}' && F('berkas', { kode: up3.kode }, tBudi).ok === false);
+cek('MSDM dan Medik tidak melihat komitmen', P({ act: 'rekap', token: medik, form: 'komitmen' }).err === 'izin' && P({ act: 'data', token: medik }).isian.map(x => x.id).join() === 'mcu,fisik,amyau');
+cek('hanya Kapro dan SC yang membuka formulir', P({ act: 'buka', token: medik, form: 'asesmen', buka: true }).err === 'izin');
+// jam dan tautan
+cek('jam ngawur ditolak di formulir', F('isi', { form: 'komitmen', jawaban: { q3: '25:00' } }).ok === false);
+cek('tautan bukan https ditolak di formulir', F('isi', { form: 'fisik', jawaban: { q1: '20', q2: 'javascript:alert(1)' } }).ok === false);
+// harian
+const hari = F('formulir', { form: 'amyau' }).kunci;
+cek('amalan harian terkirim', F('isi', { form: 'amyau', kunci: hari, jawaban: { q1: '5 kali', q2: 'hari satu' } }).ok);
+cek('mengisi ulang hari yang sama menimpa', F('isi', { form: 'amyau', kunci: hari, jawaban: { q1: '5 kali', q2: 'hari satu rev' } }).ok && P({ act: 'rekap', token: medik, form: 'amyau' }).isian.length === 1);
+cek('tanggal lama ditolak', F('isi', { form: 'amyau', kunci: '2000-01-01', jawaban: { q1: '5 kali', q2: 'x' } }).ok === false);
+env.clock.fix = Date.now() + 86400000;
+const hari2 = F('formulir', { form: 'amyau' }).kunci;
+cek('besoknya kosong lagi', hari2 !== hari && JSON.stringify(F('formulir', { form: 'amyau' }).jawaban) === '{}' && satu('amyau').terkirim === '');
+F('isi', { form: 'amyau', kunci: hari2, jawaban: { q1: '5 kali', q2: 'hari dua' } });
+r = P({ act: 'rekap', token: sc, form: 'amyau', kunci: hari });
+cek('rekap per tanggal', r.isian.length === 1 && r.isian[0].data.q2 === 'hari satu rev' && r.tanggal.length === 2 && satu('amyau').hari === 2, r);
+env.clock.fix = null;
+// sekali
+P({ act: 'buka', token: sc, form: 'tmawal', buka: true });
+cek('presensi sekali', F('isi', { form: 'tmawal', jawaban: { q1: 'Ya, saya hadir' } }).ok && F('isi', { form: 'tmawal', jawaban: { q1: 'Ya, saya hadir' } }).ok === false && F('formulir', { form: 'tmawal' }).selesai === true);
+// assessment berbatas waktu
+P({ act: 'buka', token: sc, form: 'asesmen', buka: true });
+cek('soal belum terkirim sebelum Mulai', F('formulir', { form: 'asesmen' }).ok === false && F('isi', { form: 'asesmen', jawaban: {} }).ok === false);
+r = F('mulai', { form: 'asesmen' });
+cek('mulai memberi soal dan sisa 120 menit', r.ok && r.butir.length === 4 && r.sisa > 7190, r);
+env.clock.fix = Date.now() + 60 * 60000;
+cek('waktu tidak diulang saat Mulai ditekan lagi', F('mulai', { form: 'asesmen' }).sisa < 3700);
+env.clock.fix = Date.now() + 121 * 60000;
+r = F('isi', { form: 'asesmen', jawaban: { q1: '2' } });
+cek('kiriman otomatis saat habis diterima walau belum lengkap', r.ok, r);
+cek('sesudah terkirim soal tidak bisa dibuka lagi', F('formulir', { form: 'asesmen' }).selesai === true && !JSON.stringify(F('mulai', { form: 'asesmen' })).includes('SOAL-RAHASIA') && F('isi', { form: 'asesmen', jawaban: { q1: '3' } }).ok === false);
+env.clock.fix = null;
+cek('SC membaca jawaban assessment', P({ act: 'rekap', token: sc, form: 'asesmen' }).isian[0].data.q1 === '2');
+cek('Medik tidak membaca assessment', P({ act: 'rekap', token: medik, form: 'asesmen' }).err === 'izin');
+cek('hapus isian hanya Kapro dan SC', P({ act: 'hapusIsian', token: medik, form: 'asesmen', id: 'm1' }).err === 'izin');
+cek('setelah dihapus bisa mengulang', P({ act: 'hapusIsian', token: sc, form: 'asesmen', id: 'm1' }).ok && F('mulai', { form: 'asesmen' }).sisa > 7190);
+env.clock.fix = Date.now() + 130 * 60000;
+cek('lewat jauh dari batas ditolak', F('isi', { form: 'asesmen', jawaban: { q1: '2' } }).ok === false && F('formulir', { form: 'asesmen' }).ok === false);
+env.clock.fix = null;
+P({ act: 'hapusIsian', token: sc, form: 'mcu', id: 'm1' });
+cek('hapus isian MCU ikut membuang berkas', hidup() === 0 && satu('mcu').terkirim === '');
+// lebih dari 1000 baris
+const lembar = env.ss.tabs.jawaban;
+while (lembar.getLastRow() < 1000) lembar.rows.push(['x' + lembar.rows.length, 'lain', 'Lain', 'amyau', '2000-01-01', '', 't', '{}']);
+cek('lembar bertambah saat penuh', F('isi', { form: 'mcu', jawaban: { q1: 'x', q2: 'Tidak', q3: F('unggah', { form: 'mcu', soal: 'q3', berkas: 'a.pdf', data: isi }).kode } }).ok && lembar.getLastRow() === 1001 && satu('mcu').terkirim);
+
 r = P({ act: 'reset', token: sc, id: 'm1' });
 cek('reset PIN memutus sesi lama', P({ act: 'data', token: tAni }).err === 'auth' && login('peserta', 'm1', r.pin).ok);
 r = P({ act: 'tambah', token: sc, nama: 'Eka Baru' });

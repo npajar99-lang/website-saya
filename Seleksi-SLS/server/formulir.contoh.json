@@ -1,0 +1,8 @@
+[
+ {"id":"komitmen","nama":"Komitmen (contoh)","info":"Contoh rekaan untuk uji.","sehat":false,"buka":true,"butir":[{"t":"bagian","q":"Surat","ket":""},{"t":"berkas","q":"Unggah surat","w":true,"id":"q1"},{"t":"pilihan","q":"Hadir?","o":["Hadir","Berhalangan hadir"],"w":true,"id":"q2"},{"t":"jam","q":"Jam datang","w":false,"id":"q3"},{"t":"teks","q":"Catatan","w":false,"id":"q4"}]},
+ {"id":"mcu","nama":"MCU (contoh)","info":"Contoh rekaan.","sehat":true,"buka":true,"butir":[{"t":"paragraf","q":"Kondisi kesehatan","w":true,"id":"q1"},{"t":"pilihan","q":"Sedang berobat?","o":["Ya","Tidak"],"w":true,"id":"q2"},{"t":"berkas","q":"Surat sehat","w":true,"id":"q3"}]},
+ {"id":"fisik","nama":"Tes fisik (contoh)","info":"","sehat":true,"buka":true,"butir":[{"t":"angka","q":"Jumlah push up","w":true,"id":"q1"},{"t":"tautan","q":"Tautan video","w":true,"id":"q2"}]},
+ {"id":"amyau","nama":"Amalan harian (contoh)","info":"","sehat":true,"buka":true,"harian":true,"butir":[{"t":"pilihan","q":"Sholat","o":["5 kali","Kurang dari 5 kali"],"w":true,"id":"q1"},{"t":"paragraf","q":"Hikmah","w":true,"id":"q2"}]},
+ {"id":"tmawal","nama":"Presensi (contoh)","info":"","sehat":false,"buka":false,"sekali":true,"butir":[{"t":"centang","q":"Hadir","o":["Ya, saya hadir"],"w":true,"id":"q1"}]},
+ {"id":"asesmen","nama":"Assessment (contoh)","info":"Soal rekaan.","sehat":false,"buka":false,"sekali":true,"menit":120,"butir":[{"t":"bagian","q":"Bagian Satu","ket":"Pilih satu."},{"t":"pilihan","q":"SOAL-RAHASIA 1 tambah 1?","o":["1","2","3"],"w":true,"id":"q1"},{"t":"skala","q":"Saya senang belajar","o":["1","2","3","4","5"],"w":true,"id":"q2"},{"t":"paragraf","q":"Ketik janji","w":true,"id":"q3"}]}
+]

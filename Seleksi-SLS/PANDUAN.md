@@ -24,13 +24,32 @@ Perubahan kode berikutnya: Deploy > Manage deployments > pensil > New version (a
 - Tab Tahapan: centang "Terima kiriman dari peserta" untuk membuka atau menutup pengiriman.
 
 ## 4. Memperbarui server
-1. Tempel `Code_Seleksi.gs` yang baru menggantikan seluruh isi, Simpan.
-2. Run `siapkan` sekali lagi dan setujui izin (data yang ada tidak terhapus).
-3. Deploy > Manage deployments > pensil > New version > Deploy.
-4. Buka alamat `/exec`: harus tertulis `"ver":2`.
-- Jangan mengedit tab `akun` dengan tangan.
 
-`Code.gs` / `Code_Seleksi.gs` memuat rahasia: jangan di-commit atau dibagikan.
+1. Di Apps Script, hapus semua isi `Code.gs`, tempel isi `Code_Seleksi.gs` yang baru, lalu Simpan.
+2. Jalankan fungsi `siapkan` sekali (membuat tab baru dan meminta izin Drive).
+3. Deploy > Manage deployments > ikon pensil > Version: **New version** > Deploy. Alamat `/exec` tidak berubah.
+4. Buka alamat `/exec`: harus tampil `"ver":3`.
+
+Jangan membuat "New deployment", karena alamatnya akan berbeda.
+
+## 5. Isian seleksi
+
+Formulir diisi langsung di web, jawabannya masuk ke tab `jawaban` di Sheet, berkasnya ke folder Drive `Kiriman Seleksi SLS`.
+
+| Formulir | Awalnya | Dibaca oleh |
+|---|---|---|
+| Surat komitmen & konfirmasi kehadiran | dibuka | Kapro, SC |
+| Medical check-up (MCU) | dibuka | Kapro, SC, MSDM, Medik |
+| Pengumpulan tes fisik | dibuka | Kapro, SC, MSDM, Medik |
+| Amalan yaumi & pembiasaan fisik (harian) | dibuka | Kapro, SC, MSDM, Medik |
+| Presensi awal dan akhir TM | ditutup | Kapro, SC |
+| Assessment test (120 menit, sekali) | ditutup | Kapro, SC |
+
+- Kapro/SC membuka dan menutup formulir di tab **Isian peserta**. Buka assessment tepat saat jadwalnya.
+- "Unduh CSV" di halaman jawaban bisa dibuka di Excel atau Google Sheets. Assessment belum dinilai otomatis.
+- "Hapus isian" membuat peserta bisa mengisi ulang (mis. assessment terputus).
+- Sheet dan folder Drive memuat data kesehatan: jangan dibagikan selain ke yang berhak.
+- Soal dan isi formulir hanya ada di `Code_Seleksi.gs`, tidak di repo ini. Simpan berkas itu baik-baik.
 
 ## Uji di komputer
 `node server/tes.js` (simulator, bukan Google asli).

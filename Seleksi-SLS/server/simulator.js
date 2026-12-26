@@ -2,10 +2,14 @@
 // Meniru Sheets yang mengubah teks mirip tanggal/angka bila sel tidak diformat teks.
 const vm = require('vm'), fs = require('fs'), crypto = require('crypto'), http = require('http'), path = require('path');
 function buatSheet() {
-  const s = { rows: [], fmt: {} };
+  const s = { rows: [], fmt: {}, maks: 1000 };
+  s.getMaxRows = () => s.maks;
+  s.insertRowsAfter = (_, n) => { s.maks += n; };
+  s.deleteRow = r => { s.rows.splice(r - 1, 1); };
   s.getLastRow = () => { let n = s.rows.length; while (n && (s.rows[n - 1] || []).every(v => v === '' || v === undefined)) n--; return n; };
   s.setFrozenRows = () => {};
   s.getRange = (r, c, nr = 1, nc = 1) => {
+    if (r - 1 + nr > s.maks) throw new Error('range melewati batas baris');
     const tiap = f => { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) f(r - 1 + i, c - 1 + j, i, j); };
     return {
       setNumberFormat(f) { tiap((y, x) => { s.fmt[y + ',' + x] = f; }); },
@@ -53,13 +57,16 @@ function buatEnv(kode, lama) {
     ContentService: { MimeType: {}, createTextOutput: s => ({ s, setMimeType() { return this; } }) }
   };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(kode, 'utf8') + '\n;this.api={doPost,doGet,siapkan,hashPin_};', ctx);
+  // Formulir uji: contoh rekaan di repo, atau berkas asli lewat variabel FORMULIR_UJI.
+  const formulir = fs.readFileSync(process.env.FORMULIR_UJI || path.join(__dirname, 'formulir.contoh.json'), 'utf8');
+  const sumber = fs.readFileSync(kode, 'utf8').replace(/\/\*FORMULIR\*\/[\s\S]*?\/\*AKHIR\*\//, () => formulir);
+  vm.runInContext(sumber + '\n;this.api={doPost,doGet,siapkan,hashPin_};', ctx);
   return { ss, drive, clock, cache, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
 }
 // Data rekaan: semua PIN uji = UJICOBA1
 function akunRekaan(env) {
   const h = (r, i) => env.api.hashPin_(r, i, 'UJICOBA1');
-  const orang = [['panitia', 'kapro', 'Kapro'], ['panitia', 'sc', 'SC'], ['panitia', 'medik', 'Medik'], ['peserta', 'm1', 'Ani Contoh'], ['peserta', 'm2', 'Budi Contoh'], ['peserta', 'm3', 'Citra Contoh'], ['peserta', 'm4', 'Dodi Kembar'], ['peserta', 'm5', 'Dodi Kembar'], ['mentor', 'g1', 'Mentor Contoh']];
+  const orang = [['panitia', 'kapro', 'Kapro'], ['panitia', 'sc', 'SC'], ['panitia', 'medik', 'Medik'], ['panitia', 'msdm', 'MSDM'], ['panitia', 'logistik', 'Logistik'], ['peserta', 'm1', 'Ani Contoh'], ['peserta', 'm2', 'Budi Contoh'], ['peserta', 'm3', 'Citra Contoh'], ['peserta', 'm4', 'Dodi Kembar'], ['peserta', 'm5', 'Dodi Kembar'], ['mentor', 'g1', 'Mentor Contoh']];
   return orang.map(([r, i, n]) => [r, i, n, 0, '', h(r, i), 1, '', 0, 1]);
 }
 function envUji(kode) {

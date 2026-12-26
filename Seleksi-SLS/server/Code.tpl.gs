@@ -5,6 +5,8 @@ const RAHASIA = '__RAHASIA__';         // penanda sesi, khusus web seleksi
 const ID_SHEET_LAMA = '__ID_SHEET_LAMA__'; // Sheet Forum Surau, hanya DIBACA
 
 const PENGELOLA = ['kapro', 'sc'];     // divisi panitia yang boleh mengelola dan melihat nilai
+const SEHAT = ['kapro', 'sc', 'msdm', 'medik']; // yang boleh membaca hal berhubungan dengan kesehatan
+const TAHAP_SEHAT = ['fisik', 'mcu', 'amyau'];  // tahap yang kirimannya dianggap data kesehatan
 const MASA_TOKEN_MS = 3 * 24 * 3600 * 1000;
 const MAKS_PERCOBAAN = 5;
 const ALFABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -24,11 +26,14 @@ const KOLOM = {
   penilaian: ['id', 'nama', 'tahap', 'skor', 'catatan', 'oleh', 'waktu'],
   hasil: ['id', 'nama', 'putusan'],
   pengaturan: ['kunci', 'isi'],
-  kiriman: ['kode', 'id', 'nama', 'tahap', 'berkas', 'id berkas', 'ukuran', 'tautan', 'catatan', 'waktu']
+  kiriman: ['kode', 'id', 'nama', 'tahap', 'berkas', 'id berkas', 'ukuran', 'tautan', 'catatan', 'waktu'],
+  jawaban: ['kode', 'id', 'nama', 'form', 'kunci', 'mulai', 'waktu', 'data']
 };
+// Isi formulir. Jangan taruh di repo publik: memuat soal assessment.
+const FORMULIR = /*FORMULIR*/[]/*AKHIR*/;
 const TAHAP_AWAL = [
-  { id: 'asesmen', nama: 'Assessment test', mulai: '2026-12-30', selesai: '2026-12-31', tampil: true, kirim: true, info: 'Petunjuk akan diisi panitia.', tautan: '' },
-  { id: 'fisik', nama: 'Tes fisik', mulai: '', selesai: '', tampil: false, kirim: true, info: '', tautan: '' },
+  { id: 'asesmen', nama: 'Assessment test', mulai: '2026-12-30', selesai: '2026-12-31', tampil: true, kirim: false, info: 'Soalnya ada di bagian "Isian seleksi", dibuka panitia saat jadwalnya.', tautan: '' },
+  { id: 'fisik', nama: 'Tes fisik', mulai: '', selesai: '', tampil: false, kirim: false, info: '', tautan: '' },
   { id: 'wawancara', nama: 'Wawancara', mulai: '2027-01-01', selesai: '2027-01-11', tampil: true, kirim: true, info: 'Jadwalmu muncul di halaman ini setelah diisi panitia.', tautan: '' }
 ];
 
@@ -67,12 +72,14 @@ function baca_(nama) {
 function tulis_(nama, rows) {
   const s = tab_(nama), k = KOLOM[nama].length, lama = s.getLastRow() - 1;
   if (rows.length) {
+    cukup_(s, rows.length + 1);
     const r = s.getRange(2, 1, rows.length, k);
     r.setNumberFormat('@');
     r.setValues(rows.map(function (x) { return x.map(sel_); }));
   }
   if (lama > rows.length) s.getRange(2 + rows.length, 1, lama - rows.length, k).clearContent();
 }
+function cukup_(s, baris) { const m = s.getMaxRows(); if (baris > m) s.insertRowsAfter(m, baris - m + 500); }
 function atur_(kunci, bawaan) {
   const r = baca_('pengaturan').filter(function (x) { return x[0] === kunci; })[0];
   if (!r) return bawaan;
@@ -170,20 +177,21 @@ function data_(a) {
       const h = baca_('hasil').filter(function (r) { return r[0] === a.i; })[0];
       if (h && h[2]) hasil = { putusan: h[2], pesan: h[2] === 'lulus' ? umum.lulus : umum.tidak };
     }
-    const kiriman = baca_('kiriman').filter(function (r) { return r[1] === a.i; }).map(kiriman_);
-    return { ok: true, me: me, tahap: tahap.filter(function (t) { return t.tampil; }), jadwal: milik, hasil: hasil, kiriman: kiriman };
+    const kiriman = kirimanTahap_().filter(function (r) { return r[1] === a.i; }).map(kiriman_);
+    return { ok: true, me: me, tahap: tahap.filter(function (t) { return t.tampil; }), jadwal: milik, hasil: hasil, kiriman: kiriman, isian: isianPeserta_(a) };
   }
   const kelola = PENGELOLA.indexOf(a.i) >= 0;
   const semua = akun_();
   const o = {
     ok: true, me: me, kelola: kelola, tahap: tahap, jadwal: jadwal,
     peserta: Object.keys(semua).map(function (k) { return semua[k]; }).filter(function (x) { return x.r === 'peserta'; })
-      .map(function (x) { return { id: x.i, nama: x.n, aktif: x.a }; })
+      .map(function (x) { return { id: x.i, nama: x.n, aktif: x.a }; }),
+    isian: isianPanitia_(a)
   };
+  if (bolehLihat_(a, true)) o.kiriman = kirimanTahap_().filter(function (r) { return kelola || TAHAP_SEHAT.indexOf(r[3]) >= 0; }).map(kiriman_);
   if (kelola) {
     o.umum = umum;
     o.nilai = baca_('penilaian').map(function (r) { return { id: r[0], tahap: r[2], skor: r[3], catatan: r[4], oleh: r[5] }; });
-    o.kiriman = baca_('kiriman').map(kiriman_);
     o.putusan = {};
     baca_('hasil').forEach(function (r) { o.putusan[r[0]] = r[2]; });
   }
@@ -192,6 +200,8 @@ function data_(a) {
 
 // ---------- kiriman peserta (berkas, tautan, tulisan) ----------
 function kiriman_(r) { return { kode: r[0], id: r[1], nama: r[2], tahap: r[3], berkas: r[4], ukuran: Number(r[6]) || 0, tautan: r[7], catatan: r[8], waktu: r[9] }; }
+// Berkas milik formulir (tahap "f-...") tidak ikut daftar kiriman; dibuka lewat rekap formulirnya.
+function kirimanTahap_() { return baca_('kiriman').filter(function (r) { return r[3].indexOf('f-') !== 0; }); }
 function folder_() {
   const id = atur_('folder', '');
   if (id) {
@@ -203,6 +213,17 @@ function folder_() {
 }
 function terbuka_(idTahap) { return atur_('tahap', TAHAP_AWAL).some(function (t) { return t.id === idTahap && t.tampil && t.kirim !== false; }); }
 function buang_(idBerkas) { if (idBerkas) { try { DriveApp.getFileById(idBerkas).setTrashed(true); } catch (e) { /* sudah hilang */ } } }
+function berkasMasuk_(b) {
+  const nama = String(b.berkas || '').replace(/[\\\/\r\n\t]/g, '_').replace(/^[=+\-@\s]+/, '').slice(-120);
+  const x = /\.([a-z0-9]+)$/i.exec(nama);
+  const mime = x && Object.prototype.hasOwnProperty.call(JENIS_BERKAS, x[1].toLowerCase()) ? JENIS_BERKAS[x[1].toLowerCase()] : '';
+  if (!mime) return { error: 'Jenis berkas tidak diterima. Pakai PDF, foto, Word, PowerPoint, Excel, ZIP, audio, atau video.' };
+  const besar = 'Berkas terlalu besar (maksimal 10 MB).';
+  if (String(b.data).length > MAKS_BERKAS * 4 / 3 + 4) return { error: besar };
+  const bytes = Utilities.base64Decode(String(b.data));
+  if (bytes.length > MAKS_BERKAS) return { error: besar };
+  return { nama: nama, mime: mime, bytes: bytes };
+}
 function kirim_(a, b) {
   const tahap = String(b.tahap || '');
   if (!terbuka_(tahap)) return gagal_('Pengiriman untuk tahap ini sedang ditutup');
@@ -210,14 +231,9 @@ function kirim_(a, b) {
   if (tautan && !(tautan.length <= 500 && /^https:\/\/\S+$/.test(tautan))) return gagal_('Tautan harus diawali https:// dan paling panjang 500 huruf');
   let nama = '', mime = '', bytes = null;
   if (b.data) {
-    nama = String(b.berkas || '').replace(/[\\\/\r\n\t]/g, '_').replace(/^[=+\-@\s]+/, '').slice(-120);
-    const x = /\.([a-z0-9]+)$/i.exec(nama);
-    mime = x && Object.prototype.hasOwnProperty.call(JENIS_BERKAS, x[1].toLowerCase()) ? JENIS_BERKAS[x[1].toLowerCase()] : '';
-    if (!mime) return gagal_('Jenis berkas tidak diterima. Pakai PDF, foto, Word, PowerPoint, Excel, ZIP, audio, atau video.');
-    const besar = 'Berkas terlalu besar (maksimal 10 MB). Unggah ke Drive lalu kirim tautannya.';
-    if (String(b.data).length > MAKS_BERKAS * 4 / 3 + 4) return gagal_(besar);
-    bytes = Utilities.base64Decode(String(b.data));
-    if (bytes.length > MAKS_BERKAS) return gagal_(besar);
+    const m = berkasMasuk_(b);
+    if (m.error) return gagal_(m.error);
+    nama = m.nama; mime = m.mime; bytes = m.bytes;
   }
   if (!bytes && !tautan && !catatan) return gagal_('Isi berkas, tautan, atau tulisan dulu');
   const penuh = function (rows) { return rows.filter(function (r) { return r[1] === a.i && r[3] === tahap; }).length >= MAKS_KIRIMAN; };
@@ -243,12 +259,196 @@ function hapusKiriman_(a, b) {
     return { ok: true };
   });
 }
-// Berkas hanya bisa diambil pemiliknya atau pengelola; foldernya sendiri tetap pribadi.
+// Berkas hanya bisa diambil pemiliknya atau panitia yang berhak; foldernya sendiri tetap pribadi.
 function berkas_(a, b) {
   const r = baca_('kiriman').filter(function (x) { return x[0] === String(b.kode); })[0];
-  const boleh = r && (a.r === 'peserta' ? r[1] === a.i : PENGELOLA.indexOf(a.i) >= 0);
+  let sehat = false;
+  if (r) { const f = r[3].indexOf('f-') === 0 ? formDari_(r[3].slice(2)) : null; sehat = f ? !!f.sehat : TAHAP_SEHAT.indexOf(r[3]) >= 0; }
+  const boleh = r && (a.r === 'peserta' ? r[1] === a.i : bolehLihat_(a, sehat));
   if (!boleh || !r[5]) return gagal_('Berkas tidak ditemukan');
   return { ok: true, nama: r[4], data: Utilities.base64Encode(DriveApp.getFileById(r[5]).getBlob().getBytes()) };
+}
+
+// ---------- formulir seleksi ----------
+function formDari_(id) { return FORMULIR.filter(function (f) { return f.id === id; })[0]; }
+function bolehLihat_(a, sehat) { return a.r === 'panitia' && (sehat ? SEHAT : PENGELOLA).indexOf(a.i) >= 0; }
+function hariIni_() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); } // WIB
+function bukaForm_(f, atur) { atur = atur || atur_('buka', {}); return Object.prototype.hasOwnProperty.call(atur, f.id) ? !!atur[f.id] : !!f.buka; }
+function jumlahSoal_(f) { return f.butir.filter(function (q) { return q.t !== 'bagian'; }).length; }
+// Kolom data (jawaban) tidak ikut dibaca saat hanya mencari baris, supaya ringan.
+function indeks_() { const s = tab_('jawaban'), n = s.getLastRow(); return n < 2 ? [] : s.getRange(2, 1, n - 1, 7).getDisplayValues(); }
+function cariJawaban_(id, form, kunci) {
+  const x = indeks_();
+  for (let i = 0; i < x.length; i++) if (x[i][1] === id && x[i][3] === form && x[i][4] === kunci) return { baris: i + 2, r: x[i] };
+  return null;
+}
+function urai_(v) { try { return JSON.parse(v || '{}'); } catch (e) { return {}; } }
+function ambilData_(baris) { return urai_(tab_('jawaban').getRange(baris, 8, 1, 1).getDisplayValues()[0][0]); }
+function tulisBaris_(baris, r) {
+  const s = tab_('jawaban');
+  cukup_(s, baris);
+  const g = s.getRange(baris, 1, 1, r.length);
+  g.setNumberFormat('@');
+  g.setValues([r.map(sel_)]);
+}
+function sisaDetik_(f, mulai) { return Math.round(f.menit * 60 - (Date.now() - Date.parse(mulai)) / 1000); }
+function isianPeserta_(a) {
+  const milik = indeks_().filter(function (r) { return r[1] === a.i; }), atur = atur_('buka', {}), hari = hariIni_();
+  return FORMULIR.map(function (f) {
+    const kunci = f.harian ? hari : '';
+    const r = milik.filter(function (x) { return x[3] === f.id && x[4] === kunci; })[0];
+    const o = { id: f.id, nama: f.nama, info: f.info, sehat: !!f.sehat, buka: bukaForm_(f, atur), harian: !!f.harian, sekali: !!f.sekali, menit: f.menit || 0, soal: jumlahSoal_(f), terkirim: r ? r[6] : '', mulai: r ? r[5] : '' };
+    if (f.menit && r && !r[6]) o.sisa = Math.max(0, sisaDetik_(f, r[5]));
+    if (f.harian) o.hari = milik.filter(function (x) { return x[3] === f.id && x[6]; }).length;
+    return o;
+  });
+}
+function isianPanitia_(a) {
+  const idx = indeks_(), atur = atur_('buka', {}), hari = hariIni_();
+  return FORMULIR.filter(function (f) { return bolehLihat_(a, f.sehat); }).map(function (f) {
+    const kunci = f.harian ? hari : '';
+    return { id: f.id, nama: f.nama, sehat: !!f.sehat, buka: bukaForm_(f, atur), harian: !!f.harian, menit: f.menit || 0, soal: jumlahSoal_(f),
+      jumlah: idx.filter(function (r) { return r[3] === f.id && r[4] === kunci && r[6]; }).length };
+  });
+}
+// Soal hanya dikirim satu formulir setiap kali; soal berbatas waktu baru dikirim setelah Mulai.
+function formulir_(a, b) {
+  const f = formDari_(String(b.form));
+  if (!f) return gagal_('Formulir tidak dikenali');
+  const kunci = f.harian ? hariIni_() : '', ada = cariJawaban_(a.i, f.id, kunci), terkirim = ada ? ada.r[6] : '';
+  if (terkirim && (f.sekali || f.menit)) return { ok: true, selesai: true, terkirim: terkirim };
+  if (!bukaForm_(f) && !(f.menit && ada)) return gagal_('Formulir ini sedang ditutup');
+  const o = { ok: true, butir: f.butir, kunci: kunci, terkirim: terkirim, jawaban: ada && terkirim ? ambilData_(ada.baris) : {} };
+  if (f.menit) {
+    if (!ada) return gagal_('Tekan Mulai dulu');
+    o.sisa = sisaDetik_(f, ada.r[5]);
+    if (o.sisa <= -240) return gagal_('Waktu pengerjaan sudah habis. Hubungi panitia.', 'waktu');
+  }
+  return o;
+}
+function mulai_(a, b) {
+  const f = formDari_(String(b.form));
+  if (!f || !f.menit) return gagal_('Formulir tidak dikenali');
+  if (!bukaForm_(f)) return gagal_('Formulir ini sedang ditutup');
+  kunci_(function () {
+    if (!cariJawaban_(a.i, f.id, '')) tulisBaris_(tab_('jawaban').getLastRow() + 1, [Utilities.getUuid(), a.i, a.n, f.id, '', new Date().toISOString(), '', '{}']);
+  });
+  return formulir_(a, b);
+}
+function nilaiIsian_(q, v) {
+  v = String(v == null ? '' : v);
+  if (q.t === 'pilihan' || q.t === 'skala' || q.t === 'centang') return v === '' || q.o.indexOf(v) >= 0 ? v : null;
+  if (q.t === 'angka') { v = v.trim(); return v === '' || /^\d{1,4}$/.test(v) ? v : null; }
+  if (q.t === 'jam') { v = v.trim(); return v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null; }
+  if (q.t === 'tautan') { v = v.trim(); return v === '' || (v.length <= 500 && /^https:\/\/\S+$/.test(v)) ? v : null; }
+  return teks_(v, q.t === 'paragraf' ? 1500 : 300);
+}
+function berkasForm_(a, f) { return function (r) { return r[1] === a.i && r[3] === 'f-' + f.id; }; }
+function unggah_(a, b) {
+  const f = formDari_(String(b.form));
+  const q = f && f.butir.filter(function (x) { return x.id === b.soal && x.t === 'berkas'; })[0];
+  if (!q) return gagal_('Pertanyaan tidak dikenali');
+  if (!bukaForm_(f)) return gagal_('Formulir ini sedang ditutup');
+  const ada = cariJawaban_(a.i, f.id, '');
+  if (f.sekali && ada && ada.r[6]) return gagal_('Formulir ini hanya bisa diisi satu kali');
+  const m = berkasMasuk_(b);
+  if (m.error) return gagal_(m.error);
+  const berkas = folder_().createFile(Utilities.newBlob(m.bytes, m.mime, a.n + ' - ' + f.id + ' - ' + m.nama));
+  return kunci_(function () {
+    const lama = ada && ada.r[6] ? ambilData_(ada.baris)[q.id] : null, punya = berkasForm_(a, f);
+    // unggahan sebelumnya untuk pertanyaan ini yang tidak jadi dikirim dibuang
+    const rows = baca_('kiriman').filter(function (r) {
+      const buang = punya(r) && r[8] === q.id && !(lama && lama.kode === r[0]);
+      if (buang) buang_(r[5]);
+      return !buang;
+    });
+    const kode = Utilities.getUuid();
+    rows.push([kode, a.i, a.n, 'f-' + f.id, m.nama, berkas.getId(), String(m.bytes.length), '', q.id, new Date().toISOString()]);
+    tulis_('kiriman', rows);
+    return { ok: true, kode: kode, nama: m.nama, ukuran: m.bytes.length };
+  });
+}
+function isi_(a, b) {
+  const f = formDari_(String(b.form));
+  if (!f) return gagal_('Formulir tidak dikenali');
+  if (!f.menit && !bukaForm_(f)) return gagal_('Formulir ini sedang ditutup');
+  const kunci = f.harian ? hariIni_() : '';
+  if (f.harian && b.kunci !== kunci) return gagal_('Hari sudah berganti. Buka lagi formulirnya lalu isi untuk hari ini.');
+  const masuk = b.jawaban || {}, data = {};
+  return kunci_(function () {
+    const ada = cariJawaban_(a.i, f.id, kunci);
+    let habis = false;
+    if (f.menit) {
+      if (!ada) return gagal_('Tekan Mulai dulu');
+      if (ada.r[6]) return gagal_('Jawabanmu sudah terkirim sebelumnya');
+      const sisa = sisaDetik_(f, ada.r[5]);
+      if (sisa < -300) return gagal_('Waktu pengerjaan sudah habis, jawaban tidak diterima. Hubungi panitia.', 'waktu');
+      habis = sisa <= 30;
+    } else if (f.sekali && ada && ada.r[6]) return gagal_('Formulir ini hanya bisa diisi satu kali');
+    const punya = berkasForm_(a, f), berkas = baca_('kiriman').filter(punya);
+    const kurang = [], salah = [];
+    f.butir.forEach(function (q) {
+      if (q.t === 'bagian') return;
+      const v = masuk[q.id];
+      if (q.t === 'berkas') {
+        const r = v ? berkas.filter(function (x) { return x[0] === String(v) && x[8] === q.id; })[0] : null;
+        if (r) data[q.id] = { kode: r[0], nama: r[4], ukuran: Number(r[6]) || 0 };
+        else if (q.w && !habis) kurang.push(q);
+        return;
+      }
+      const x = nilaiIsian_(q, v);
+      if (x === null) salah.push(q);
+      else if (x !== '') data[q.id] = x;
+      else if (q.w && !habis) kurang.push(q);
+    });
+    if (salah.length) return { ok: false, error: 'Isian tidak sesuai: ' + salah[0].q.slice(0, 80), soal: salah[0].id };
+    if (kurang.length) return { ok: false, error: kurang.length + ' pertanyaan wajib belum diisi', soal: kurang[0].id };
+    const isi = JSON.stringify(data);
+    if (isi.length > 45000) return gagal_('Jawaban terlalu panjang. Ringkas jawaban tulisanmu.');
+    const waktu = new Date().toISOString();
+    tulisBaris_(ada ? ada.baris : tab_('jawaban').getLastRow() + 1,
+      [ada ? ada.r[0] : Utilities.getUuid(), a.i, a.n, f.id, kunci, ada ? ada.r[5] : '', waktu, isi]);
+    // berkas lama yang sudah diganti dibuang
+    const dipakai = {};
+    Object.keys(data).forEach(function (k) { if (data[k] && data[k].kode) dipakai[data[k].kode] = 1; });
+    const sampah = berkas.filter(function (r) { return !dipakai[r[0]]; });
+    if (sampah.length) {
+      const buang = {};
+      sampah.forEach(function (r) { buang[r[0]] = 1; buang_(r[5]); });
+      tulis_('kiriman', baca_('kiriman').filter(function (r) { return !buang[r[0]]; }));
+    }
+    return { ok: true, waktu: waktu };
+  });
+}
+function rekap_(a, b) {
+  const f = formDari_(String(b.form));
+  if (!f || !bolehLihat_(a, f.sehat)) return gagal_('Kamu tidak punya akses ke isian ini', 'izin');
+  const semua = baca_('jawaban').filter(function (r) { return r[3] === f.id; });
+  const kunci = f.harian ? (tanggal_(b.kunci) || hariIni_()) : '';
+  const tanggal = [];
+  if (f.harian) semua.forEach(function (r) { if (r[6] && tanggal.indexOf(r[4]) < 0) tanggal.push(r[4]); });
+  return { ok: true, butir: f.butir, kunci: kunci, tanggal: tanggal.sort(),
+    isian: semua.filter(function (r) { return r[4] === kunci; }).map(function (r) { return { id: r[1], nama: r[2], mulai: r[5], waktu: r[6], data: urai_(r[7]) }; }) };
+}
+function buka_(b) {
+  const f = formDari_(String(b.form));
+  if (!f) return gagal_('Formulir tidak dikenali');
+  return kunci_(function () { const atur = atur_('buka', {}); atur[f.id] = !!b.buka; simpanAtur_('buka', atur); return { ok: true }; });
+}
+// Menghapus isian satu peserta supaya bisa mengisi ulang (mis. assessment terputus).
+function hapusIsian_(b) {
+  const f = formDari_(String(b.form)), id = String(b.id || ''), kunci = String(b.kunci || '');
+  if (!f) return gagal_('Formulir tidak dikenali');
+  return kunci_(function () {
+    const ada = cariJawaban_(id, f.id, kunci);
+    if (!ada) return gagal_('Isian tidak ditemukan');
+    tab_('jawaban').deleteRow(ada.baris);
+    if (!f.harian) {
+      const rows = baca_('kiriman'), sisa = rows.filter(function (r) { const x = r[1] === id && r[3] === 'f-' + f.id; if (x) buang_(r[5]); return !x; });
+      if (sisa.length !== rows.length) tulis_('kiriman', sisa);
+    }
+    return { ok: true };
+  });
 }
 
 // ---------- impor peserta yang lolos ----------
@@ -418,7 +618,7 @@ function umumkan_(b) {
   return kunci_(function () { simpanAtur_('pengumuman', { tampil: !!b.tampil, lulus: teks_(b.lulus, 1000), tidak: teks_(b.tidak, 1000) }); return { ok: true }; });
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 2 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 3 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
@@ -428,12 +628,16 @@ function doPost(e) {
     if (!a) return out_(gagal_('Sesi habis. Silakan masuk lagi.', 'auth'));
     if (act === 'data') return out_(data_(a));
     if (act === 'berkas') return out_(berkas_(a, b));
-    if (act === 'kirim' || act === 'hapusKiriman') {
-      if (a.r !== 'peserta') return out_(gagal_('Hanya peserta yang mengirim', 'izin'));
-      return out_(act === 'kirim' ? kirim_(a, b) : hapusKiriman_(a, b));
+    const milikPeserta = { kirim: kirim_, hapusKiriman: hapusKiriman_, formulir: formulir_, mulai: mulai_, unggah: unggah_, isi: isi_ };
+    if (Object.prototype.hasOwnProperty.call(milikPeserta, act)) {
+      if (a.r !== 'peserta') return out_(gagal_('Hanya peserta yang mengisi dan mengirim', 'izin'));
+      return out_(milikPeserta[act](a, b));
     }
+    if (act === 'rekap') return out_(rekap_(a, b)); // izinnya diperiksa per formulir
     // Semua aksi di bawah ini hanya untuk pengelola.
     if (a.r !== 'panitia' || PENGELOLA.indexOf(a.i) < 0) return out_(gagal_('Hanya Kapro dan SC', 'izin'));
+    if (act === 'buka') return out_(buka_(b));
+    if (act === 'hapusIsian') return out_(hapusIsian_(b));
     if (act === 'impor') return out_(impor_(b));
     if (act === 'tambah') return out_(tambah_(b));
     if (act === 'aktif') return out_(ubahAkun_(b, function (r) { r[5] = b.aktif ? '1' : '0'; return { ok: true }; }));
