@@ -24,8 +24,8 @@ const tautan = s => /^https:\/\/\S+$/.test(s || '') ? `<a href="${esc(s)}" targe
 
 /* ---------- masuk ---------- */
 function vMasuk() {
-  const tabs = [['peserta', 'Peserta', 'Peserta SLS 2027'], ['panitia', 'Panitia', 'Per divisi']];
-  return `<div class="hero"><h2>Masuk</h2><p>Pakai PIN Forum Surau.</p></div>
+  const tabs = [['peserta', 'Peserta', 'Peserta SLS 2027'], ['panitia', 'Panitia', 'Per divisi'], ['nakes', 'Nakes', 'Tenaga kesehatan']];
+  return `<div class="hero"><h2>Masuk</h2><p>${S.lg === 'nakes' ? 'Pakai PIN dari Kapro atau SC.' : 'Pakai PIN Forum Surau.'}</p></div>
   <div class="lgtabs">${tabs.map(([k, t, s]) => `<button class="${S.lg === k ? 'on' : ''}" data-a="lg" data-v="${k}">${t}<small>${s}</small></button>`).join('')}</div>
   ${S.pilih ? `<form class="kartu isian" data-f="login"><b>${esc(S.pilih.nama)}</b><label>PIN<input type="password" name="pin" autocomplete="current-password" required></label>
     <div class="baris"><button type="button" class="btn sm" data-a="gantinama">Ganti nama</button><button class="btn fill">Masuk</button></div></form>`
@@ -33,12 +33,13 @@ function vMasuk() {
 }
 let tc, urut = 0;
 async function cari(q) {
-  const no = ++urut, peran = S.lg;
+  const no = ++urut, lg = S.lg, peran = lg === 'peserta' ? lg : 'panitia';
   try {
     const j = await api('cari', { role: peran, q });
     const el = $('#daftar'); if (!el || no !== urut) return;
-    el.innerHTML = j.hasil.map(a => `<button class="lgitem" data-a="pilih" data-id="${esc(a.id)}" data-n="${esc(a.nama)}"><b>${esc(a.nama)}</b><em>Pilih</em></button>`).join('')
-      || (peran === 'peserta' && q.length >= 3 ? '<p class="lgnote">Nama tidak ditemukan. Hubungi panitia.</p>' : '');
+    // akun Nakes punya tab sendiri, jadi tidak dicampur dengan divisi panitia
+    el.innerHTML = j.hasil.filter(a => lg === 'peserta' || /^nakes\d*$/.test(a.id) === (lg === 'nakes')).map(a => `<button class="lgitem" data-a="pilih" data-id="${esc(a.id)}" data-n="${esc(a.nama)}"><b>${esc(a.nama)}</b><em>Pilih</em></button>`).join('')
+      || (peran === 'peserta' && q.length >= 3 ? '<p class="lgnote">Nama tidak ditemukan. Hubungi panitia.</p>' : lg === 'nakes' ? '<p class="lgnote">Belum ada akun Nakes. Kapro atau SC membuatnya di menu Chat Nakes.</p>' : '');
   } catch (e) { toast(e.message); }
 }
 
@@ -373,6 +374,7 @@ function pUmum() {
 }
 function vPanitia() {
   const d = S.d;
+  if (d.nakes && S.tab === 'beranda') S.tab = 'chat'; // halaman awal Nakes adalah chat
   if (d.nakes) return kerangka([['chat', 'Chat peserta', pChat, d.belum || 0], ['info', 'Beranda', berandaNakes]].concat(d.galeri ? [['galeri', 'Galeri', vGaleri]] : [], [['ibadah', 'Ibadah', vIbadah]]), 'Tenaga kesehatan');
   const menu = [['beranda', 'Beranda', berandaPanitia], ['peserta', 'Peserta', pPeserta], ['jadwal', 'Jadwal wawancara', pJadwal]]
     .concat(d.isian && d.isian.length ? [['isian', 'Isian peserta', pIsian]] : [])
@@ -389,7 +391,7 @@ function render() {
   const y = scrollY;
   document.documentElement.classList.toggle('dasbor', !!S.d);
   $('#app').innerHTML = !S.d ? vMasuk() : S.d.me.role === 'peserta' ? (S.isi ? `<div class="ds-form">${vIsi()}</div>` : vPeserta()) : vPanitia();
-  if (!S.d && !S.pilih && S.lg === 'panitia' && window.SELEKSI_API) cari('');
+  if (!S.d && !S.pilih && S.lg !== 'peserta' && window.SELEKSI_API) cari('');
   saring(); scrollTo(0, y);
   // di layar sempit daftar tab digeser supaya tab yang sedang dibuka tetap terlihat
   const tab = document.querySelector('.ds-nav [aria-selected="true"]');
@@ -477,7 +479,7 @@ document.addEventListener('submit', e => {
   jalankan(async () => {
     if (jenis === 'isiform') return kirimIsian(false);
     if (jenis === 'login') {
-      const j = await api('login', { role: S.lg, id: S.pilih.id, pin: x.pin });
+      const j = await api('login', { role: S.lg === 'peserta' ? 'peserta' : 'panitia', id: S.pilih.id, pin: x.pin });
       S.token = j.token; simpan('sls_seleksi_token', j.token); S.pilih = null; S.tab = 'beranda'; await muat(); scrollTo(0, 0);
       if (j.token && S.d.me.role === 'peserta' && (S.d.maklumat || []).some(m => !mkDitutup().includes(m.kode))) bunyikan('pengumuman');
     }

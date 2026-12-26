@@ -91,7 +91,8 @@ function pChat() {
   const c = S.chat;
   if (c.peserta) return `<button type="button" class="btn sm" data-ch="kembali">Kembali ke daftar</button>
   <div class="kartu ch-kartu"><h3>${esc(namaPeserta(c.peserta))}</h3><div class="ch-isi" id="ch-isi" data-jenis="pesan">${gelembung()}</div>${bisaBalas() ? kotakTulis() : '<p class="hint">Hanya bisa membaca.</p>'}</div>`;
-  return `${bisaBalas() ? kartuNotif() : ''}<div class="search"><input type="text" id="ch-cari" placeholder="Cari nama peserta" value="${esc(c.cari)}" autocomplete="off"></div>
+  const pin = S.pin ? `<div class="peringatan">PIN baru untuk ${esc(S.pin.nama)}: <b>${esc(S.pin.pin)}</b>. Catat sekarang, tidak ditampilkan lagi. <button class="btn sm" data-a="tutuppin">Sudah dicatat</button></div>` : '';
+  return `${bisaBalas() ? kartuNotif() : ''}${pin}${kartuNakes()}<div class="search"><input type="text" id="ch-cari" placeholder="Cari nama peserta" value="${esc(c.cari)}" autocomplete="off"></div>
   <div id="ch-isi" data-jenis="utas">${daftarUtas()}</div>`;
 }
 
@@ -99,7 +100,7 @@ function pChat() {
 function kartuNakes() {
   const d = S.d;
   if (!d.kelola || !d.nakes_akun) return '';
-  return `<div class="kartu"><h3>Akun Nakes (tenaga kesehatan)</h3><p class="hint">Masuk lewat tab Panitia. Hanya melihat chat dan nama peserta.</p>
+  return `<div class="kartu"><h3>Akun Nakes (tenaga kesehatan)</h3><p class="hint">Masuk lewat tab Nakes di halaman masuk. Hanya melihat chat dan nama peserta.</p>
   ${d.nakes_akun.map(n => `<div class="kirim baris"><b>${esc(n.nama)}${n.aktif ? '' : ' (nonaktif)'}</b><span><button type="button" class="btn sm" data-ch="nakesreset" data-id="${esc(n.id)}">PIN baru</button> <button type="button" class="btn sm" data-ch="nakesaktif" data-id="${esc(n.id)}" data-v="${n.aktif ? 0 : 1}">${n.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button></span></div>`).join('')}
   <form class="isian" data-ch-form="nakes"><label>Nama Nakes<input type="text" name="nama" required maxlength="60"></label><button class="btn">Tambah Nakes dan buat PIN</button></form></div>`;
 }

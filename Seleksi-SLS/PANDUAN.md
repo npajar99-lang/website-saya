@@ -85,7 +85,7 @@ Sesudah memilih jadwal, peserta melihat tombol **Kirim konfirmasi ke pewawancara
 ## Chat Nakes dan notifikasi (server versi 7)
 
 - **Memasang:** tempel `Code.gs` baru, jalankan `siapkan` sekali dari editor (Google meminta izin tambahan untuk menghubungi layanan luar, dipakai untuk notifikasi), lalu Deploy versi baru.
-- **Akun Nakes:** dibuat Kapro/SC di menu Peserta, kartu "Akun Nakes". Nakes masuk lewat tab Panitia dan hanya melihat chat serta nama peserta.
+- **Akun Nakes:** dibuat Kapro/SC di menu Chat Nakes (atau Peserta), kartu "Akun Nakes". Nakes masuk lewat tab Nakes di halaman masuk dan hanya melihat chat serta nama peserta.
 - **Siapa membaca:** peserta hanya percakapannya sendiri. Nakes dan Medik membaca dan membalas. Kapro, SC, MSDM hanya membaca.
 - **Notifikasi:** tiap orang menekan "Aktifkan notifikasi" sekali di perangkatnya, lalu "Coba notifikasi". Isi pesan tidak ikut dikirim ke layanan notifikasi.
 - **iPhone:** iOS 16.4 ke atas, dan web harus ditambahkan ke Layar Utama lewat Safari lebih dulu.
