@@ -8,17 +8,28 @@ const PENGELOLA = ['kapro', 'sc'];     // divisi panitia yang boleh mengelola da
 const MASA_TOKEN_MS = 3 * 24 * 3600 * 1000;
 const MAKS_PERCOBAAN = 5;
 const ALFABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAKS_BERKAS = 10 * 1024 * 1024;  // per berkas; yang lebih besar dikirim sebagai tautan
+const MAKS_KIRIMAN = 10;               // per peserta per tahap
+const FOLDER_KIRIMAN = 'Kiriman Seleksi SLS'; // folder Drive pribadi, tidak dibagikan
+const JENIS_BERKAS = {
+  pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic',
+  doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  txt: 'text/plain', zip: 'application/zip', mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'video/mp4', mov: 'video/quicktime'
+};
 const KOLOM = {
   akun: ['peran', 'id', 'nama', 'hash', 'versi', 'aktif', 'masuk terakhir'],
   wawancara: ['id', 'nama', 'tanggal', 'jam', 'pewawancara', 'tempat / tautan', 'status'],
   penilaian: ['id', 'nama', 'tahap', 'skor', 'catatan', 'oleh', 'waktu'],
   hasil: ['id', 'nama', 'putusan'],
-  pengaturan: ['kunci', 'isi']
+  pengaturan: ['kunci', 'isi'],
+  kiriman: ['kode', 'id', 'nama', 'tahap', 'berkas', 'id berkas', 'ukuran', 'tautan', 'catatan', 'waktu']
 };
 const TAHAP_AWAL = [
-  { id: 'asesmen', nama: 'Assessment test', mulai: '2026-12-30', selesai: '2026-12-31', tampil: true, info: 'Petunjuk akan diisi panitia.', tautan: '' },
-  { id: 'fisik', nama: 'Tes fisik', mulai: '', selesai: '', tampil: false, info: '', tautan: '' },
-  { id: 'wawancara', nama: 'Wawancara', mulai: '2027-01-01', selesai: '2027-01-11', tampil: true, info: 'Jadwalmu muncul di halaman ini setelah diisi panitia.', tautan: '' }
+  { id: 'asesmen', nama: 'Assessment test', mulai: '2026-12-30', selesai: '2026-12-31', tampil: true, kirim: true, info: 'Petunjuk akan diisi panitia.', tautan: '' },
+  { id: 'fisik', nama: 'Tes fisik', mulai: '', selesai: '', tampil: false, kirim: true, info: '', tautan: '' },
+  { id: 'wawancara', nama: 'Wawancara', mulai: '2027-01-01', selesai: '2027-01-11', tampil: true, kirim: true, info: 'Jadwalmu muncul di halaman ini setelah diisi panitia.', tautan: '' }
 ];
 
 // ---------- alat bantu ----------
@@ -104,6 +115,7 @@ function siapkan() {
   tulis_('akun', rows);
   segarkanAkun_();
   if (!baca_('pengaturan').some(function (x) { return x[0] === 'tahap'; })) simpanAtur_('tahap', TAHAP_AWAL);
+  folder_(); // sekaligus meminta izin Drive
   console.log('Siap. Akun panitia disalin: ' + n);
   return n;
 }
@@ -158,7 +170,8 @@ function data_(a) {
       const h = baca_('hasil').filter(function (r) { return r[0] === a.i; })[0];
       if (h && h[2]) hasil = { putusan: h[2], pesan: h[2] === 'lulus' ? umum.lulus : umum.tidak };
     }
-    return { ok: true, me: me, tahap: tahap.filter(function (t) { return t.tampil; }), jadwal: milik, hasil: hasil };
+    const kiriman = baca_('kiriman').filter(function (r) { return r[1] === a.i; }).map(kiriman_);
+    return { ok: true, me: me, tahap: tahap.filter(function (t) { return t.tampil; }), jadwal: milik, hasil: hasil, kiriman: kiriman };
   }
   const kelola = PENGELOLA.indexOf(a.i) >= 0;
   const semua = akun_();
@@ -170,10 +183,72 @@ function data_(a) {
   if (kelola) {
     o.umum = umum;
     o.nilai = baca_('penilaian').map(function (r) { return { id: r[0], tahap: r[2], skor: r[3], catatan: r[4], oleh: r[5] }; });
+    o.kiriman = baca_('kiriman').map(kiriman_);
     o.putusan = {};
     baca_('hasil').forEach(function (r) { o.putusan[r[0]] = r[2]; });
   }
   return o;
+}
+
+// ---------- kiriman peserta (berkas, tautan, tulisan) ----------
+function kiriman_(r) { return { kode: r[0], id: r[1], nama: r[2], tahap: r[3], berkas: r[4], ukuran: Number(r[6]) || 0, tautan: r[7], catatan: r[8], waktu: r[9] }; }
+function folder_() {
+  const id = atur_('folder', '');
+  if (id) {
+    try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { /* folder sudah hilang, buat lagi */ }
+  }
+  const baru = DriveApp.createFolder(FOLDER_KIRIMAN);
+  simpanAtur_('folder', baru.getId());
+  return baru;
+}
+function terbuka_(idTahap) { return atur_('tahap', TAHAP_AWAL).some(function (t) { return t.id === idTahap && t.tampil && t.kirim !== false; }); }
+function buang_(idBerkas) { if (idBerkas) { try { DriveApp.getFileById(idBerkas).setTrashed(true); } catch (e) { /* sudah hilang */ } } }
+function kirim_(a, b) {
+  const tahap = String(b.tahap || '');
+  if (!terbuka_(tahap)) return gagal_('Pengiriman untuk tahap ini sedang ditutup');
+  const tautan = String(b.tautan || '').trim(), catatan = teks_(b.catatan, 3000);
+  if (tautan && !(tautan.length <= 500 && /^https:\/\/\S+$/.test(tautan))) return gagal_('Tautan harus diawali https:// dan paling panjang 500 huruf');
+  let nama = '', mime = '', bytes = null;
+  if (b.data) {
+    nama = String(b.berkas || '').replace(/[\\\/\r\n\t]/g, '_').replace(/^[=+\-@\s]+/, '').slice(-120);
+    const x = /\.([a-z0-9]+)$/i.exec(nama);
+    mime = x && Object.prototype.hasOwnProperty.call(JENIS_BERKAS, x[1].toLowerCase()) ? JENIS_BERKAS[x[1].toLowerCase()] : '';
+    if (!mime) return gagal_('Jenis berkas tidak diterima. Pakai PDF, foto, Word, PowerPoint, Excel, ZIP, audio, atau video.');
+    const besar = 'Berkas terlalu besar (maksimal 10 MB). Unggah ke Drive lalu kirim tautannya.';
+    if (String(b.data).length > MAKS_BERKAS * 4 / 3 + 4) return gagal_(besar);
+    bytes = Utilities.base64Decode(String(b.data));
+    if (bytes.length > MAKS_BERKAS) return gagal_(besar);
+  }
+  if (!bytes && !tautan && !catatan) return gagal_('Isi berkas, tautan, atau tulisan dulu');
+  const penuh = function (rows) { return rows.filter(function (r) { return r[1] === a.i && r[3] === tahap; }).length >= MAKS_KIRIMAN; };
+  const pesanPenuh = 'Sudah ' + MAKS_KIRIMAN + ' kiriman di tahap ini. Hapus salah satu dulu.';
+  if (penuh(baca_('kiriman'))) return gagal_(pesanPenuh);
+  const berkas = bytes ? folder_().createFile(Utilities.newBlob(bytes, mime, a.n + ' - ' + tahap + ' - ' + nama)) : null;
+  return kunci_(function () {
+    const rows = baca_('kiriman');
+    if (penuh(rows)) { if (berkas) buang_(berkas.getId()); return gagal_(pesanPenuh); }
+    rows.push([Utilities.getUuid(), a.i, a.n, tahap, nama, berkas ? berkas.getId() : '', bytes ? String(bytes.length) : '', tautan, catatan, new Date().toISOString()]);
+    tulis_('kiriman', rows);
+    return { ok: true };
+  });
+}
+function hapusKiriman_(a, b) {
+  return kunci_(function () {
+    const rows = baca_('kiriman');
+    const r = rows.filter(function (x) { return x[0] === String(b.kode) && x[1] === a.i; })[0];
+    if (!r) return gagal_('Kiriman tidak ditemukan');
+    if (!terbuka_(r[3])) return gagal_('Pengiriman sudah ditutup, jadi tidak bisa dihapus');
+    buang_(r[5]);
+    tulis_('kiriman', rows.filter(function (x) { return x !== r; }));
+    return { ok: true };
+  });
+}
+// Berkas hanya bisa diambil pemiliknya atau pengelola; foldernya sendiri tetap pribadi.
+function berkas_(a, b) {
+  const r = baca_('kiriman').filter(function (x) { return x[0] === String(b.kode); })[0];
+  const boleh = r && (a.r === 'peserta' ? r[1] === a.i : PENGELOLA.indexOf(a.i) >= 0);
+  if (!boleh || !r[5]) return gagal_('Berkas tidak ditemukan');
+  return { ok: true, nama: r[4], data: Utilities.base64Encode(DriveApp.getFileById(r[5]).getBlob().getBytes()) };
 }
 
 // ---------- impor peserta yang lolos ----------
@@ -334,7 +409,7 @@ function tahap_(b) {
     const tautan = teks_(t.tautan, 500), mulai = tanggal_(t.mulai), selesai = tanggal_(t.selesai);
     return {
       id: teks_(t.id, 20).replace(/[^a-z0-9]/g, '') || 'tahap' + (i + 1), nama: teks_(t.nama, 60), mulai: mulai || '', selesai: selesai || '',
-      tampil: !!t.tampil, info: teks_(t.info, 3000), tautan: /^https:\/\/\S+$/.test(tautan) ? tautan : ''
+      tampil: !!t.tampil, kirim: t.kirim !== false, info: teks_(t.info, 3000), tautan: /^https:\/\/\S+$/.test(tautan) ? tautan : ''
     };
   });
   return kunci_(function () { simpanAtur_('tahap', list); return { ok: true }; });
@@ -343,7 +418,7 @@ function umumkan_(b) {
   return kunci_(function () { simpanAtur_('pengumuman', { tampil: !!b.tampil, lulus: teks_(b.lulus, 1000), tidak: teks_(b.tidak, 1000) }); return { ok: true }; });
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 1 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 2 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
@@ -352,6 +427,11 @@ function doPost(e) {
     const a = pemilik_(b.token);
     if (!a) return out_(gagal_('Sesi habis. Silakan masuk lagi.', 'auth'));
     if (act === 'data') return out_(data_(a));
+    if (act === 'berkas') return out_(berkas_(a, b));
+    if (act === 'kirim' || act === 'hapusKiriman') {
+      if (a.r !== 'peserta') return out_(gagal_('Hanya peserta yang mengirim', 'izin'));
+      return out_(act === 'kirim' ? kirim_(a, b) : hapusKiriman_(a, b));
+    }
     // Semua aksi di bawah ini hanya untuk pengelola.
     if (a.r !== 'panitia' || PENGELOLA.indexOf(a.i) < 0) return out_(gagal_('Hanya Kapro dan SC', 'izin'));
     if (act === 'impor') return out_(impor_(b));

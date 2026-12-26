@@ -20,6 +20,14 @@ Perubahan kode berikutnya: Deploy > Manage deployments > pensil > New version (a
 - Tab Jadwal: tempel kolom Nama, Tanggal, Jam, Pewawancara, Tempat.
 - Tab Tahapan: petunjuk dan tautan asesmen.
 - Tab Pengumuman: hasil tidak terlihat peserta sebelum dicentang.
+- Tab Kiriman peserta: berkas, tautan, dan tulisan per tahap. Hanya Kapro dan SC. Berkas tersimpan di folder Drive pribadi "Kiriman Seleksi SLS".
+- Tab Tahapan: centang "Terima kiriman dari peserta" untuk membuka atau menutup pengiriman.
+
+## 4. Memperbarui server
+1. Tempel `Code_Seleksi.gs` yang baru menggantikan seluruh isi, Simpan.
+2. Run `siapkan` sekali lagi dan setujui izin (data yang ada tidak terhapus).
+3. Deploy > Manage deployments > pensil > New version > Deploy.
+4. Buka alamat `/exec`: harus tertulis `"ver":2`.
 - Jangan mengedit tab `akun` dengan tangan.
 
 `Code.gs` / `Code_Seleksi.gs` memuat rahasia: jangan di-commit atau dibagikan.

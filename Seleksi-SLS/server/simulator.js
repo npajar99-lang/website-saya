@@ -32,12 +32,21 @@ function buatEnv(kode, lama) {
     computeHmacSha256Signature: (s, k) => bt(crypto.createHmac('sha256', tb(k)).update(tb(s)).digest()),
     base64EncodeWebSafe: x => tb(x).toString('base64url'),
     base64DecodeWebSafe: s => bt(Buffer.from(s, 'base64url')),
-    newBlob: b => ({ getDataAsString: () => tb(b).toString('utf8') }),
+    newBlob: (b, mime, nama) => ({ mime, nama, getDataAsString: () => tb(b).toString('utf8'), getBytes: () => bt(tb(b)) }),
+    base64Decode: s => bt(Buffer.from(s, 'base64')),
+    base64Encode: x => tb(x).toString('base64'),
     getUuid: () => crypto.randomUUID(), sleep() {}
+  };
+  const drive = { folder: new Map(), berkas: new Map() };
+  const buatBerkas = blob => { const f = { id: '1f' + drive.berkas.size, blob, buang: false, getId: () => f.id, getBlob: () => f.blob, setTrashed: v => { f.buang = v; } }; drive.berkas.set(f.id, f); return f; };
+  const DriveApp = {
+    createFolder: () => { const f = { id: '1d' + drive.folder.size, getId: () => f.id, isTrashed: () => false, createFile: buatBerkas }; drive.folder.set(f.id, f); return f; },
+    getFolderById: id => { if (!drive.folder.has(id)) throw new Error('folder tidak ada'); return drive.folder.get(id); },
+    getFileById: id => { if (!drive.berkas.has(id)) throw new Error('berkas tidak ada'); return drive.berkas.get(id); }
   };
   class D extends Date { constructor(...x) { if (x.length) super(...x); else super(clock.fix ?? Date.now()); } static now() { return clock.fix ?? Date.now(); } }
   const ctx = {
-    Utilities, Date: D, console: { log() {} },
+    Utilities, DriveApp, Date: D, console: { log() {} },
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: () => ssLama },
     CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: k => cache.delete(k) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
@@ -45,7 +54,7 @@ function buatEnv(kode, lama) {
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(kode, 'utf8') + '\n;this.api={doPost,doGet,siapkan,hashPin_};', ctx);
-  return { ss, clock, cache, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
+  return { ss, drive, clock, cache, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
 }
 // Data rekaan: semua PIN uji = UJICOBA1
 function akunRekaan(env) {
