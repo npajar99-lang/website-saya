@@ -1,0 +1,188 @@
+"use strict";
+/* Kerangka dashboard, beranda, dan timeline yang berjalan realtime. Fungsi di sini dipanggil dari app.js. */
+
+// Agenda seleksi. Tanggal tahap yang diubah panitia di menu Tahapan menggantikan tanggal bawaan di sini.
+const AGENDA = [
+  ['fs', 'Finalisasi dan pengumuman akhir Forum Surau', '2026-12-27', '2026-12-28'],
+  ['jadwal', 'Pengisian jadwal wawancara oleh SC', '2026-12-27', '2026-12-29'],
+  ['sosialisasi', 'Sosialisasi seleksi LMD', '2026-12-29', '2026-12-29'],
+  ['asesmen', 'Assessment test', '2026-12-30', '2026-12-31'],
+  ['wawancara', 'Wawancara', '2027-01-01', '2027-01-11'],
+  ['final', 'Finalisasi dan pengumuman akhir SLS', '2027-01-12', '2027-01-12'],
+  ['akhir', 'Pengumuman tahap akhir', '2027-01-13', '2027-01-13'],
+  ['tm', 'Technical meeting LMD', '2027-01-15', '2027-01-15']
+];
+const HARI_MS = 864e5, WIB_MS = 7 * 3600e3;
+const BLN3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const hariWib = ms => Math.floor((ms + WIB_MS) / HARI_MS);
+const nomorHari = s => Math.floor(Date.parse(s + 'T00:00:00Z') / HARI_MS);
+const tglPendek = s => { const d = new Date(s + 'T00:00:00Z'); return `${d.getUTCDate()} ${BLN3[d.getUTCMonth()]}`; };
+const rentangPendek = a => a.mulai === a.selesai ? tglPendek(a.mulai) : a.mulai.slice(0, 7) === a.selesai.slice(0, 7) ? `${Number(a.mulai.slice(8))}–${tglPendek(a.selesai)}` : `${tglPendek(a.mulai)} – ${tglPendek(a.selesai)}`;
+
+function agenda(sekarang) {
+  const tahap = (S.d && S.d.tahap) || [];
+  const daftar = AGENDA.map(([id, nama, mulai, selesai]) => {
+    const t = tahap.find(x => x.id === id);
+    return t && t.mulai ? { id, nama: t.nama, mulai: t.mulai, selesai: t.selesai || t.mulai } : { id, nama, mulai, selesai };
+  });
+  tahap.forEach(t => { if (t.tampil && t.mulai && !AGENDA.some(a => a[0] === t.id)) daftar.push({ id: t.id, nama: t.nama, mulai: t.mulai, selesai: t.selesai || t.mulai }); });
+  daftar.forEach(a => {
+    // Jam belum ditentukan, jadi satu tahap dihitung dari 00.00 sampai 23.59 WIB.
+    a.awal = Date.parse(a.mulai + 'T00:00:00+07:00');
+    a.akhir = Date.parse(a.selesai + 'T23:59:59+07:00');
+    a.status = sekarang < a.awal ? 'nanti' : sekarang > a.akhir ? 'lewat' : 'kini';
+  });
+  return daftar.sort((a, b) => a.awal - b.awal || a.akhir - b.akhir);
+}
+const sisaHari = (a, sekarang) => { const n = nomorHari(a.mulai) - hariWib(sekarang); return n <= 1 ? 'Besok' : `H-${n}`; };
+
+/* ---------- ikon ---------- */
+const GARIS_IKON = {
+  beranda: 'M4 11 12 4l8 7M6 10v10h12V10',
+  isian: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+  wawancara: 'M5 5h14v10H10l-4 4v-4H5zM9 10h.01M12 10h.01M15 10h.01',
+  tahapan: 'M6 21V4h11l-2 4 2 4H6',
+  tahap: 'M6 21V4h11l-2 4 2 4H6',
+  peserta: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6',
+  jadwal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  kiriman: 'M4 14v6h16v-6M12 15V4M8 8l4-4 4 4',
+  nilai: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+  umum: 'M4 10v4h3l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6',
+  muat: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7',
+  keluar: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4'
+};
+const ikon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GARIS_IKON[k] || GARIS_IKON.isian}"/></svg>`;
+
+/* ---------- jam dan hitung mundur ---------- */
+const jamTeks = ms => new Date(ms).toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour12: false });
+function sasaran(sekarang) {
+  const ag = agenda(sekarang), kini = ag.filter(a => a.status === 'kini'), depan = ag.find(a => a.status === 'nanti');
+  if (depan) return { judul: depan.nama, label: 'Menuju', ke: depan.awal, tanggal: rentangPendek(depan), kini };
+  if (kini.length) { const a = kini.slice().sort((x, y) => x.akhir - y.akhir)[0]; return { judul: a.nama, label: 'Berakhir dalam', ke: a.akhir, tanggal: rentangPendek(a), kini: [] }; }
+  return null;
+}
+function angkaHitung(ke, sekarang) {
+  let s = Math.max(0, Math.ceil((ke - sekarang) / 1000));
+  const h = Math.floor(s / 86400); s %= 86400;
+  return [['hari', h], ['jam', Math.floor(s / 3600)], ['menit', Math.floor(s % 3600 / 60)], ['detik', s % 60]]
+    .map(([l, v]) => `<div><b>${String(v).padStart(2, '0')}</b><small>${l}</small></div>`).join('');
+}
+function kartuHitung() {
+  const t = Date.now(), s = sasaran(t);
+  if (!s) return `<section class="ds-card ds-gelap"><small>Agenda seleksi</small><h3>Seluruh agenda sudah selesai</h3></section>`;
+  return `<section class="ds-card ds-gelap">${s.kini.length ? `<p class="ds-kini"><i></i>Sedang berlangsung: ${s.kini.map(a => esc(a.nama)).join(', ')}</p>` : ''}
+    <small>${s.label}</small><h3>${esc(s.judul)}</h3><p>${s.tanggal}</p><div class="ds-hitung" id="ds-hitung" data-ke="${s.ke}">${angkaHitung(s.ke, t)}</div></section>`;
+}
+function kartuTimeline() {
+  const t = Date.now(), ag = agenda(t), lewat = ag.filter(a => a.status === 'lewat').length;
+  return `<section class="ds-card"><div class="ds-judul"><h3>Timeline seleksi</h3><small><i class="ds-titik"></i>berjalan realtime · ${lewat} dari ${ag.length} selesai</small></div>
+  <ol class="ds-tl">${ag.map(a => {
+    const persen = a.status === 'kini' ? Math.min(100, Math.round((t - a.awal) / (a.akhir - a.awal) * 100)) : 0;
+    const label = a.status === 'lewat' ? '✓ Selesai' : a.status === 'kini' ? '● Berlangsung' : sisaHari(a, t);
+    return `<li class="${a.status}"><span class="ds-tgl">${rentangPendek(a)}</span><div><b>${esc(a.nama)}</b>${a.status === 'kini' ? `<span class="ds-bar"><i style="width:${persen}%"></i></span>` : ''}</div><em>${label}</em></li>`;
+  }).join('')}</ol></section>`;
+}
+
+/* ---------- beranda ---------- */
+function kartuAngka(judul, nilai, sub, k, tab) {
+  return `<${tab ? `button data-a="tab" data-v="${tab}"` : 'div'} class="ds-card ds-angka"><span><small>${judul}</small><b>${nilai}</b><em>${sub}</em></span><i>${ikon(k)}</i></${tab ? 'button' : 'div'}>`;
+}
+function kartuSambut(teks, tombol) {
+  return `<section class="ds-card ds-sambut"><div><small>Sumatera Leadership Summit 2027</small><h3>Halo, ${esc(S.d.me.nama)}</h3><p>${teks}</p>${tombol || ''}</div><img src="house.png" alt=""></section>`;
+}
+const cincin = (n, dari) => {
+  const k = 2 * Math.PI * 42, p = dari ? n / dari : 0;
+  return `<svg class="ds-cincin" viewBox="0 0 100 100" role="img" aria-label="${n} dari ${dari} formulir terkirim"><circle cx="50" cy="50" r="42"/>${p ? `<circle class="isi" cx="50" cy="50" r="42" stroke-dasharray="${(k * p).toFixed(1)} ${k.toFixed(1)}" transform="rotate(-90 50 50)"/>` : ''}<text x="50" y="50" dy=".35em" text-anchor="middle">${Math.round(p * 100)}%</text></svg>`;
+};
+function berandaPeserta() {
+  const d = S.d, j = d.jadwal, isian = d.isian || [], t = Date.now();
+  const sekali = isian.filter(f => !f.harian), terkirim = sekali.filter(f => f.terkirim).length;
+  const harian = isian.find(f => f.harian);
+  const perlu = isian.filter(f => !f.terkirim && (f.menit && f.mulai ? f.sisa > 0 : f.buka));
+  const depan = agenda(t).find(a => a.status !== 'lewat');
+  return `${d.hasil ? `<div class="ds-card ds-hasil"><h3>${d.hasil.putusan === 'lulus' ? 'Kamu dinyatakan LOLOS' : 'Pengumuman: belum lolos'}</h3><p>${esc(d.hasil.pesan)}</p></div>` : ''}
+  <div class="ds-baris4">
+    ${d.isian ? kartuAngka('Isian terkirim', `${terkirim}<span>/${sekali.length}</span>`, perlu.length ? `${perlu.length} menunggu diisi` : 'Tidak ada yang menunggu', 'isian', 'isian') : ''}
+    ${harian ? kartuAngka('Amalan harian', `${harian.hari || 0}<span> hari</span>`, harian.terkirim ? 'Hari ini sudah diisi' : harian.buka ? 'Hari ini belum diisi' : 'Ditutup', 'nilai', 'isian') : ''}
+    ${kartuAngka('Wawancara', j && j.tgl ? tglPendek(j.tgl) : '–', j && j.tgl ? `${esc(j.jam) || 'jam menyusul'}${j.pw ? ' · ' + esc(j.pw) : ''}` : 'Jadwal menyusul', 'wawancara', 'wawancara')}
+    ${kartuAngka('Agenda terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'jadwal', 'tahapan')}
+  </div>
+  <div class="ds-dua">${kartuSambut('Pantau timeline, lengkapi isian, dan cek jadwal wawancaramu di sini.', d.isian ? '<button class="btn fill sm" data-a="tab" data-v="isian">Buka isian seleksi</button>' : '')}${kartuHitung()}</div>
+  <div class="ds-dua">${kartuTimeline()}${d.isian ? `<div class="ds-tumpuk"><section class="ds-card ds-tengah"><h3>Kelengkapan isian</h3>${cincin(terkirim, sekali.length)}<p>${terkirim} dari ${sekali.length} formulir terkirim</p></section>
+    <section class="ds-card"><h3>Perlu kamu kerjakan</h3>${perlu.map(f => `<div class="ds-tugas"><span>${esc(f.nama)}</span><button class="btn fill sm" data-a="bukaisian" data-id="${esc(f.id)}">${f.menit ? (f.mulai ? 'Lanjutkan' : 'Mulai') : 'Isi'}</button></div>`).join('') || '<p class="ds-kosong">Tidak ada isian yang menunggu.</p>'}</section></div>` : ''}</div>`;
+}
+function grafikFormulir() {
+  const total = aktif().length;
+  return `<section class="ds-card"><div class="ds-judul"><h3>Pengisian formulir</h3><small>peserta yang sudah mengirim, dari ${total}</small></div>
+  ${S.d.isian.map(f => `<div class="ds-hbar" title="${esc(f.nama)}: ${f.jumlah} dari ${total} peserta"><span>${esc(f.nama)}${f.harian ? ' (hari ini)' : ''}</span><span class="ds-bar"><i style="width:${total ? f.jumlah / total * 100 : 0}%"></i></span><b>${f.jumlah}</b></div>`).join('')}</section>`;
+}
+function grafikWawancara() {
+  const ids = new Set(aktif().map(p => p.id)), hitung = {};
+  S.d.jadwal.forEach(j => { if (j.tgl && ids.has(j.id)) hitung[j.tgl] = (hitung[j.tgl] || 0) + 1; });
+  const w = agenda(Date.now()).find(a => a.id === 'wawancara'), hari = new Set(Object.keys(hitung));
+  for (let n = nomorHari(w.mulai); n <= nomorHari(w.selesai) && hari.size < 31; n++) hari.add(new Date(n * HARI_MS).toISOString().slice(0, 10));
+  const urut = [...hari].sort(), maks = Math.max(1, ...Object.values(hitung));
+  return `<section class="ds-card"><div class="ds-judul"><h3>Wawancara per tanggal</h3><small>jumlah peserta yang dijadwalkan</small></div>
+  ${Object.keys(hitung).length ? `<div class="ds-kolom">${urut.map(s => `<div title="${tgl(s)}: ${hitung[s] || 0} peserta"><b>${hitung[s] || ''}</b><i style="height:${(hitung[s] || 0) / maks * 100}px"></i><small>${Number(s.slice(8))}<br>${BLN3[Number(s.slice(5, 7)) - 1]}</small></div>`).join('')}</div>`
+    : '<p class="ds-kosong">Belum ada jadwal yang diisi.</p>'}</section>`;
+}
+function berandaPanitia() {
+  const d = S.d, total = aktif().length, t = Date.now();
+  const ids = new Set(aktif().map(p => p.id)), terjadwal = d.jadwal.filter(j => j.tgl && ids.has(j.id)).length;
+  const masuk = (d.isian || []).filter(f => !f.harian).reduce((n, f) => n + f.jumlah, 0);
+  const depan = agenda(t).find(a => a.status !== 'lewat');
+  const lolos = d.kelola ? aktif().filter(p => d.putusan[p.id] === 'lulus').length : 0;
+  return `<div class="ds-baris4">
+    ${kartuAngka('Peserta seleksi', total, total ? 'akun aktif' : 'Belum dimasukkan', 'peserta', 'peserta')}
+    ${kartuAngka('Jadwal wawancara', `${terjadwal}<span>/${total}</span>`, 'peserta terjadwal', 'jadwal', 'jadwal')}
+    ${d.isian && d.isian.length ? kartuAngka('Formulir terkirim', masuk, 'di luar isian harian', 'isian', 'isian') : ''}
+    ${d.kelola ? kartuAngka('Diputuskan lolos', lolos, `${aktif().filter(p => !d.putusan[p.id]).length} belum diputuskan`, 'nilai', 'nilai')
+      : kartuAngka('Agenda terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'tahapan')}
+  </div>
+  <div class="ds-dua">${kartuSambut(d.kelola ? 'Kelola peserta, jadwal, isian, dan penilaian dari menu.' : 'Pantau timeline dan data seleksi sesuai tugas divisimu.',
+    `<button class="btn fill sm" data-a="tab" data-v="${d.isian && d.isian.length ? 'isian">Lihat jawaban peserta' : 'jadwal">Lihat jadwal wawancara'}</button>`)}${kartuHitung()}</div>
+  <div class="ds-dua">${kartuTimeline()}<div class="ds-tumpuk">${d.isian && d.isian.length && total ? grafikFormulir() : ''}${grafikWawancara()}</div></div>`;
+}
+
+/* ---------- kerangka ---------- */
+let diperbarui = Date.now();
+function kerangka(menu, peran) {
+  const m = menu.find(x => x[0] === S.tab) || menu[0];
+  return `<div class="ds">
+  <aside class="ds-sisi"><div class="ds-merek"><img src="logo.png" alt=""><b>Seleksi SLS<small>LMD 243 · Padang</small></b></div>
+    <nav class="ds-nav" aria-label="Menu">${menu.map(([k, label, , lencana]) => `<button aria-selected="${k === m[0]}" data-a="tab" data-v="${k}"><i>${ikon(k)}</i><span>${label}</span>${lencana ? `<em>${lencana}</em>` : ''}</button>`).join('')}</nav>
+    <div class="ds-akun"><b>${esc(S.d.me.nama)}</b><small>${peran}</small></div></aside>
+  <div class="ds-isi">
+    <div class="ds-atas"><div><small>Seleksi SLS / ${m[1]}</small><h2>${m[1]}</h2></div>
+      <div class="ds-alat"><div class="ds-jam"><b id="ds-jam">${jamTeks(Date.now())}</b><small>${tgl(new Date(Date.now() + WIB_MS).toISOString().slice(0, 10))} · WIB</small></div>
+        <button class="ds-ikonbtn" data-a="segarkan" title="Muat ulang data" aria-label="Muat ulang data">${ikon('muat')}</button>
+        <button class="ds-ikonbtn" data-a="keluar" title="Keluar" aria-label="Keluar">${ikon('keluar')}</button></div></div>
+    ${m[2]()}
+  </div></div>`;
+}
+
+/* ---------- realtime ---------- */
+let tandaAgenda = '';
+const tanda = t => hariWib(t) + agenda(t).map(a => a.status).join();
+async function perbaruiDiam() {
+  if (!S.d || S.isi || S.tab !== 'beranda' || sibuk || document.visibilityState !== 'visible') return;
+  const token = S.token;
+  diperbarui = Date.now();
+  try {
+    const d = await api('data');
+    // hasilnya diabaikan kalau pengguna sudah berpindah halaman atau keluar
+    if (S.token !== token || !S.d || S.isi || S.tab !== 'beranda' || sibuk) return;
+    S.d = d; render();
+  } catch (e) { /* dicoba lagi pada putaran berikutnya */ }
+}
+setInterval(() => {
+  if (!S.d || S.isi) return;
+  const t = Date.now(), jam = $('#ds-jam'), h = $('#ds-hitung');
+  if (jam) jam.textContent = jamTeks(t);
+  if (h) h.innerHTML = angkaHitung(Number(h.dataset.ke), t);
+  const baru = tanda(t);
+  if (tandaAgenda && baru !== tandaAgenda && S.tab === 'beranda') { render(); diperbarui = 0; }
+  tandaAgenda = baru;
+  if (t - diperbarui >= 60000) perbaruiDiam();
+}, 1000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - diperbarui > 15000) perbaruiDiam(); });

@@ -53,3 +53,7 @@ Formulir diisi langsung di web, jawabannya masuk ke tab `jawaban` di Sheet, berk
 
 ## Uji di komputer
 `node server/tes.js` (simulator, bukan Google asli).
+
+## Dashboard dan timeline
+
+Setelah masuk, peserta dan panitia melihat beranda bergaya dashboard dengan timeline yang berjalan otomatis (data diperbarui tiap 1 menit di beranda). Agenda bawaan ada di bagian atas `web/dasbor.js`. Tanggal yang diisi panitia di menu Tahapan menggantikan tanggal bawaan. Tidak perlu memperbarui server untuk tampilan ini.
