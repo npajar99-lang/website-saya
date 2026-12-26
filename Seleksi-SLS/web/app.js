@@ -70,11 +70,18 @@ async function unduh(kode) {
 }
 
 /* ---------- peserta ---------- */
+// Tautan ruang wawancara jadi satu tombol; tulisan lain di sel yang sama tetap ditampilkan.
+function ruang(t) {
+  const url = (String(t).match(/https:\/\/\S+/) || [])[0];
+  if (!url) return `<b>${esc(t)}</b>`;
+  const lain = String(t).replace(url, '').trim();
+  return `<a class="btn fill" href="${esc(url)}" target="_blank" rel="noopener">Masuk ruang wawancara</a>${lain ? `<b>${esc(lain)}</b>` : ''}`;
+}
 function vPeserta() {
   const d = S.d, j = d.jadwal;
   return `<div class="ghead"><div><h2>${esc(d.me.nama)}</h2><p>Peserta seleksi</p></div></div>
   ${d.hasil ? `<div class="kartu utama"><h3>${d.hasil.putusan === 'lulus' ? 'Kamu dinyatakan LOLOS' : 'Pengumuman: belum lolos'}</h3><p>${esc(d.hasil.pesan)}</p></div>` : ''}
-  <div class="kartu utama"><h3>Jadwal wawancaramu</h3>${j && j.tgl ? `<div class="pdata"><div><small>Tanggal</small><b>${tgl(j.tgl)}</b></div><div><small>Jam (WIB)</small><b>${esc(j.jam) || 'menyusul'}</b></div><div><small>Pewawancara</small><b>${esc(j.pw) || 'menyusul'}</b></div><div><small>Tempat / tautan</small><b>${j.tempat ? tautan(j.tempat) : 'menyusul'}</b></div></div>` : '<p>Belum ada jadwal. Cek lagi setelah panitia mengisinya.</p>'}</div>
+  <div class="kartu utama"><h3>Jadwal wawancaramu</h3>${j && j.tgl ? `<div class="pdata"><div><small>Tanggal</small><b>${tgl(j.tgl)}</b></div><div><small>Jam (WIB)</small><b>${esc(j.jam) || 'menyusul'}</b></div><div><small>Pewawancara</small><b>${esc(j.pw) || 'menyusul'}</b></div><div><small>Tempat / tautan</small>${j.tempat ? ruang(j.tempat) : '<b>menyusul</b>'}</div></div>` : '<p>Belum ada jadwal. Cek lagi setelah panitia mengisinya.</p>'}</div>
   <div class="sec-t">Tahapan seleksi</div>
   ${d.tahap.map(t => `<div class="kartu"><h3>${esc(t.nama)}</h3><p><b>${rentang(t)}</b></p><p>${esc(t.info)}</p>${t.tautan ? `<p><a class="btn fill sm" href="${esc(t.tautan)}" target="_blank" rel="noopener">Buka tautan</a></p>` : ''}${kirimanTahap(t)}</div>`).join('')}`;
 }
