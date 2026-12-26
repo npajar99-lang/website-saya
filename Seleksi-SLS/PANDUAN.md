@@ -1,6 +1,6 @@
 # Web Seleksi SLS: cara pasang
 
-Server: Google Apps Script di Google Sheet baru. Tampilan: folder `web/` di Netlify.
+Server: Google Apps Script di Google Sheet baru. Tampilan: folder `web/` di GitHub Pages: https://npajar99-lang.github.io/website-saya/Seleksi-SLS/web/
 
 ## 1. Server
 1. Dengan akun Google yang memegang Sheet Forum Surau, buat Google Sheet baru, mis. "Seleksi SLS 2027". Jangan bagikan publik.
@@ -12,7 +12,7 @@ Perubahan kode berikutnya: Deploy > Manage deployments > pensil > New version (a
 
 ## 2. Tampilan
 1. Isi alamat `/exec` di `web/config.js`.
-2. Netlify: tambah situs baru dari repo ini, Base directory `Seleksi-SLS`.
+2. Web otomatis terbit lewat GitHub Pages setiap ada push. Netlify tidak dipakai.
 
 ## 3. Pemakaian
 - Masuk sebagai Panitia (Kapro atau SC) dengan PIN Forum Surau.
