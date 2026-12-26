@@ -34,7 +34,8 @@ const KOLOM = {
   galeri: ['kode', 'jenis', 'judul', 'keterangan', 'id berkas', 'mime', 'ukuran', 'tautan', 'tempat', 'oleh', 'waktu', 'gambar kecil'],
   maklumat: ['kode', 'judul', 'isi', 'oleh', 'waktu', 'media', 'jenis', 'tautan'],
   anonim: ['kode', 'utas', 'pemulai', 'tujuan', 'dari', 'teks', 'waktu', 'dibaca', 'dilaporkan'],
-  blokir: ['utas', 'oleh', 'waktu']
+  blokir: ['utas', 'oleh', 'waktu'],
+  kalender: ['id', 'nama', 'email', 'id acara', 'inti', 'rinci', 'diingatkan', 'proses']
 };
 // Isi formulir. Jangan taruh di repo publik: memuat soal assessment.
 const FORMULIR = /*FORMULIR*/[]/*AKHIR*/;
@@ -134,7 +135,9 @@ function siapkan() {
   if (!baca_('pengaturan').some(function (x) { return x[0] === 'tahap'; })) simpanAtur_('tahap', TAHAP_AWAL);
   folder_(); // sekaligus meminta izin Drive
   susunPoin_();
-  pasangPengingat_(); // pengingat amalan tiap jam; meminta izin pemicu
+  pasangPengingat_(); // pengingat amalan tiap jam dan wawancara tiap 5 menit; meminta izin pemicu
+  kalender_(); MailApp.getRemainingDailyQuota(); // izin Google Kalender dan email
+  ingatkanWawancara();
   vapid_();  // kunci notifikasi; izin "layanan eksternal" ikut diminta saat fungsi ini dijalankan
   console.log('Siap. Akun panitia disalin: ' + n);
   return n;
@@ -191,6 +194,8 @@ function data_(a) {
   const jadwal = baca_('wawancara').map(baris_).map(function (j) { return ruangJadwal_(j, daftarPw); });
   if (a.r === 'peserta') {
     const milik = jadwal.filter(function (j) { return j.id === a.i; })[0] || null;
+    const kal = baca_('kalender').filter(function (r) { return r[0] === a.i; })[0] || [];
+    if (milik) milik.kalender = !!kal[3];
     if (milik) milik.wa = (daftarPw.filter(function (p) { return kunciNama_(p.nama) === kunciNama_(milik.pw); })[0] || {}).wa || '';
     let hasil = null;
     if (umum.tampil) {
@@ -198,7 +203,7 @@ function data_(a) {
       if (h && h[2]) hasil = { putusan: h[2], pesan: h[2] === 'lulus' ? umum.lulus : umum.tidak };
     }
     const kiriman = kirimanTahap_().filter(function (r) { return r[1] === a.i; }).map(kiriman_);
-    const o = { ok: true, me: me, tahap: tahap.filter(function (t) { return t.tampil; }), jadwal: milik, slot: slotPeserta_(a), hasil: hasil, kiriman: kiriman, isian: isianPeserta_(a) };
+    const o = { ok: true, me: me, tahap: tahap.filter(function (t) { return t.tampil; }), jadwal: milik, slot: Object.assign(slotPeserta_(a), { kal: true, email: kal[2] || '' }), hasil: hasil, kiriman: kiriman, isian: isianPeserta_(a) };
     if (!anonimTutup_()) o.belumAnonim = belumAnonim_(a, baca_('anonim'));
     return Object.assign(o, infoChat_(a), bersama_({}, a));
   }
@@ -206,7 +211,7 @@ function data_(a) {
   const semua = akun_(), jkSemua = petaJk_();
   const o = {
     ok: true, me: me, kelola: kelola, tahap: tahap, jadwal: jadwal,
-    pewawancara: daftarPw, daftarBuka: atur_('daftarWawancara', true) !== false, tanggalWawancara: tanggalWawancara_(), slotJam: SLOT_JAM,
+    pewawancara: kelola ? daftarPw : daftarPw.map(function (p) { const x = Object.assign({}, p); delete x.email; return x; }), daftarBuka: atur_('daftarWawancara', true) !== false, tanggalWawancara: tanggalWawancara_(), slotJam: SLOT_JAM,
     peserta: Object.keys(semua).map(function (k) { return semua[k]; }).filter(function (x) { return x.r === 'peserta'; })
       .map(function (x) { return { id: x.i, nama: x.n, aktif: x.a, jk: jkSemua[x.i] || '' }; }),
     isian: isianPanitia_(a)
@@ -220,6 +225,7 @@ function data_(a) {
     o.bobot = atur_('bobot', {});
     o.pengingat = atur_('pengingat', PENGINGAT_AWAL);
     o.laporanAnonim = laporanAnonim_();
+    o.kalender = infoKalender_();
     o.amalan = {};
     papanSemua_().forEach(function (x) { o.amalan[x.i] = x.r; });
     o.umum = umum;
@@ -688,7 +694,9 @@ function pilihJadwal_(a, b) {
   if (atur_('daftarWawancara', true) === false) return gagal_('Pendaftaran jadwal sedang ditutup');
   if (tanggalWawancara_().indexOf(tgl) < 0 || SLOT_JAM.indexOf(jam) < 0) return gagal_('Pilih tanggal dan jam yang tersedia');
   if (lewat_(tgl, jam)) return gagal_('Jam itu sudah lewat');
-  return kunci_(function () {
+  const email = email_(b.email);
+  if (email === null) return gagal_('Alamat email tidak dikenali. Contoh: nama@gmail.com');
+  const hasil = kunci_(function () {
     const rows = baca_('wawancara'), lama = rows.filter(function (r) { return r[0] === a.i; })[0];
     if (!bisaGanti_(lama)) return gagal_('Jadwalmu sudah tidak bisa diganti. Hubungi panitia.');
     const tercatat = petaJk_()[a.i], jk = tercatat || String(b.jk || '');
@@ -699,8 +707,11 @@ function pilihJadwal_(a, b) {
     kandidat.sort(function (x, y) { return beban(x) - beban(y); });
     if (!tercatat) simpanJk_(a.i, jk);
     simpanJadwal_([{ id: a.i, tgl: tgl, jam: dua_(jam) + '.00-' + dua_(jam + 1) + '.00', pw: kandidat[0].nama, tempat: '', status: '' }]);
+    if (email) simpanEmail_(a, email);
     return { ok: true };
   });
+  if (hasil.ok) selaraskan_([a.i]);
+  return hasil;
 }
 // peringatan bila jadwal yang diisi panitia mempertemukan ikhwan dengan akhwat
 function bedaJk_(rows) {
@@ -732,6 +743,11 @@ function pewawancaraSimpan_(b) {
           const wa = nomorWa_(x.wa);
           if (wa === null) return gagal_('Nomor WhatsApp ' + (i + 1) + ' tidak dikenali. Contoh: 081234567890');
           p.wa = wa;
+        }
+        if (x.email !== undefined) {
+          const email = email_(x.email);
+          if (email === null) return gagal_('Email ' + (i + 1) + ' tidak dikenali. Contoh: nama@gmail.com');
+          p.email = email;
         }
         if (baru !== p.nama) ganti[kunciNama_(p.nama)] = baru;
         if (JK.indexOf(x.jk) >= 0) p.jk = x.jk;
@@ -788,7 +804,9 @@ function jadwal_(b) {
   let tempat = teks_(b.tempat, 300);
   // tautan bawaan pewawancara tidak disalin ke jadwal, supaya ikut berubah kalau tautannya diganti
   if (pewawancara_().some(function (p) { return kunciNama_(p.nama) === kunciNama_(pw) && p.tautan === tempat; })) tempat = '';
-  return kunci_(function () { return { ok: true, bentrok: simpanJadwal_([{ id: id, tgl: tgl, jam: jam, pw: pw, tempat: tempat, status: status }]) }; });
+  const hasil = kunci_(function () { return { ok: true, bentrok: simpanJadwal_([{ id: id, tgl: tgl, jam: jam, pw: pw, tempat: tempat, status: status }]) }; });
+  selaraskan_([id]);
+  return hasil;
 }
 // Tempel dari spreadsheet: nama, tanggal, jam, pewawancara, tempat (dipisah tab atau titik koma).
 function jadwalTempel_(b) {
@@ -807,6 +825,144 @@ function jadwalTempel_(b) {
   if (!siap.length && !salah.length) return gagal_('Tidak ada baris');
   if (!b.simpan) return { ok: true, disimpan: false, jumlah: siap.length, salah: salah };
   return kunci_(function () { return { ok: true, disimpan: true, jumlah: siap.length, salah: salah, bentrok: simpanJadwal_(siap) }; });
+}
+
+// ---------- Google Kalender dan pengingat wawancara ----------
+// Acara dibuat di kalender tersendiri milik akun server; peserta dan pewawancara diundang lewat email, jadi masuk ke kalender mereka.
+// Pengingat bawaan kalender mengikuti setelan tiap orang, karena itu pengingat 1 jam dikirim server lewat email dan notifikasi.
+const NAMA_KALENDER = 'Wawancara SLS 2027', ALAMAT_WEB = 'https://npajar99-lang.github.io/website-saya/Seleksi-SLS/web/';
+const PENGINGAT_MS = 65 * 60000, MASA_PROSES_MS = 5 * 60000, MAKS_UNDANGAN = 6; // undangan per peserta tiap 6 jam
+function email_(s) {
+  const e = teks_(s, 200).toLowerCase();
+  return !e || (e.length <= 120 && /^[a-z0-9._%+\-]{1,64}@([a-z0-9\-]+\.)+[a-z]{2,}$/.test(e)) ? e : null;
+}
+function kalender_() {
+  const id = atur_('kalender', ''), ada = id ? CalendarApp.getCalendarById(id) : null;
+  if (ada) return ada;
+  const baru = CalendarApp.createCalendar(NAMA_KALENDER, { timeZone: 'Asia/Jakarta' });
+  kunci_(function () { simpanAtur_('kalender', baru.getId()); });
+  return baru;
+}
+function waktuWw_(tgl, jam) { return tgl && jam ? Date.parse(tgl + 'T' + jam.replace('.', ':') + ':00+07:00') : NaN; }
+function barisKalender_(rows, id, nama) {
+  let r = rows.filter(function (x) { return x[0] === id; })[0];
+  if (!r) { r = [id, nama || '', '', '', '', '', '', '']; rows.push(r); }
+  return r;
+}
+// dipanggil di dalam kunci_
+function simpanEmail_(a, email) { const rows = baca_('kalender'); barisKalender_(rows, a.i, a.n)[2] = email; tulis_('kalender', rows); }
+function emailKalender_(a, b) {
+  const email = email_(b.email);
+  if (!email) return gagal_('Alamat email tidak dikenali. Contoh: nama@gmail.com');
+  kunci_(function () { simpanEmail_(a, email); });
+  selaraskan_([a.i]);
+  return { ok: true };
+}
+// jadwal mendatang beserta kontaknya, per id peserta
+function wawancaraNanti_() {
+  const akun = akun_(), daftar = pewawancara_(), surel = {}, o = {};
+  baca_('kalender').forEach(function (r) { surel[r[0]] = r[2]; });
+  baca_('wawancara').map(baris_).forEach(function (j) {
+    const x = akun['peserta|' + j.id], jam = String(j.jam).split('-'), mulai = waktuWw_(j.tgl, jam[0]);
+    if (!x || !x.a || j.status || !(mulai > Date.now())) return;
+    ruangJadwal_(j, daftar);
+    const p = daftar.filter(function (y) { return kunciNama_(y.nama) === kunciNama_(j.pw); })[0] || {}, selesai = waktuWw_(j.tgl, jam[1]);
+    o[j.id] = { id: j.id, nama: x.n, pw: j.pw, tgl: j.tgl, jam: j.jam, mulai: mulai, selesai: selesai > mulai ? selesai : mulai + 3600000, tempat: j.tempat, ep: surel[j.id] || '', ew: p.email || '' };
+  });
+  return o;
+}
+function undangan_(w) { return [w.ep, w.ew].filter(function (e, i, l) { return e && l.indexOf(e) === i; }); }
+function inti_(w) { return [w.mulai, w.selesai, w.nama, w.pw].concat(undangan_(w)).join('|'); }
+function rinci_(w) {
+  return 'Peserta: ' + w.nama + '\nPewawancara: ' + (w.pw || 'menyusul') + '\nGoogle Meet: ' + (w.tempat || 'menyusul') + '\n\nPeserta bisa mengganti jadwal di ' + ALAMAT_WEB;
+}
+function catatGalat_(e, kunci) { PropertiesService.getScriptProperties().setProperty(kunci || 'galatKalender', e ? String(e.message || e).slice(0, 200) : ''); }
+/** Menyamakan kalender dengan tab wawancara. Galat kalender tidak pernah membatalkan jadwal; dicoba lagi oleh pemicu. */
+function selaraskan_(ids) {
+  let n = 0;
+  try {
+    const nanti = wawancaraNanti_(), simpan = {}, awal = Date.now();
+    baca_('kalender').forEach(function (r) { simpan[r[0]] = r; });
+    const daftar = ids || Object.keys(Object.assign({}, nanti, simpan));
+    for (let i = 0; i < daftar.length && Date.now() - awal < 200000; i++) if (selarasSatu_(daftar[i], nanti[daftar[i]], simpan[daftar[i]])) n++;
+    if (n || !ids) catatGalat_('');
+  } catch (e) { catatGalat_(e); }
+  return n;
+}
+function selarasSatu_(id, w, r) {
+  if (w && !undangan_(w).length) w = null; // belum ada email sama sekali
+  const inti = w ? inti_(w) : '', rinci = w ? rinci_(w) : '', punya = r ? r[3] : '';
+  if (!w && !punya) return false;
+  if (w && punya && r[4] === inti && r[5] === rinci) return false;
+  if (!w && !(Number(String(r[4]).split('|')[0]) > Date.now())) return false; // acara yang sudah lewat dibiarkan
+  // tandai dulu supaya permintaan lain dan pemicu tidak membuat acara kembar
+  const k = kunci_(function () {
+    const rows = baca_('kalender'), x = barisKalender_(rows, id, w ? w.nama : '');
+    if (Number(x[7]) && Date.now() - Number(x[7]) < MASA_PROSES_MS) return null;
+    x[7] = String(Date.now()); tulis_('kalender', rows);
+    return x.slice();
+  });
+  if (!k) return false;
+  let acara = k[3], intiBaru = k[4], rinciBaru = k[5];
+  try {
+    const kal = kalender_();
+    if (w && acara && intiBaru === inti) {
+      const e = kal.getEventById(acara);
+      if (e) { e.setDescription(rinci); e.setLocation(w.tempat || ''); rinciBaru = rinci; } else acara = '';
+    }
+    if (!w || !acara || intiBaru !== inti) {
+      if (acara) { const e = kal.getEventById(acara); if (e) { try { e.deleteEvent(); } catch (x) { if (kal.getEventById(acara)) throw x; } } }
+      acara = intiBaru = rinciBaru = '';
+      const c = CacheService.getScriptCache(), tanda = 'undang|' + id, kali = Number(c.get(tanda)) || 0;
+      if (w && kali < MAKS_UNDANGAN) {
+        const e = kal.createEvent('Wawancara SLS 2027: ' + w.nama + (w.pw ? ' dengan ' + w.pw : ''), new Date(w.mulai), new Date(w.selesai), { description: rinci, location: w.tempat || '', guests: undangan_(w).join(','), sendInvites: true });
+        acara = e.getId(); intiBaru = inti; rinciBaru = rinci;
+        c.put(tanda, String(kali + 1), 21600);
+        // email peserta dan pewawancara tidak saling terlihat
+        e.setGuestsCanSeeGuests(false); e.setGuestsCanInviteOthers(false); e.setGuestsCanModify(false);
+      }
+    }
+  } finally {
+    kunci_(function () {
+      const rows = baca_('kalender'), x = barisKalender_(rows, id, w ? w.nama : '');
+      x[3] = acara; x[4] = intiBaru; x[5] = rinciBaru; x[7] = '';
+      tulis_('kalender', rows);
+    });
+  }
+  return true;
+}
+/** Dijalankan pemicu tiap 5 menit: pengingat 1 jam sebelum wawancara, lalu melengkapi kalender. */
+function ingatkanWawancara() {
+  PropertiesService.getScriptProperties().setProperty('denyutWawancara', String(Date.now()));
+  const nanti = wawancaraNanti_(), tanda = function (w) { return w.tgl + ' ' + w.jam; };
+  const dekat = Object.keys(nanti).map(function (k) { return nanti[k]; }).filter(function (w) { return w.mulai - Date.now() <= PENGINGAT_MS; });
+  let kirim = [];
+  if (dekat.length) kunci_(function () {
+    const rows = baca_('kalender');
+    kirim = dekat.filter(function (w) { const r = barisKalender_(rows, w.id, w.nama); if (r[6] === tanda(w)) return false; r[6] = tanda(w); return true; });
+    if (kirim.length) tulis_('kalender', rows);
+  });
+  let galat = '', surel = 0;
+  kirim.forEach(function (w) {
+    const menit = Math.round((w.mulai - Date.now()) / 60000), lagi = menit > 50 ? '1 jam' : menit + ' menit';
+    const jam = w.jam.split('-')[0], isi = '\n\nJam: ' + w.jam.replace('-', ' sampai ') + ' WIB\nGoogle Meet: ' + (w.tempat || 'tautan menyusul dari panitia') + '\n';
+    const surat = function (ke, kepada, dengan) {
+      if (!ke) return;
+      try { MailApp.sendEmail({ to: ke, name: 'SLS 2027 Chapter Padang', subject: 'Wawancara SLS 2027 pukul ' + jam + ' WIB, ' + lagi + ' lagi', body: 'Assalamu\'alaikum, ' + kepada + '.\n\nWawancara SLS 2027 dengan ' + dengan + ' dimulai sekitar ' + lagi + ' lagi.' + isi + '\nSampai bertemu.\nPanitia SLS 2027 Chapter Padang' }); surel++; } catch (e) { galat = e; }
+    };
+    surat(w.ep, w.nama, w.pw || 'pewawancaramu');
+    surat(w.ew, w.pw, w.nama);
+    try { beriTahu_(['peserta|' + w.id], { j: 'wawancara', t: jam, l: lagi }); } catch (e) { galat = e; }
+  });
+  selaraskan_();
+  if (galat || surel) catatGalat_(galat, 'galatEmail'); // bertahan sampai pengiriman berikutnya berhasil
+  return kirim.length;
+}
+function infoKalender_() {
+  const p = PropertiesService.getScriptProperties(), nanti = wawancaraNanti_(), punya = {}, k = Object.keys(nanti);
+  baca_('kalender').forEach(function (r) { if (r[3]) punya[r[0]] = 1; });
+  return { jadwal: k.length, masuk: k.filter(function (x) { return punya[x]; }).length, tanpaEmail: k.filter(function (x) { return !nanti[x].ep; }).map(function (x) { return nanti[x].nama; }),
+    jalan: Date.now() - Number(p.getProperty('denyutWawancara') || 0) < 20 * 60000, galat: p.getProperty('galatKalender') || '', galatEmail: p.getProperty('galatEmail') || '' };
 }
 
 // ---------- penilaian, putusan, tahapan ----------
@@ -979,7 +1135,7 @@ function beriTahu_(akun, isi) {
     tulis_('push', rows);
   });
   if (!tujuan.length) return [];
-  const kunci = vapid_(), umur = isi && isi.j === 'amalan' ? '7200' : '86400';
+  const kunci = vapid_(), umur = isi && isi.j === 'wawancara' ? '3300' : isi && isi.j === 'amalan' ? '7200' : '86400';
   const jawab = UrlFetchApp.fetchAll(tujuan.map(function (r) {
     return { url: r[1], method: 'post', payload: '', muteHttpExceptions: true, headers: { Authorization: 'vapid t=' + jwt_(r[1], kunci) + ', k=' + kunci.k, TTL: umur, Urgency: 'high' } };
   }));
@@ -992,6 +1148,7 @@ function beriTahu_(akun, isi) {
 function pushApa_(b) {
   const r = baca_('push').filter(function (x) { return x[1] === String(b.endpoint || ''); })[0], i = r ? urai_(r[3]) : {};
   if (i.j === 'amalan') return { ok: true, teks: 'Amalan yaumi hari ini belum diisi.' + (i.b ? ' Batasnya pukul ' + i.b.replace(':', '.') + ' WIB.' : ''), tab: 'amalan' };
+  if (i.j === 'wawancara') return { ok: true, teks: 'Wawancaramu ' + (i.l || '1 jam') + ' lagi, pukul ' + i.t + ' WIB.', tab: 'wawancara' };
   if (i.j === 'maklumat') return { ok: true, teks: 'Pengumuman: ' + i.t, tab: 'beranda' };
   if (i.j === 'anonim') return { ok: true, teks: 'Ada pesan anonim baru.', tab: 'anonim' };
   return { ok: true, teks: 'Ada pesan baru di chat kesehatan.', tab: 'chat' };
@@ -1436,8 +1593,9 @@ function ingatkanAmalan() {
   return beriTahu_(Object.keys(akun).filter(function (k) { return akun[k].r === 'peserta' && akun[k].a && !sudah[k]; }), { j: 'amalan', b: f.batas || '' }).length;
 }
 function pasangPengingat_() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'ingatkanAmalan') ScriptApp.deleteTrigger(t); });
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (['ingatkanAmalan', 'ingatkanWawancara'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('ingatkanAmalan').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('ingatkanWawancara').timeBased().everyMinutes(5).create();
 }
 function aturPengingat_(b) {
   const jam = (Array.isArray(b.jam) ? b.jam : []).map(Number).filter(function (x, i, l) { return x >= 3 && x <= 21 && x % 1 === 0 && l.indexOf(x) === i; }).sort(function (x, y) { return x - y; });
@@ -1467,7 +1625,7 @@ function ekspor_(a) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 8 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 9 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
@@ -1481,7 +1639,7 @@ function doPost(e) {
     const percakapan = { chat: chat_, chatKirim: chatKirim_, pushSimpan: pushSimpan_, pushHapus: pushHapus_, pushUji: pushUji_,
       galeri: galeri_, media: ambilMedia_, anonim: anonim_, anonimKirim: anonimKirim_, anonimLapor: anonimLapor_, anonimBlokir: anonimBlokir_ };
     if (Object.prototype.hasOwnProperty.call(percakapan, act)) return out_(percakapan[act](a, b));
-    const milikPeserta = { kirim: kirim_, hapusKiriman: hapusKiriman_, formulir: formulir_, mulai: mulai_, unggah: unggah_, isi: isi_, langgar: langgar_, pilihJadwal: pilihJadwal_ };
+    const milikPeserta = { kirim: kirim_, hapusKiriman: hapusKiriman_, formulir: formulir_, mulai: mulai_, unggah: unggah_, isi: isi_, langgar: langgar_, pilihJadwal: pilihJadwal_, emailKalender: emailKalender_ };
     if (Object.prototype.hasOwnProperty.call(milikPeserta, act)) {
       if (a.r !== 'peserta') return out_(gagal_('Hanya peserta yang mengisi dan mengirim', 'izin'));
       return out_(milikPeserta[act](a, b));

@@ -201,12 +201,12 @@ html.ujian .ds-form input,html.ujian .ds-form textarea{-webkit-user-select:text;
 .ww-pil:disabled{opacity:.4;cursor:default;text-decoration:line-through}
 .ww-pil.tutup{background:var(--tidak-bg);color:var(--tidak);text-decoration:line-through}
 .pilih-jk{padding:5px 6px;border-radius:9px;font:inherit;font-size:.85rem}
-.ww-orang{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.9fr) auto auto;gap:8px;align-items:center;margin:8px 0}
-.ww-orang input[type=text],.ww-orang input[type=tel]{width:100%;min-width:0}
-.ww-orang input[type=tel]{padding:9px 12px;border:2px solid var(--garis);border-radius:10px;background:#fff;font:inherit}
+.ww-orang{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1fr) auto auto;gap:8px;align-items:center;margin:8px 0}
+.ww-orang input[type=text],.ww-orang input[type=tel],.ww-orang input[type=email]{width:100%;min-width:0}
+.ww-orang input[type=tel],.ww-orang input[type=email],.ww-email input{padding:9px 12px;border:2px solid var(--garis);border-radius:10px;background:#fff;font:inherit}
 .ww-kirim{display:block;text-align:center;text-decoration:none;margin-top:14px}
 .ww-orang label{display:flex;gap:5px;align-items:center;font-size:.8rem;font-weight:700}
-@media (max-width:640px){.ww-orang{grid-template-columns:minmax(0,1fr) auto auto}.ww-orang input[name=tautan],.ww-orang input[name=wa]{grid-column:1/-1;order:4}}
+@media (max-width:640px){.ww-orang{grid-template-columns:minmax(0,1fr) auto auto}.ww-orang input[name=tautan],.ww-orang input[name=wa],.ww-orang input[name=email]{grid-column:1/-1;order:4}}
 
 /* chat Nakes */
 .ch-kartu h3{margin-bottom:4px}
@@ -224,3 +224,7 @@ html.ujian .ds-form input,html.ujian .ds-form textarea{-webkit-user-select:text;
 .ch-utas small{display:block;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-utas em{flex:none;font-style:normal;font-weight:800;font-size:.75rem;background:var(--emas);color:#3a1005;border-radius:999px;padding:2px 8px}
 .ch-notif.aktif{padding-top:10px;padding-bottom:10px}
+.ww-email{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.ww-email input{flex:1 1 220px;max-width:380px;min-width:0}
+.ww-kal{margin-top:14px;font-size:.9rem}
+.ww-kal summary{cursor:pointer;overflow-wrap:anywhere}

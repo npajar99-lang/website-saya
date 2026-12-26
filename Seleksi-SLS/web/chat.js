@@ -5,9 +5,9 @@ const CHAT_JEDA = 6000, CHAT_JEDA_LATAR = 30000;
 const chatBaru = () => ({ peserta: '', pesan: null, utas: null, v: '', draf: {}, cari: '', memuat: false, terakhir: 0, galat: '' });
 S.chat = S.chat || chatBaru();
 S.push = ''; // '' belum diperiksa, 'aktif', atau 'mati'
-let mauChat = location.hash === '#chat', mauTab = (/^#(amalan|anonim|beranda)$/.exec(location.hash) || [])[1] || '';
-let notifAwal = (/^#(chat|amalan|anonim|beranda)$/.exec(location.hash) || [])[1] || ''; // web dibuka dari notifikasi
-function bukaTab(t) { if (t === 'chat') return S.d.chat && bukaChat(); if (S.d.me.role !== 'peserta') t = 'beranda'; return t === 'amalan' ? bukaAmalan() : t === 'anonim' ? bukaAnonim() : (S.tab = 'beranda', jalankan(muat)); }
+let mauChat = location.hash === '#chat', mauTab = (/^#(amalan|anonim|beranda|wawancara)$/.exec(location.hash) || [])[1] || '';
+let notifAwal = (/^#(chat|amalan|anonim|beranda|wawancara)$/.exec(location.hash) || [])[1] || ''; // web dibuka dari notifikasi
+function bukaTab(t) { if (t === 'chat') return S.d.chat && bukaChat(); if (S.d.me.role !== 'peserta') t = 'beranda'; return t === 'amalan' ? bukaAmalan() : t === 'anonim' ? bukaAnonim() : (S.tab = t === 'wawancara' ? t : 'beranda', jalankan(muat)); }
 
 const staf = () => S.d && S.d.me.role !== 'peserta';
 const bisaBalas = () => S.d && S.d.chat === 'balas';

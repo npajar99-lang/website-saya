@@ -53,8 +53,16 @@ function buatEnv(kode, lama) {
   const PropertiesService = { getScriptProperties: () => ({ getProperty: k => prop.get(k) ?? null, setProperty: (k, v) => prop.set(k, v) }) };
   const UrlFetchApp = { fetchAll: list => list.map(q => { push.kiriman.push(q); const k = push.kode(q.url); return { getResponseCode: () => k }; }) };
   const pemicu = [];
-  const ScriptApp = { getProjectTriggers: () => pemicu.slice(), deleteTrigger: x => pemicu.splice(pemicu.indexOf(x), 1), newTrigger: f => ({ timeBased: () => ({ everyHours: n => ({ create: () => pemicu.push({ getHandlerFunction: () => f, n }) }) }) }) };
+  const ScriptApp = { getProjectTriggers: () => pemicu.slice(), deleteTrigger: x => pemicu.splice(pemicu.indexOf(x), 1), newTrigger: f => ({ timeBased: () => ({ everyHours: n => ({ create: () => pemicu.push({ getHandlerFunction: () => f, n }) }), everyMinutes: n => ({ create: () => pemicu.push({ getHandlerFunction: () => f, menit: n }) }) }) }) };
+  // kalender dan email tiruan: undangan dan surat dicatat, "rusak" meniru izin yang ditolak
+  const google = { kal: new Map(), undangan: [], surat: [], rusak: false, suratRusak: false };
+  const cekGoogle = () => { if (google.rusak) throw new Error('Tidak ada izin Kalender'); };
+  const buatKal = nama => { const k = { id: 'kal' + google.kal.size + '@group', nama, acara: new Map(), getId: () => k.id, getEventById: i => { cekGoogle(); return k.acara.get(i) || null; },
+    createEvent(judul, dari, sampai, o) { cekGoogle(); const e = { id: 'ev' + google.undangan.length + '@google.com', judul, dari: +dari, sampai: +sampai, tamu: o.guests.split(','), ket: o.description, tempat: o.location, getId: () => e.id, setDescription(v) { e.ket = v; }, setLocation(v) { e.tempat = v; }, setGuestsCanSeeGuests(v) { e.lihatTamu = v; }, setGuestsCanInviteOthers() {}, setGuestsCanModify() {}, deleteEvent() { cekGoogle(); k.acara.delete(e.id); } }; k.acara.set(e.id, e); if (o.sendInvites) google.undangan.push(e); return e; } }; google.kal.set(k.id, k); return k; };
+  const CalendarApp = { getCalendarById: i => { cekGoogle(); return google.kal.get(i) || null; }, createCalendar: n => { cekGoogle(); return buatKal(n); } };
+  const MailApp = { getRemainingDailyQuota: () => 100, sendEmail: o => { if (google.suratRusak) throw new Error('Kuota email habis'); google.surat.push(o); } };
   const ctx = {
+    CalendarApp, MailApp,
     ScriptApp,
     PropertiesService, UrlFetchApp,
     Utilities, DriveApp, Date: D, console: { log() {} },
@@ -67,8 +75,8 @@ function buatEnv(kode, lama) {
   // Formulir uji: contoh rekaan di repo, atau berkas asli lewat variabel FORMULIR_UJI.
   const formulir = fs.readFileSync(process.env.FORMULIR_UJI || path.join(__dirname, 'formulir.contoh.json'), 'utf8');
   const sumber = fs.readFileSync(kode, 'utf8').replace(/\/\*FORMULIR\*\/[\s\S]*?\/\*AKHIR\*\//, () => formulir);
-  vm.runInContext(sumber + '\n;this.api={doPost,doGet,siapkan,hashPin_,ingatkanAmalan};', ctx);
-  return { ss, drive, clock, cache, prop, push, pemicu, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
+  vm.runInContext(sumber + '\n;this.api={doPost,doGet,siapkan,hashPin_,ingatkanAmalan,ingatkanWawancara};', ctx);
+  return { google, ss, drive, clock, cache, prop, push, pemicu, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
 }
 // Data rekaan: semua PIN uji = UJICOBA1
 function akunRekaan(env) {

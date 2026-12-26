@@ -80,6 +80,14 @@ Kapro dan SC, di halaman Jadwal wawancara:
 
 Daftar nama pewawancara dan jenis kelamin peserta ikut tertanam di berkas server, tidak di repo ini. Butuh server versi 5.
 
+### Google Kalender dan pengingat 1 jam (server ver 9)
+
+- Memasang: tempel kode, jalankan `siapkan`, setujui semua izin (Kalender dan email ikut diminta), lalu Deploy versi baru.
+- Isi email Google tiap pewawancara di kartu pewawancara, sebaiknya sebelum peserta memilih. Email yang baru diisi belakangan membuat undangan dikirim ulang.
+- Peserta mengisi email saat memilih jadwal. Server membuat acara di kalender "Wawancara SLS 2027" milik akun pemilik skrip dan mengundang keduanya; email mereka tidak saling terlihat. Ganti atau hapus jadwal ikut mengubah kalendernya.
+- Pemicu tiap 5 menit mengirim pengingat 1 jam sebelumnya: email ke keduanya, dan notifikasi ke peserta yang mengaktifkannya. Pengingat bawaan Google Kalender mengikuti setelan tiap orang dan tidak bisa diatur dari sini.
+- Batas akun Gmail biasa: sekitar 100 penerima email per hari. Masalah izin atau batas tampil di kartu "Google Kalender" milik Kapro/SC.
+
 Sesudah memilih jadwal, peserta melihat tombol **Kirim konfirmasi ke pewawancara** yang membuka WhatsApp pewawancara dengan pesan berisi hari dan jam. Nomor WhatsApp diatur Kapro/SC di kartu pewawancara, ikut tertanam di berkas server (bukan di repo), dan hanya dikirim ke peserta yang dijadwalkan dengan pewawancara itu. Butuh server versi 6.
 
 ## Chat Nakes dan notifikasi (server versi 7)

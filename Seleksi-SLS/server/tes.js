@@ -322,7 +322,7 @@ cek('Nakes dinonaktifkan tidak bisa masuk', !masuk('panitia', 'nakes1', r.pin));
 const e = envUji(path.join(__dirname, 'Code.tpl.gs')), Q = e.post;
 e.clock.fix = Date.parse('2026-12-28T03:00:00Z'); // 10.00 WIB
 e.api.siapkan(); e.api.siapkan();
-cek('pemicu pengingat hanya satu', e.pemicu.length === 1 && e.pemicu[0].getHandlerFunction() === 'ingatkanAmalan');
+cek('pemicu masing-masing satu', e.pemicu.map(x => x.getHandlerFunction()).join() === 'ingatkanAmalan,ingatkanWawancara' && e.pemicu[1].menit === 5);
 const masuk = (role, id) => Q({ act: 'login', role, id, pin: 'UJICOBA1' }).token;
 const sc = masuk('panitia', 'sc'), medik = masuk('panitia', 'medik'), mm = masuk('panitia', 'mediamarketing'), log = masuk('panitia', 'logistik');
 Q({ act: 'impor', token: sc, teks: 'm1\nm2\nm3\nm4', simpan: true });
@@ -402,6 +402,55 @@ const eks = Q({ act: 'ekspor', token: sc }), em = Q({ act: 'ekspor', token: medi
 cek('ekspor SC lengkap', eks.form.length === 6 && eks.peserta.length === 4 && eks.form.find(f => f.harian).isi.length === 2 && !!eks.nilai);
 cek('ekspor Medik hanya kesehatan', em.form.map(f => f.id).join() === 'mcu,fisik,amyau' && em.nilai === undefined && em.jadwal === undefined);
 cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }).err === 'izin' && Q({ act: 'ekspor', token: m1 }).err === 'izin' && Q({ act: 'ekspor', token: mm }).err === 'izin');
+}
+
+// ---------- Google Kalender dan pengingat 1 jam sebelum wawancara (ver 9) ----------
+{
+  const e = envUji(path.join(__dirname, 'Code.tpl.gs')), G = e.google, Q = o => e.post(o), wib = s => Date.parse(s + '+07:00');
+  e.clock.fix = wib('2026-12-29T10:00:00'); e.api.siapkan(); e.api.siapkan();
+  cek('kalender dibuat satu saja', G.kal.size === 1);
+  const kal = [...G.kal.values()][0], isi = () => [...kal.acara.values()], masuk = (r, i) => Q({ act: 'login', role: r, id: i, pin: 'UJICOBA1' }).token;
+  let sc = masuk('panitia', 'sc'); const log = Q({ act: 'login', role: 'panitia', id: 'logistik', pin: 'UJICOBA1' }).token;
+  Q({ act: 'impor', token: sc, teks: 'm1\nm2', simpan: true });
+  let m1 = masuk('peserta', 'm1'), m2 = masuk('peserta', 'm2');
+  const lagi = () => { sc = masuk('panitia', 'sc'); m1 = masuk('peserta', 'm1'); m2 = masuk('peserta', 'm2'); }; // sesi berlaku 3 hari
+  const D = t => Q({ act: 'data', token: t }), ambil = (t, jam, email, tgl = '2027-01-02') => Q({ act: 'pilihJadwal', token: t, tgl, jam, jk: 'P', email });
+  const pw = D(sc).pewawancara.map(p => ({ id: p.id, nama: p.nama, jk: p.jk, tautan: 'https://meet.google.com/' + p.id, wa: '', aktif: true, email: p.id + '@contoh.id' }));
+  cek('email pewawancara salah ditolak', !Q({ act: 'pewawancara', token: sc, daftar: [{ ...pw[0], email: 'bukan email' }] }).ok);
+  cek('email pewawancara disimpan', Q({ act: 'pewawancara', token: sc, daftar: pw }).ok && D(sc).pewawancara[0].email === pw[0].email && !JSON.stringify(D(log)).includes('@contoh.id') && !JSON.stringify(D(m1)).includes('@contoh.id'));
+  cek('email peserta salah ditolak', !ambil(m1, 9, 'ani@').ok && !ambil(m1, 9, 'a@b.id,c@d.id').ok && !D(m1).jadwal);
+  cek('memilih jadwal langsung mengundang dua-duanya', ambil(m1, 9, 'Ani@Gmail.com ').ok && isi().length === 1 && isi()[0].tamu[0] === 'ani@gmail.com' && /^pw\d+@contoh\.id$/.test(isi()[0].tamu[1]) && isi()[0].dari === wib('2027-01-02T09:00:00') && isi()[0].sampai === wib('2027-01-02T10:00:00') && isi()[0].lihatTamu === false && isi()[0].tempat.startsWith('https://meet.google.com/pw'), isi());
+  let d = D(m1); cek('peserta melihat statusnya', d.jadwal.kalender === true && d.slot.email === 'ani@gmail.com' && d.slot.kal && !JSON.stringify(D(m2)).includes('ani@'));
+  e.api.ingatkanWawancara(); cek('pemicu tidak mengundang ulang', G.undangan.length === 1);
+  cek('ganti jam memindahkan acara', ambil(m1, 13).ok && isi().length === 1 && isi()[0].dari === wib('2027-01-02T13:00:00') && isi()[0].tamu[0] === 'ani@gmail.com');
+  const nama = D(m1).jadwal.pw, orang = pw.find(p => p.nama === nama);
+  Q({ act: 'pewawancara', token: sc, daftar: [{ ...orang, tautan: 'https://meet.google.com/baru' }] }); e.api.ingatkanWawancara();
+  cek('tautan baru memperbarui tanpa undangan ulang', G.undangan.length === 2 && isi()[0].tempat.endsWith('/baru') && isi()[0].ket.includes('/baru'));
+  cek('tanpa email peserta, pewawancara tetap diundang', ambil(m2, 13).ok && isi().length === 2 && isi()[1].tamu.length === 1 && D(sc).kalender.tanpaEmail.join() === 'Budi Contoh');
+  cek('email menyusul', !Q({ act: 'emailKalender', token: m2, email: '' }).ok && Q({ act: 'emailKalender', token: m2, email: 'budi@gmail.com' }).ok && isi().length === 2 && isi()[1].tamu.length === 2 && !Q({ act: 'emailKalender', token: sc, email: 'x@y.id' }).ok);
+  let k = D(sc).kalender; cek('ringkasan untuk SC', k.jadwal === 2 && k.masuk === 2 && !k.tanpaEmail.length && k.jalan && !k.galat && D(log).kalender === undefined, k);
+  // pengingat
+  e.clock.fix = wib('2027-01-02T08:00:00'); lagi();
+  const ep = 'https://fcm.googleapis.com/fcm/send/perangkat-m1-xxxxxxxx'; Q({ act: 'pushSimpan', token: m1, endpoint: ep }); e.push.kiriman.length = 0;
+  e.clock.fix = wib('2027-01-02T11:54:00'); e.api.ingatkanWawancara(); cek('belum waktunya', G.surat.length === 0);
+  e.clock.fix = wib('2027-01-02T11:58:00'); e.api.ingatkanWawancara();
+  cek('1 jam sebelumnya: email ke peserta dan pewawancara', G.surat.length === 4 && G.surat.filter(s => s.to === 'ani@gmail.com').length === 1 && G.surat.some(s => s.to === orang.email) && G.surat.every(s => /13\.00 WIB, 1 jam lagi/.test(s.subject)), G.surat);
+  cek('dan notifikasi ke peserta', e.push.kiriman.length === 1 && /1 jam lagi, pukul 13\.00/.test(Q({ act: 'pushApa', endpoint: ep }).teks) && Q({ act: 'pushApa', endpoint: ep }).tab === 'wawancara');
+  e.clock.fix = wib('2027-01-02T12:03:00'); e.api.ingatkanWawancara(); cek('hanya sekali', G.surat.length === 4 && e.push.kiriman.length === 1);
+  cek('ganti ke jam dekat diingatkan dengan sisa sebenarnya', ambil(m1, 14).ok && (e.clock.fix = wib('2027-01-02T13:20:00'), e.api.ingatkanWawancara(), /40 menit lagi/.test(G.surat[4].subject)) && G.surat.length === 6, G.surat.slice(4));
+  // sesudah lewat dan pembatalan
+  e.clock.fix = wib('2027-01-02T20:00:00'); const n = isi().length; e.api.ingatkanWawancara(); cek('acara yang lewat dibiarkan', isi().length === n && G.surat.length === 6);
+  cek('panitia mengisi dan menghapus jadwal', Q({ act: 'jadwal', token: sc, id: 'm2', tgl: '5/1/2027', jam: '10.00', pw: pw[1].nama, tempat: '', status: '' }).ok && isi().some(x => x.dari === wib('2027-01-05T10:00:00') && x.sampai === wib('2027-01-05T11:00:00')) && Q({ act: 'jadwal', token: sc, id: 'm2', tgl: '', jam: '', pw: '', tempat: '', status: '' }).ok && !isi().some(x => x.dari === wib('2027-01-05T10:00:00')));
+  Q({ act: 'jadwalTempel', token: sc, teks: 'Ani Contoh\t6/1/2027\t08.00\t' + pw[2].nama, simpan: true }); e.api.ingatkanWawancara();
+  cek('jadwal tempelan disusul pemicu', isi().some(x => x.dari === wib('2027-01-06T08:00:00') && x.tamu.includes(pw[2].email)));
+  Q({ act: 'aktif', token: sc, id: 'm1', aktif: false }); e.api.ingatkanWawancara(); cek('peserta dinonaktifkan: acara dihapus', !isi().some(x => x.dari === wib('2027-01-06T08:00:00'))); Q({ act: 'aktif', token: sc, id: 'm1', aktif: true }); lagi();
+  // kalender gagal tidak membatalkan jadwal
+  G.rusak = true; cek('kalender gagal, jadwal tetap tersimpan', ambil(m2, 9, 'budi@gmail.com', '2027-01-07').ok && D(m2).jadwal.jam.startsWith('09.00') && D(m2).jadwal.kalender === false && /izin/.test(D(sc).kalender.galat));
+  G.rusak = false; e.clock.fix += 6 * 60000; e.api.ingatkanWawancara(); cek('dicoba lagi pemicu', isi().some(x => x.dari === wib('2027-01-07T09:00:00')) && !D(sc).kalender.galat, D(sc).kalender);
+  const u = G.undangan.length; for (let i = 0; i < 12; i++) ambil(m2, 10 + i % 5, '', '2027-01-08'); cek('undangan beruntun dibatasi', G.undangan.length - u <= 6 && D(m2).jadwal.tgl === '2027-01-08', G.undangan.length - u);
+  e.cache.clear(); e.api.ingatkanWawancara(); cek('akhirnya satu acara yang benar', isi().filter(x => x.tamu.includes('budi@gmail.com') && x.dari > e.clock.fix).length === 1);
+  G.suratRusak = true; e.clock.fix = wib(D(m2).jadwal.tgl + 'T' + D(m2).jadwal.jam.slice(0, 5).replace('.', ':') + ':00') - 60 * 60000; lagi(); e.api.ingatkanWawancara(); e.clock.fix += 300000; e.api.ingatkanWawancara(); cek('gagal email terlihat SC', /Kuota/.test(D(sc).kalender.galatEmail));
+  e.clock.fix += 3600000; cek('pemicu mati terlihat SC', D(sc).kalender.jalan === false);
 }
 console.log(lulus + ' lulus, ' + gagal + ' gagal');
 process.exit(gagal ? 1 : 0);
