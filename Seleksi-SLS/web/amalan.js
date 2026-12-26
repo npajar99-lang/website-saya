@@ -49,8 +49,7 @@ function bukaAmalan() { S.tab = 'amalan'; S.am = null; render(); scrollTo(0, 0);
 
 /* ---------- tampilan ---------- */
 function cincinPoin(p, mx) {
-  const k = 2 * Math.PI * 42, r = mx ? p / mx : 0;
-  return `<svg class="ds-cincin" viewBox="0 0 100 100" role="img" aria-label="Poin ${p} dari ${mx}"><circle cx="50" cy="50" r="42"/>${r ? `<circle class="isi" cx="50" cy="50" r="42" stroke-dasharray="${(k * r).toFixed(1)} ${k.toFixed(1)}" transform="rotate(-90 50 50)"/>` : ''}<text x="50" y="50" dy=".35em" text-anchor="middle">${p}/${mx}</text></svg>`;
+  return `<p class="am-poinangka"><b>${p}</b> dari ${mx}</p>`;
 }
 function kalenderAmalan() {
   const a = S.am, kini = nomorHari(a.kunci), isi = new Set(a.riwayat.map(r => r.kunci));
