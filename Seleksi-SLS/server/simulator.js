@@ -1,0 +1,73 @@
+// Simulator ringkas Apps Script untuk uji di komputer (bukan Google asli).
+// Meniru Sheets yang mengubah teks mirip tanggal/angka bila sel tidak diformat teks.
+const vm = require('vm'), fs = require('fs'), crypto = require('crypto'), http = require('http'), path = require('path');
+function buatSheet() {
+  const s = { rows: [], fmt: {} };
+  s.getLastRow = () => { let n = s.rows.length; while (n && (s.rows[n - 1] || []).every(v => v === '' || v === undefined)) n--; return n; };
+  s.setFrozenRows = () => {};
+  s.getRange = (r, c, nr = 1, nc = 1) => {
+    const tiap = f => { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) f(r - 1 + i, c - 1 + j, i, j); };
+    return {
+      setNumberFormat(f) { tiap((y, x) => { s.fmt[y + ',' + x] = f; }); },
+      setValues(v) { if (v.length !== nr || v[0].length !== nc) throw new Error('ukuran range salah'); tiap((y, x, i, j) => {
+        let val = v[i][j];
+        if (typeof val === 'string' && val[0] === "'") val = val.slice(1);
+        else if (typeof val === 'string' && s.fmt[y + ',' + x] !== '@' && y > 0 && /^[\d.\-\/]+$/.test(val)) val = 'DIUBAH-SHEETS';
+        (s.rows[y] = s.rows[y] || [])[x] = val; }); },
+      clearContent() { tiap((y, x) => { if (s.rows[y]) s.rows[y][x] = ''; }); },
+      getDisplayValues() { const o = []; for (let i = 0; i < nr; i++) { o.push([]); for (let j = 0; j < nc; j++) { const v = (s.rows[r - 1 + i] || [])[c - 1 + j]; o[i].push(v === undefined ? '' : String(v)); } } return o; }
+    };
+  };
+  return s;
+}
+function buatSS() { const t = {}; return { tabs: t, getSheetByName: n => t[n] || null, insertSheet: n => (t[n] = buatSheet()) }; }
+function buatEnv(kode, lama) {
+  const ss = buatSS(), ssLama = buatSS(), cache = new Map(), clock = { fix: null };
+  const a = ssLama.insertSheet('akun');
+  a.rows = [['peran', 'id', 'nama', 'nagari', 'nama nagari', 'hash', 'versi', 'masuk', 'jumlah', 'aktif']].concat(lama.map(r => r.slice()));
+  const bt = b => Array.from(b).map(x => x > 127 ? x - 256 : x), tb = x => typeof x === 'string' ? Buffer.from(x, 'utf8') : Buffer.from(x.map(y => (y + 256) % 256));
+  const Utilities = {
+    DigestAlgorithm: {}, Charset: {},
+    computeDigest: (_, s) => bt(crypto.createHash('sha256').update(tb(s)).digest()),
+    computeHmacSha256Signature: (s, k) => bt(crypto.createHmac('sha256', tb(k)).update(tb(s)).digest()),
+    base64EncodeWebSafe: x => tb(x).toString('base64url'),
+    base64DecodeWebSafe: s => bt(Buffer.from(s, 'base64url')),
+    newBlob: b => ({ getDataAsString: () => tb(b).toString('utf8') }),
+    getUuid: () => crypto.randomUUID(), sleep() {}
+  };
+  class D extends Date { constructor(...x) { if (x.length) super(...x); else super(clock.fix ?? Date.now()); } static now() { return clock.fix ?? Date.now(); } }
+  const ctx = {
+    Utilities, Date: D, console: { log() {} },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: () => ssLama },
+    CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: k => cache.delete(k) }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    ContentService: { MimeType: {}, createTextOutput: s => ({ s, setMimeType() { return this; } }) }
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(kode, 'utf8') + '\n;this.api={doPost,doGet,siapkan,hashPin_};', ctx);
+  return { ss, clock, cache, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
+}
+// Data rekaan: semua PIN uji = UJICOBA1
+function akunRekaan(env) {
+  const h = (r, i) => env.api.hashPin_(r, i, 'UJICOBA1');
+  const orang = [['panitia', 'kapro', 'Kapro'], ['panitia', 'sc', 'SC'], ['panitia', 'medik', 'Medik'], ['peserta', 'm1', 'Ani Contoh'], ['peserta', 'm2', 'Budi Contoh'], ['peserta', 'm3', 'Citra Contoh'], ['peserta', 'm4', 'Dodi Kembar'], ['peserta', 'm5', 'Dodi Kembar'], ['mentor', 'g1', 'Mentor Contoh']];
+  return orang.map(([r, i, n]) => [r, i, n, 0, '', h(r, i), 1, '', 0, 1]);
+}
+function envUji(kode) {
+  const sementara = buatEnv(kode, []);
+  return buatEnv(kode, akunRekaan(sementara));
+}
+module.exports = { buatEnv, envUji };
+if (require.main === module) {
+  const env = envUji(path.join(__dirname, 'Code.tpl.gs'));
+  env.api.siapkan();
+  const web = path.join(__dirname, '..', 'web'), jenis = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
+  http.createServer((q, res) => {
+    if (q.method === 'POST') { const p = []; q.on('data', c => p.push(c)); q.on('end', () => res.end(JSON.stringify(env.post(JSON.parse(Buffer.concat(p)))))); return; }
+    let f = q.url.split('?')[0]; if (f === '/') f = '/index.html';
+    if (f === '/config.js') { res.setHeader('Content-Type', 'text/javascript'); return res.end("window.SELEKSI_API='/api'"); }
+    const file = path.join(web, path.basename(f));
+    if (!fs.existsSync(file)) { res.statusCode = 404; return res.end(); }
+    res.setHeader('Content-Type', jenis[path.extname(file)] || 'application/octet-stream'); res.end(fs.readFileSync(file));
+  }).listen(Number(process.argv[2] || 8799));
+}

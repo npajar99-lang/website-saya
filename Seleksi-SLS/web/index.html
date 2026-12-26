@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seleksi Sumatera Leadership Summit</title>
+<meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+.kartu{border:2px solid var(--garis);border-radius:16px;background:var(--kertas);padding:14px 16px;margin:12px 0}
+.kartu.utama{border-color:var(--emas);background:linear-gradient(135deg,#fff8e6,#fffdf8)}
+.kartu h3{color:var(--merah);margin-bottom:6px}
+.kartu p{white-space:pre-line}
+.isian{display:grid;gap:10px;max-width:420px}
+.isian label,.kol label{display:grid;gap:4px;font-weight:700;font-size:.9rem}
+.kol{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;margin-top:8px}
+input[type=date],input[type=url],select{padding:9px 12px;border:2px solid var(--garis);border-radius:10px;background:#fff;width:100%}
+.baris{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.peringatan{background:var(--bers-bg);color:var(--bers);border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:700}
+</style>
+</head>
+<body>
+<div class="curt l"></div><div class="curt r"></div>
+<header class="top"><div class="sky" aria-hidden="true"><i class="cl" style="top:26px;width:70px;animation-duration:70s"></i><i class="cl" style="top:84px;width:52px;animation-duration:95s;animation-delay:-40s"></i><i class="cl" style="top:150px;width:84px;animation-duration:120s;animation-delay:-80s"></i><span class="line"></span><i class="lamp" style="left:8%;animation-delay:0s"></i><i class="lamp" style="left:27%;animation-delay:3.5s;--sx:-20px"></i><i class="lamp" style="left:49%;animation-delay:6s"></i><i class="lamp" style="left:71%;animation-delay:1.8s;--sx:-14px"></i><i class="lamp" style="left:90%;animation-delay:8s"></i></div><div class="wrap hd">
+  <img class="logo" src="logo.png" alt="Logo Sumatera Leadership Summit LMD Chapter Padang">
+  <div class="brand">
+    <h1>SELEKSI<br>SLS</h1>
+    <p class="sub">Sumatera Leadership Summit 2027</p>
+    <span class="pillbox">LMD Chapter Padang</span>
+  </div>
+  <div class="tools">
+    <button class="pill" data-a="segarkan" id="segarkan" hidden>Muat ulang data</button>
+    <button class="pill" data-a="keluar" id="keluar" hidden>Keluar</button>
+  </div>
+</div></header>
+<div class="songket" aria-hidden="true"></div>
+<main class="paper" aria-live="polite"><div class="wrap" id="app"></div></main>
+<div class="songket low" aria-hidden="true"></div>
+<footer class="foot"><img src="house.png" alt="Rumah gadang"><p>LMD 243 · Chapter Padang</p></footer>
+<div id="toast" class="toast" hidden role="status"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
