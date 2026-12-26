@@ -214,8 +214,9 @@ function data_(a) {
     pewawancara: kelola ? daftarPw : daftarPw.map(function (p) { const x = Object.assign({}, p); delete x.email; return x; }), daftarBuka: atur_('daftarWawancara', true) !== false, tanggalWawancara: tanggalWawancara_(), slotJam: SLOT_JAM,
     peserta: Object.keys(semua).map(function (k) { return semua[k]; }).filter(function (x) { return x.r === 'peserta'; })
       .map(function (x) { return { id: x.i, nama: x.n, aktif: x.a, jk: jkSemua[x.i] || '' }; }),
-    isian: isianPanitia_(a)
+    isian: isianPanitia_(a), notulensi: notulensi_()
   };
+  if (!kelola) o.notulensi = { ada: o.notulensi.ada, sudah: o.notulensi.sudah, tak: [] };
   Object.assign(o, infoChat_(a), bersama_({}, a));
   if (kelola) o.nakes_akun = daftarNakes_();
   if (bolehLihat_(a, true)) o.kiriman = kirimanTahap_().filter(function (r) { return kelola || TAHAP_SEHAT.indexOf(r[3]) >= 0; }).map(kiriman_);
@@ -965,6 +966,71 @@ function infoKalender_() {
     jalan: Date.now() - Number(p.getProperty('denyutWawancara') || 0) < 20 * 60000, galat: p.getProperty('galatKalender') || '', galatEmail: p.getProperty('galatEmail') || '' };
 }
 
+// ---------- notulensi wawancara: peserta yang namanya ada di Sheet jawaban form notulensi dihitung sudah diwawancarai ----------
+// Yang dibaca hanya kolom nama dan waktu, bukan isi notulensinya.
+const SIMPAN_NOTULENSI = 120; // detik
+function kolomNama_(kepala) {
+  const cari = function (f) { for (let i = 0; i < kepala.length; i++) if (f(String(kepala[i]).toLowerCase())) return i; return -1; };
+  const bukan = /pewawancara|interviewer|panggilan|notulis|panitia|kampus|universitas|organisasi|ayah|ibu/;
+  let k = cari(function (h) { return /nama/.test(h) && /peserta|calon|pejuang|pendaftar|diwawancara/.test(h.replace(/pewawancara/g, '')) && !/notulis|panggilan/.test(h); });
+  if (k < 0) k = cari(function (h) { return /nama lengkap/.test(h) && !bukan.test(h); });
+  if (k < 0) k = cari(function (h) { return /^\s*nama/.test(h) && !bukan.test(h); });
+  return k;
+}
+// nama yang diketik pewawancara: harus sama, atau bagian nama yang hanya cocok dengan satu peserta
+function cocokNama_(nama, peserta) {
+  const k = kunciNama_(nama), sama = peserta.filter(function (p) { return kunciNama_(p.n) === k; });
+  if (sama.length) return sama.length === 1 ? sama[0].i : '';
+  const kata = function (s) { return String(s).toLowerCase().split(/[^a-z0-9]+/).filter(function (x) { return x.length > 1; }); };
+  const a = kata(nama);
+  if (a.length < 2) return '';
+  const c = peserta.filter(function (p) {
+    const b = kata(p.n), pendek = a.length <= b.length ? a : b, panjang = pendek === a ? b : a;
+    return pendek.length > 1 && pendek.every(function (x) { return panjang.indexOf(x) >= 0; });
+  });
+  return c.length === 1 ? c[0].i : '';
+}
+function bacaNotulensi_(s) {
+  const ss = SpreadsheetApp.openById(s.id), semua = ss.getSheets();
+  const lembar = (s.gid && semua.filter(function (x) { return String(x.getSheetId()) === s.gid; })[0]) || semua[0];
+  const n = lembar.getLastRow(), k = lembar.getLastColumn();
+  if (!k) throw new Error('Sheet notulensi masih kosong');
+  const kolom = kolomNama_(lembar.getRange(1, 1, 1, k).getDisplayValues()[0]);
+  if (kolom < 0) throw new Error('Kolom nama peserta tidak ditemukan. Beri judul "Nama peserta" di form notulensi.');
+  const akun = akun_(), peserta = Object.keys(akun).map(function (x) { return akun[x]; }).filter(function (x) { return x.r === 'peserta' && x.a; });
+  const o = { judul: ss.getName(), sudah: {}, tak: [] };
+  if (n > 1) {
+    const nama = lembar.getRange(2, kolom + 1, n - 1, 1).getDisplayValues(), waktu = lembar.getRange(2, 1, n - 1, 1).getDisplayValues();
+    nama.forEach(function (r, i) {
+      const x = teks_(r[0], 80); if (!x) return;
+      const id = cocokNama_(x, peserta);
+      if (id) o.sudah[id] = teks_(waktu[i][0], 40); else if (o.tak.length < 50 && o.tak.indexOf(x) < 0) o.tak.push(x);
+    });
+  }
+  return o;
+}
+function notulensi_() {
+  const s = atur_('notulensi', null);
+  if (!s) return { ada: false, sudah: {}, tak: [] };
+  const c = CacheService.getScriptCache(), x = c.get('notulensi');
+  if (x) return JSON.parse(x);
+  let o;
+  try { o = Object.assign({ ada: true }, bacaNotulensi_(s)); } catch (e) { o = { ada: true, sudah: {}, tak: [], galat: String(e.message || e).slice(0, 200) }; }
+  c.put('notulensi', JSON.stringify(o), SIMPAN_NOTULENSI);
+  return o;
+}
+function hubungkanNotulensi_(b) {
+  const t = teks_(b.tautan, 500), c = CacheService.getScriptCache();
+  if (!t) return kunci_(function () { simpanAtur_('notulensi', null); c.remove('notulensi'); return { ok: true }; });
+  if (/docs\.google\.com\/forms|forms\.gle/.test(t)) return gagal_('Itu tautan formulirnya. Tempel tautan Google Sheet jawabannya (di form: Jawaban, lalu Lihat di Spreadsheet).');
+  const m = /docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_\-]{20,})/.exec(t), g = /[#&?]gid=(\d+)/.exec(t);
+  if (!m) return gagal_('Tautan harus tautan Google Sheet (docs.google.com/spreadsheets/...)');
+  const s = { id: m[1], gid: g ? g[1] : '' };
+  let o;
+  try { o = bacaNotulensi_(s); } catch (e) { return gagal_('Sheet belum bisa dibaca: ' + e.message + '. Pastikan akun pemilik server punya akses.'); }
+  return kunci_(function () { simpanAtur_('notulensi', s); c.remove('notulensi'); return { ok: true, judul: o.judul, jumlah: Object.keys(o.sudah).length, tak: o.tak.length }; });
+}
+
 // ---------- penilaian, putusan, tahapan ----------
 function nilai_(a, b) {
   const p = akun_()['peserta|' + String(b.id)];
@@ -1625,7 +1691,7 @@ function ekspor_(a) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 9 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 10 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
@@ -1666,6 +1732,7 @@ function doPost(e) {
     if (act === 'jk') return out_(jkPeserta_(b));
     if (act === 'libur') return out_(libur_(b));
     if (act === 'daftarWawancara') return out_(kunci_(function () { simpanAtur_('daftarWawancara', !!b.buka); return { ok: true }; }));
+    if (act === 'notulensi') return out_(hubungkanNotulensi_(b));
     if (act === 'jadwalTempel') return out_(jadwalTempel_(b));
     if (act === 'sembunyi') return out_(aturSembunyi_(b));
     if (act === 'bobot') return out_(bobotSimpan_(b));

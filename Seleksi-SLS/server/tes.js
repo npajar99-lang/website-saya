@@ -452,5 +452,27 @@ cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }
   G.suratRusak = true; e.clock.fix = wib(D(m2).jadwal.tgl + 'T' + D(m2).jadwal.jam.slice(0, 5).replace('.', ':') + ':00') - 60 * 60000; lagi(); e.api.ingatkanWawancara(); e.clock.fix += 300000; e.api.ingatkanWawancara(); cek('gagal email terlihat SC', /Kuota/.test(D(sc).kalender.galatEmail));
   e.clock.fix += 3600000; cek('pemicu mati terlihat SC', D(sc).kalender.jalan === false);
 }
+
+// ---------- status wawancara dari Sheet notulensi (ver 10) ----------
+{
+  const e = envUji(path.join(__dirname, 'Code.tpl.gs')), Q = o => e.post(o), masuk = (r, i) => Q({ act: 'login', role: r, id: i, pin: 'UJICOBA1' }).token;
+  e.clock.fix = Date.parse('2027-01-01T10:00:00+07:00'); e.api.siapkan();
+  const sc = masuk('panitia', 'sc'), log = masuk('panitia', 'logistik'); Q({ act: 'impor', token: sc, teks: 'm1\nm2\nm3\nm4\nm5', simpan: true }); const m1 = masuk('peserta', 'm1');
+  const N = () => { e.cache.delete('notulensi'); return Q({ act: 'data', token: sc }).notulensi; }, sambung = t => Q({ act: 'notulensi', token: sc, tautan: t }), url = 'https://docs.google.com/spreadsheets/d/NOTULENSI-UJI-1234567890/edit?gid=0#gid=0';
+  cek('belum dihubungkan', N().ada === false && !Object.keys(N().sudah).length);
+  cek('tautan form dan tautan lain ditolak dengan petunjuk', /formulirnya/.test(sambung('https://docs.google.com/forms/d/abc/edit').error) && !sambung('https://contoh.id').ok && /izin/.test(sambung('https://docs.google.com/spreadsheets/d/TERKUNCI-1234567890123/edit').error));
+  const s = e.ssNotulensi.insertSheet('Form Responses 1');
+  cek('sheet kosong ditolak', !sambung(url).ok);
+  s.rows = [['Timestamp', 'Nama Pewawancara', 'Kampus', 'Catatan']]; cek('tanpa kolom nama peserta ditolak', /Kolom nama peserta/.test(sambung(url).error));
+  s.rows = [['Timestamp', 'Nama Pewawancara', 'Nama Calon Peserta', 'Catatan'], ['1/1/2027 8:00', 'Budi Contoh', 'ani  CONTOH', 'rahasia-isi']];
+  let r = sambung(url); cek('terhubung', r.ok && r.jumlah === 1 && r.tak === 0, r);
+  let n = N(); cek('hanya peserta, bukan pewawancara', Object.keys(n.sudah).join() === 'm1' && !JSON.stringify(n).includes('rahasia-isi'), n);
+  s.rows.push(['1/1/2027 9:00', 'X', 'Contoh Citra binti Ahmad', ''], ['1/1/2027 9:30', 'X', 'Contoh', ''], ['1/1/2027 9:40', 'X', 'Dodi Kembar', ''], ['', '', '', '']);
+  n = N(); cek('nama mirip dicocokkan bila hanya satu, yang meragukan dilaporkan', Object.keys(n.sudah).sort().join() === 'm1,m3' && n.tak.join() === 'Contoh,Dodi Kembar', n);
+  cek('divisi lain melihat status, tidak melihat nama yang tidak cocok; peserta tidak menerima', (d => d.sudah.m1 && !d.tak.length)(Q({ act: 'data', token: log }).notulensi) && Q({ act: 'data', token: m1 }).notulensi === undefined);
+  cek('hanya Kapro/SC yang menghubungkan', Q({ act: 'notulensi', token: log, tautan: '' }).err === 'izin' && !Q({ act: 'notulensi', token: m1, tautan: '' }).ok);
+  s.rows[0][2] = 'Apa saja'; n = N(); cek('sheet berubah: galat terlihat, halaman tetap jalan', /Kolom nama/.test(n.galat) && Q({ act: 'data', token: sc }).ok);
+  cek('diputus', sambung('').ok && N().ada === false);
+}
 console.log(lulus + ' lulus, ' + gagal + ' gagal');
 process.exit(gagal ? 1 : 0);

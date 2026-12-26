@@ -236,9 +236,9 @@ function pRekap() {
   <h3>${esc(r.form.nama)}</h3>
   ${r.form.harian ? `<div class="isian"><label>Tanggal<input type="date" id="tglrekap" value="${esc(d.kunci)}"></label></div>` : ''}
   <p class="hint">${sudah.length} dari ${aktif().length} peserta sudah mengirim</p>${kotakCari()}
-  ${sudah.map(i => `<details class="kartu" data-id="${esc(i.id)}" data-nama="${esc(i.nama.toLowerCase())}"><summary><b>${esc(i.nama)}</b> <small>${esc(waktu(i.waktu))}${i.mulai ? ` · ${Math.round((new Date(i.waktu) - new Date(i.mulai)) / 60000)} menit` : ''}</small>${lencanaKeluar(i.data)}</summary><div class="isi"></div></details>`).join('') || '<p class="lgnote">Belum ada yang mengirim.</p>'}
+  ${lipatDaftar('rekap', sudah.map(i => `<details class="kartu" data-id="${esc(i.id)}" data-nama="${esc(i.nama.toLowerCase())}"><summary><b>${esc(i.nama)}</b> <small>${esc(waktu(i.waktu))}${i.mulai ? ` · ${Math.round((new Date(i.waktu) - new Date(i.mulai)) / 60000)} menit` : ''}</small>${lencanaKeluar(i.data)}</summary><div class="isi"></div></details>`), '') || '<p class="lgnote">Belum ada yang mengirim.</p>'}
   ${jalan.length ? `<div class="sec-t">Sedang atau belum selesai mengerjakan (${jalan.length})</div>${jalan.map(i => `<div class="kartu baris"><b>${esc(i.nama)}</b><small>mulai ${esc(waktu(i.mulai))}</small>${lencanaKeluar(i.data)}${S.d.kelola ? `<button class="btn sm" data-a="hapusisian" data-id="${esc(i.id)}">Ulang dari awal</button>` : ''}</div>`).join('')}` : ''}
-  ${belum.length ? `<div class="sec-t">Belum mengisi (${belum.length})</div><div class="kartu"><p>${belum.map(p => esc(p.nama)).join(', ')}</p></div>` : ''}`;
+  ${belum.length ? `<div class="sec-t">Belum mengisi (${belum.length})</div>${daftarNama('belumisi', belum.map(p => p.nama))}` : ''}`;
 }
 function pIsian() {
   if (S.rekap) return pRekap();
@@ -301,46 +301,94 @@ function vPeserta() {
 const jadwalDari = id => S.d.jadwal.find(j => j.id === id) || { tgl: '', jam: '', pw: '', tempat: '', status: '' };
 const aktif = () => S.d.peserta.filter(p => p.aktif);
 function kotakCari() { return `<div class="search"><input type="text" id="saring" placeholder="Saring nama" value="${esc(S.cari)}"></div>`; }
+// Daftar panjang dilipat: sebagian baris dulu, sisanya lewat tombol. Pencarian selalu mencari di semua baris.
+function lipatDaftar(kunci, baris, kelas, awal = 20) {
+  if (!baris.length) return '';
+  const buka = !!(S.lipat || {})[kunci], panjang = baris.length > awal + 3;
+  return `<div class="lipat ${kelas}${panjang && !buka ? ' tutup' : ''}">${baris.join('')}</div>${panjang ? `<button type="button" class="btn sm lipat-btn" data-lipat="${esc(kunci)}" data-n="${baris.length}">${buka ? 'Tampilkan sebagian' : `Lihat semua (${baris.length})`}</button>` : ''}`;
+}
+const daftarNama = (kunci, nama) => `<div class="kartu">${lipatDaftar(kunci, nama.map((n, i) => `<div data-nama="${esc(n.toLowerCase())}"><small>${i + 1}</small><span>${esc(n)}</span></div>`), 'dft-nama', 12)}</div>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-lipat]'); if (!b) return;
+  const k = b.dataset.lipat, buka = !(S.lipat || (S.lipat = {}))[k]; S.lipat[k] = buka;
+  b.previousElementSibling.classList.toggle('tutup', !buka);
+  b.textContent = buka ? 'Tampilkan sebagian' : `Lihat semua (${b.dataset.n})`;
+  if (!buka) b.previousElementSibling.scrollIntoView({ block: 'nearest' });
+});
+// kotak isian yang tidak sah di bagian yang terlipat: buka supaya pesannya terlihat
+document.addEventListener('invalid', e => { const d = e.target.closest('details:not([open])'); if (d) d.open = true; }, true);
 function pPeserta() {
   const d = S.d, pr = S.pratinjau;
-  return `${d.kelola ? `<div class="kartu"><h3>Masukkan peserta yang lolos</h3><p class="hint">Satu nama per baris. PIN tetap PIN Forum Surau.</p>
+  return `${d.kelola ? `<div class="ds-dua dft-atas"><details class="kartu"${d.peserta.length && !S.impTeks && !pr ? '' : ' open'}><summary><b>Masukkan peserta yang lolos</b></summary><p class="hint">Satu nama per baris. PIN tetap PIN Forum Surau.</p>
     <textarea id="imp" rows="6">${esc(S.impTeks || '')}</textarea>
     <div class="baris"><button class="btn" data-a="periksa">Periksa dulu</button>${pr && !pr.disimpan && pr.masuk.length ? `<button class="btn fill" data-a="impor">Masukkan ${pr.masuk.length} peserta</button>` : ''}</div>
     ${pr ? `<div class="peringatan">${pr.disimpan ? `${pr.masuk.length} peserta dimasukkan.` : `${pr.masuk.length} siap dimasukkan.`} ${pr.sudah.length} sudah terdaftar. ${pr.tidak.length} tidak ditemukan. ${pr.ganda.length} namanya ganda.</div>
-      ${pr.tidak.length ? `<p><b>Tidak ditemukan:</b> ${pr.tidak.map(esc).join(', ')}</p>` : ''}
-      ${pr.ganda.map(g => `<p><b>${esc(g.cari)}</b> cocok dengan: ${g.pilihan.map(esc).join(' / ')}. Ganti barisnya dengan kode (mis. m12) lalu periksa lagi.</p>`).join('')}` : ''}</div>
-  <form class="kartu isian" data-f="tambah"><h3>Peserta yang tidak ikut Forum Surau</h3><label>Nama lengkap<input type="text" name="nama" required></label><button class="btn">Tambah dan buat PIN</button></form>` : ''}
+      ${pr.tidak.length ? `<p><b>Tidak ditemukan:</b></p><ul class="dft-poin">${pr.tidak.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${pr.ganda.map(g => `<p><b>${esc(g.cari)}</b> cocok dengan: ${g.pilihan.map(esc).join(' / ')}. Ganti barisnya dengan kode (mis. m12) lalu periksa lagi.</p>`).join('')}` : ''}</details>
+  <details class="kartu"${d.peserta.length ? '' : ' open'}><summary><b>Tambah peserta yang tidak ikut Forum Surau</b></summary><form class="isian" data-f="tambah"><label>Nama lengkap<input type="text" name="nama" required></label><button class="btn">Tambah dan buat PIN</button></form></details></div>` : ''}
   ${S.pin ? `<div class="peringatan">PIN baru untuk ${esc(S.pin.nama)}: <b>${esc(S.pin.pin)}</b>. Catat sekarang, tidak ditampilkan lagi. <button class="btn sm" data-a="tutuppin">Sudah dicatat</button></div>` : ''}
   <div class="sec-t">Peserta SLS (${aktif().length})</div>${kotakCari()}
-  ${d.peserta.map(p => `<div class="kartu baris" data-nama="${esc(p.nama.toLowerCase())}"><b>${esc(p.nama)}${p.aktif ? '' : ' (dikeluarkan)'}</b>${d.kelola ? `<span><select class="pilih-jk" data-id="${esc(p.id)}" aria-label="Ikhwan atau akhwat">${[['', 'Belum diisi'], ['L', 'Ikhwan'], ['P', 'Akhwat']].map(([v, n]) => `<option value="${v}"${(p.jk || '') === v ? ' selected' : ''}${v ? '' : ' disabled'}>${n}</option>`).join('')}</select> <button class="btn sm" data-a="reset" data-id="${esc(p.id)}">Reset PIN</button> <button class="btn sm" data-a="aktif" data-id="${esc(p.id)}" data-v="${p.aktif ? 0 : 1}">${p.aktif ? 'Keluarkan' : 'Masukkan lagi'}</button></span>` : ''}</div>`).join('') || '<p class="lgnote">Belum ada peserta.</p>'}`;
+  ${!d.peserta.length ? '<p class="lgnote">Belum ada peserta.</p>' : !d.kelola ? daftarNama('peserta', d.peserta.filter(p => p.aktif).map(p => p.nama)) : `<div class="kartu">${lipatDaftar('peserta', d.peserta.map((p, i) => `<div data-nama="${esc(p.nama.toLowerCase())}"${p.aktif ? '' : ' class="mati"'}><small>${i + 1}</small><b>${esc(p.nama)}${p.aktif ? '' : ' <small>dikeluarkan</small>'}</b><select class="pilih-jk" data-id="${esc(p.id)}" aria-label="Ikhwan atau akhwat">${[['', 'Belum diisi'], ['L', 'Ikhwan'], ['P', 'Akhwat']].map(([v, n]) => `<option value="${v}"${(p.jk || '') === v ? ' selected' : ''}${v ? '' : ' disabled'}>${n}</option>`).join('')}</select> <button class="btn sm" data-a="reset" data-id="${esc(p.id)}">Reset PIN</button> <button class="btn sm" data-a="aktif" data-id="${esc(p.id)}" data-v="${p.aktif ? 0 : 1}">${p.aktif ? 'Keluarkan' : 'Masukkan lagi'}</button></div>`), 'dft dft-peserta')}</div>`}`;
 }
-function formJadwal(p) {
+function formJadwal(p, i) {
   const j = jadwalDari(p.id);
-  return `<form class="kartu" data-f="jadwal" data-id="${esc(p.id)}" data-nama="${esc(p.nama.toLowerCase())}"><b>${esc(p.nama)}</b><div class="kol">
+  return `<details data-nama="${esc(p.nama.toLowerCase())}"><summary><small>${i + 1}</small><b>${esc(p.nama)}</b><span class="dft-info">${ringkasJadwal(p.id)}</span></summary><form data-f="jadwal" data-id="${esc(p.id)}"><div class="kol">
   <label>Tanggal<input type="date" name="tgl" value="${esc(j.tgl)}"></label><label>Jam (WIB)<input type="text" name="jam" value="${esc(j.jam)}" placeholder="09.00-09.30"></label>
   <label>Pewawancara<input type="text" name="pw" list="daftar-pw" value="${esc(j.pw)}"></label><label>Tempat / tautan<input type="text" name="tempat" value="${esc(j.tempat)}"></label>
   <label>Status<select name="status">${['', 'selesai', 'tidak hadir'].map(s => `<option value="${s}" ${j.status === s ? 'selected' : ''}>${s || 'terjadwal'}</option>`).join('')}</select></label>
-  <div class="baris" style="justify-content:flex-start"><button class="btn fill sm">Simpan</button>${j.tgl || j.jam || j.pw ? `<button type="button" class="btn sm" data-a="hapusjadwal" data-id="${esc(p.id)}">Hapus jadwal</button>` : ''}</div></div></form>`;
+  <div class="baris" style="justify-content:flex-start"><button class="btn fill sm">Simpan</button>${j.tgl || j.jam || j.pw ? `<button type="button" class="btn sm" data-a="hapusjadwal" data-id="${esc(p.id)}">Hapus jadwal</button>` : ''}</div></div></form></details>`;
+}
+// Status wawancara dihitung sendiri: ada jadwal atau belum, dan namanya sudah ada di Sheet notulensi atau belum.
+const KELOMPOK_WW = [['belum', 'Belum pilih jadwal'], ['akan', 'Belum wawancara'], ['sudah', 'Sudah wawancara'], ['semua', 'Semua']];
+function statusWw(id) {
+  const j = jadwalDari(id), n = S.d.notulensi || { sudah: {} };
+  if (n.sudah[id] !== undefined || j.status === 'selesai') return { k: 'sudah', t: 'Sudah wawancara', c: 'ok' };
+  if (!j.tgl) return { k: 'belum', t: '', c: '' };
+  const mulai = Date.parse(`${j.tgl}T${(j.jam || '23.59').slice(0, 5).replace('.', ':')}:00+07:00`);
+  if (j.status === 'tidak hadir') return { k: 'akan', t: 'Tidak hadir', c: 'awas' };
+  return mulai + 3600e3 < Date.now() ? { k: 'akan', t: 'Lewat, belum ada notulensi', c: 'awas' } : { k: 'akan', t: '', c: '' };
+}
+function ringkasJadwal(id) {
+  const j = jadwalDari(id), s = statusWw(id), tanda = s.t ? `<b class="ww-tanda ${s.c}">${s.t}</b>` : '';
+  if (!j.tgl && !j.jam && !j.pw) return `<span class="kosong">Belum ada jadwal</span><span>${tanda}</span>`;
+  return `<span>${[j.tgl && tgl(j.tgl), j.jam].filter(Boolean).map(x => `<span class="utuh">${esc(x)}</span>`).join(', ')}</span><span>${esc(j.pw) || 'pewawancara menyusul'} ${tanda}</span>`;
+}
+function kartuNotulensi(n) {
+  if (!n) return '';
+  const jumlah = Object.keys(n.sudah).length;
+  return `<details class="kartu" id="kartu-not"${S.bukaNot || n.galat ? ' open' : ''}><summary><b>Notulensi wawancara</b> <small>${n.ada ? (n.galat ? 'bermasalah' : `terhubung, ${jumlah} peserta sudah ada notulensinya`) : 'belum dihubungkan'}</small></summary>
+    ${n.galat ? `<div class="peringatan">${esc(n.galat)}</div>` : ''}
+    ${n.ada ? `<p>${n.judul ? `Membaca <b>${esc(n.judul)}</b>. ` : ''}Status peserta berubah sendiri begitu notulensinya terkirim.</p>` : '<p class="hint">Tempel tautan Google Sheet jawaban form notulensi. Peserta yang namanya ada di situ otomatis dihitung sudah wawancara.</p>'}
+    ${n.tak.length ? `<p><b>Nama yang tidak cocok dengan peserta mana pun</b>, betulkan di Sheet notulensinya:</p><ul class="dft-poin">${n.tak.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    ${n.ada ? '<button type="button" class="btn sm" data-a="putusnot">Ganti atau putuskan Sheet</button>' : '<form data-f="notulensi" class="ww-email"><input type="url" name="tautan" placeholder="https://docs.google.com/spreadsheets/..." aria-label="Tautan Sheet notulensi" required><button class="btn fill sm">Hubungkan</button></form>'}</details>`;
+}
+function daftarJadwal() {
+  const d = S.d, grup = { belum: [], akan: [], sudah: [], semua: aktif() };
+  aktif().forEach(p => grup[statusWw(p.id).k].push(p));
+  const waktuJ = p => { const j = jadwalDari(p.id); return (j.tgl || '9') + j.jam; };
+  grup.akan.sort((a, b) => waktuJ(a).localeCompare(waktuJ(b))); grup.sudah.sort((a, b) => waktuJ(a).localeCompare(waktuJ(b)));
+  const k = grup[S.jw] ? S.jw : 'belum', isi = grup[k];
+  const baris = (p, i) => { const j = jadwalDari(p.id); return `<div data-nama="${esc(p.nama.toLowerCase())}"><small>${i + 1}</small><b>${esc(p.nama)}</b><span class="dft-info">${ringkasJadwal(p.id)}</span><span class="dft-ruang">${/^https:/.test(j.tempat) ? `<a href="${esc(j.tempat)}" target="_blank" rel="noopener">Buka ruang</a>` : esc(j.tempat)}</span></div>`; };
+  return `<div class="ww-status" role="group" aria-label="Status wawancara">${KELOMPOK_WW.map(([v, n]) => `<button type="button" class="ww-angka" aria-pressed="${v === k}" data-a="jw" data-v="${v}"><b>${grup[v].length}</b><span>${n}</span></button>`).join('')}</div>
+  ${isi.length ? `<div class="ww-alat">${kotakCari()}<button type="button" class="btn sm" data-a="salinnama">Salin nama</button></div>${k === 'belum' && !d.kelola ? daftarNama('jadwal-belum', isi.map(p => p.nama)) : `<div class="kartu">${lipatDaftar('jadwal-' + k, isi.map(d.kelola ? formJadwal : baris), d.kelola ? `dft dft-jadwal dft-${k}` : 'dft dft-lihat')}</div>`}`
+    : `<p class="lgnote">${{ belum: 'Semua peserta sudah memilih jadwal.', akan: 'Tidak ada yang sedang menunggu wawancara.', sudah: 'Belum ada yang diwawancarai.', semua: 'Belum ada peserta.' }[k]}</p>`}`;
 }
 function pJadwal() {
   const d = S.d, h = S.hasilTempel;
-  const terisi = aktif().filter(p => jadwalDari(p.id).tgl).length;
-  if (!d.kelola) return `<div class="sec-t">Jadwal wawancara</div>${d.jadwal.map(j => `<div class="kartu"><b>${esc(j.nama)}</b><p>${tgl(j.tgl)} ${esc(j.jam)}\n${esc(j.pw)} ${j.tempat ? '· ' + tautan(j.tempat) : ''}</p></div>`).join('') || '<p class="lgnote">Belum ada jadwal.</p>'}`;
-  return `${kelolaPewawancara()}<div class="kartu"><h3>Tempel dari spreadsheet</h3><p class="hint">Kolom: Nama, Tanggal (2/1/2027), Jam, Pewawancara, Tempat/tautan.</p>
+  if (!d.kelola) return daftarJadwal();
+  return `${aktif().length ? daftarJadwal() : '<p class="lgnote">Masukkan peserta dulu di menu Peserta.</p>'}<div class="sec-t">Pengaturan</div>${kartuNotulensi(d.notulensi)}${kelolaPewawancara()}<details class="kartu"${S.tempel || h ? ' open' : ''}><summary><b>Tempel jadwal dari spreadsheet</b></summary><p class="hint">Kolom: Nama, Tanggal (2/1/2027), Jam, Pewawancara, Tempat/tautan.</p>
     <textarea id="tmp" rows="6">${esc(S.tempel || '')}</textarea>
     <div class="baris"><button class="btn" data-a="cektempel">Periksa dulu</button>${h && !h.disimpan && h.jumlah ? `<button class="btn fill" data-a="simpantempel">Simpan ${h.jumlah} jadwal</button>` : ''}</div>
     ${h ? `<div class="peringatan">${h.disimpan ? `${h.jumlah} jadwal disimpan.` : `${h.jumlah} baris siap disimpan.`} ${h.salah.length} baris bermasalah.</div>${h.salah.map(x => `<p>${esc(x)}</p>`).join('')}` : ''}
-    ${(S.bentrok || []).length ? `<div class="peringatan">Pewawancara bentrok:<br>${S.bentrok.map(esc).join('<br>')}</div>` : ''}</div>
-  <div class="sec-t">Jadwal per peserta (${terisi} dari ${aktif().length} terisi)</div>${kotakCari()}${aktif().map(formJadwal).join('') || '<p class="lgnote">Masukkan peserta dulu di tab Peserta.</p>'}`;
+    ${(S.bentrok || []).length ? `<div class="peringatan">Pewawancara bentrok:<br>${S.bentrok.map(esc).join('<br>')}</div>` : ''}</details>`;
 }
 function pNilai() {
   const d = S.d;
   if (!d.tahap.some(t => t.id === S.tahap)) S.tahap = d.tahap[0].id;
   return `${d.bobot ? panelBobot() : ''}<div class="chips">${d.tahap.map(t => `<button class="chip" aria-pressed="${t.id === S.tahap}" data-a="pilihtahap" data-v="${esc(t.id)}">${esc(t.nama)}</button>`).join('')}</div>
-  <p class="hint">Skor hanya terlihat Kapro dan SC. Putusan terlihat peserta setelah diumumkan.</p>${kotakCari()}
-  ${aktif().map(p => { const n = d.nilai.find(x => x.id === p.id && x.tahap === S.tahap) || { skor: '', catatan: '' };
-    return `<form class="kartu" data-f="nilai" data-id="${esc(p.id)}" data-nama="${esc(p.nama.toLowerCase())}"><div class="baris"><b>${esc(p.nama)}</b><select data-putusan="${esc(p.id)}" style="width:auto">${[['', 'Belum diputuskan'], ['lulus', 'Lolos'], ['tidak', 'Tidak lolos']].map(([v, t]) => `<option value="${v}" ${(d.putusan[p.id] || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-    <div class="kol"><label>Skor (0-100)<input type="text" name="skor" inputmode="decimal" value="${esc(n.skor)}"></label><label style="grid-column:span 2">Catatan<textarea name="catatan">${esc(n.catatan)}</textarea></label><button class="btn fill sm">Simpan</button></div></form>`; }).join('') || '<p class="lgnote">Belum ada peserta.</p>'}`;
+  <p class="hint">Skor 0 sampai 100, hanya terlihat Kapro dan SC. Putusan terlihat peserta setelah diumumkan.</p>${kotakCari()}
+  ${!aktif().length ? '<p class="lgnote">Belum ada peserta.</p>' : `<div class="kartu">${lipatDaftar('nilai', aktif().map((p, i) => { const n = d.nilai.find(x => x.id === p.id && x.tahap === S.tahap) || { skor: '', catatan: '' };
+    return `<form data-f="nilai" data-id="${esc(p.id)}" data-nama="${esc(p.nama.toLowerCase())}"><small>${i + 1}</small><b>${esc(p.nama)}</b><input type="text" name="skor" inputmode="decimal" value="${esc(n.skor)}" placeholder="Skor" aria-label="Skor ${esc(p.nama)}, 0 sampai 100"><textarea name="catatan" rows="1" placeholder="Catatan" aria-label="Catatan ${esc(p.nama)}">${esc(n.catatan)}</textarea><button class="btn fill sm">Simpan</button><select data-putusan="${esc(p.id)}" aria-label="Putusan ${esc(p.nama)}">${[['', 'Belum diputuskan'], ['lulus', 'Lolos'], ['tidak', 'Tidak lolos']].map(([v, t]) => `<option value="${v}" ${(d.putusan[p.id] || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></form>`; }), 'dft dft-nilai')}</div>`}`;
 }
 const tahapKiriman = () => S.d.tahap.filter(t => S.d.kelola || TAHAP_SEHAT.includes(t.id));
 function pKiriman() {
@@ -352,18 +400,18 @@ function pKiriman() {
   const ada = d.kiriman.filter(k => k.tahap === S.tahap), sudah = d.peserta.filter(p => ada.some(k => k.id === p.id)), belum = aktif().filter(p => !ada.some(k => k.id === p.id));
   return `<div class="chips">${daftar.map(t => `<button class="chip" aria-pressed="${t.id === S.tahap}" data-a="pilihtahap" data-v="${esc(t.id)}">${esc(t.nama)} (${d.kiriman.filter(k => k.tahap === t.id).length})</button>`).join('')}</div>
   <p class="hint">${aktif().length - belum.length} dari ${aktif().length} peserta sudah mengirim</p>${kotakCari()}
-  ${sudah.map(p => `<div class="kartu" data-nama="${esc(p.nama.toLowerCase())}"><b>${esc(p.nama)}</b>${ada.filter(k => k.id === p.id).map(k => isiKiriman(k, false)).join('')}</div>`).join('') || '<p class="lgnote">Belum ada kiriman di tahap ini.</p>'}
-  ${belum.length ? `<div class="sec-t">Belum mengirim (${belum.length})</div><div class="kartu"><p>${belum.map(p => esc(p.nama)).join(', ')}</p></div>` : ''}`;
+  ${lipatDaftar('kiriman', sudah.map(p => `<div class="kartu" data-nama="${esc(p.nama.toLowerCase())}"><b>${esc(p.nama)}</b>${ada.filter(k => k.id === p.id).map(k => isiKiriman(k, false)).join('')}</div>`), '') || '<p class="lgnote">Belum ada kiriman di tahap ini.</p>'}
+  ${belum.length ? `<div class="sec-t">Belum mengirim (${belum.length})</div>${daftarNama('belumkirim', belum.map(p => p.nama))}` : ''}`;
 }
 function pTahap() {
   return `<form data-f="tahap"><p class="hint">Tampil di halaman peserta. Tautan di Petunjuk ditulis satu per baris, mis. <b>Materi: https://...</b></p>
     <div class="baris" style="justify-content:flex-start"><button type="button" class="btn sm" data-a="susunbahan">Tambah tahap sesuai bahan seleksi</button><button type="button" class="btn sm" data-a="tambahtahap">Tambah tahap kosong</button></div>
-    ${S.d.tahap.map(t => `<fieldset class="kartu" data-id="${esc(t.id)}"><div class="kol">
+    ${S.d.tahap.map(t => `<fieldset class="kartu dft-tahap" data-id="${esc(t.id)}"><details${/^Tahap baru$/.test(t.nama) ? ' open' : ''}><summary><b>${esc(t.nama)}</b><small>${t.mulai ? tglPendek(t.mulai) + (t.selesai && t.selesai !== t.mulai ? ` sampai ${tglPendek(t.selesai)}` : '') : 'Tanggal belum diisi'}</small><b class="stat${t.tampil ? ' ok' : ''}">${t.tampil ? 'Tampil' : 'Tersembunyi'}</b></summary><div class="kol">
     <label>Nama tahap<input type="text" name="nama" value="${esc(t.nama)}"></label><label>Mulai<input type="date" name="mulai" value="${esc(t.mulai)}"></label><label>Selesai<input type="date" name="selesai" value="${esc(t.selesai)}"></label></div>
     <div class="isian" style="max-width:none;margin-top:8px"><label>Petunjuk<textarea name="info" rows="5">${esc(t.info)}</textarea></label><label>Tautan utama (boleh kosong)<input type="url" name="tautan" value="${esc(t.tautan)}"></label>
     <label style="display:flex;gap:8px"><input type="checkbox" name="tampil" ${t.tampil ? 'checked' : ''}> Tampilkan ke peserta</label>
     <label style="display:flex;gap:8px"><input type="checkbox" name="kirim" ${t.kirim !== false ? 'checked' : ''}> Terima kiriman dari peserta</label>
-    <div><button type="button" class="btn sm" data-a="hapustahap" data-id="${esc(t.id)}">Hapus tahap</button></div></div></fieldset>`).join('')}<button class="btn fill">Simpan tahapan</button></form>`;
+    <div><button type="button" class="btn sm" data-a="hapustahap" data-id="${esc(t.id)}">Hapus tahap</button></div></div></details></fieldset>`).join('')}<button class="btn fill">Simpan tahapan</button></form>`;
 }
 function pUmum() {
   const u = S.d.umum, v = Object.values(S.d.putusan);
@@ -387,7 +435,11 @@ function vPanitia() {
     .concat([['ibadah', 'Ibadah', vIbadah], ['bingkai', 'Bingkai foto', vBingkai]]);
   return kerangka(menu, d.kelola ? 'Panitia pengelola' : d.isian && d.isian.length ? 'Panitia (boleh membaca data kesehatan)' : 'Panitia (hanya melihat)');
 }
-function saring() { const q = S.cari.toLowerCase(); document.querySelectorAll('[data-nama]').forEach(e => { e.hidden = !!q && !e.dataset.nama.includes(q); }); }
+function saring() {
+  const q = S.cari.trim().toLowerCase();
+  document.querySelectorAll('[data-nama]').forEach(e => { e.hidden = !!q && !e.dataset.nama.includes(q); });
+  document.querySelectorAll('.lipat').forEach(l => { l.classList.toggle('cari', !!q); l.classList.toggle('nihil', !!q && ![...l.children].some(e => !e.hidden)); });
+}
 function render() {
   const y = scrollY;
   document.documentElement.classList.toggle('dasbor', !!S.d);
@@ -420,7 +472,7 @@ document.addEventListener('click', e => {
   if (a === 'tab' && v === 'amalan') return bukaAmalan();
   if (a === 'tab' && v === 'chat') return bukaChat();
   if (a === 'tab' && v === 'anonim') return bukaAnonim();
-  if (a === 'tab') { S.tab = v; S.cari = ''; S.rekap = null; render(); scrollTo(0, 0); return ['beranda', 'kiriman', 'isian', 'info', 'galeri', 'nilai', 'tampilan'].includes(v) ? jalankan(muat) : undefined; }
+  if (a === 'tab') { S.tab = v; S.cari = ''; S.rekap = null; render(); scrollTo(0, 0); return ['beranda', 'jadwal', 'kiriman', 'isian', 'info', 'galeri', 'nilai', 'tampilan'].includes(v) ? jalankan(muat) : undefined; }
   if (a === 'bukaisian') return jalankan(() => bukaIsian(id));
   if (a === 'tutupisian') { S.isi = null; return jalankan(async () => { render(); scrollTo(0, 0); await muat(); }); }
   if (a === 'rekap') return jalankan(async () => { S.cari = ''; await muatRekap(S.d.isian.find(f => f.id === id)); scrollTo(0, 0); });
@@ -446,6 +498,12 @@ document.addEventListener('click', e => {
   if (a === 'unduh') return jalankan(() => unduh(id));
   if (a === 'hapuskirim') { if (!confirm('Hapus kiriman ini?')) return; return jalankan(async () => { await api('hapusKiriman', { kode: id }); await muat(); toast('Kiriman dihapus.'); }); }
   if (a === 'pilihtahap') { S.tahap = v; return render(); }
+  if (a === 'jw') { S.jw = v; S.cari = ''; return render(); }
+  if (a === 'salinnama') {
+    const k = S.jw || 'belum', nama = aktif().filter(p => k === 'semua' || statusWw(p.id).k === k).map(p => p.nama).join('\n');
+    return navigator.clipboard.writeText(nama).then(() => toast('Nama disalin. Tinggal ditempel di WhatsApp.'), () => toast('Peramban tidak mengizinkan menyalin.'));
+  }
+  if (a === 'putusnot') { if (!confirm('Lepas Sheet notulensi ini? Status wawancara kembali kosong sampai Sheet baru dihubungkan. Isi Sheet tidak berubah.')) return; return jalankan(async () => { await api('notulensi', { tautan: '' }); S.bukaNot = true; await muat(); }); }
   if (a === 'tutuppin') { S.pin = null; return render(); }
   if (a === 'periksa' || a === 'impor') return jalankan(async () => { S.pratinjau = await api('impor', { teks: S.impTeks || '', simpan: a === 'impor' }); await muat(); });
   if (a === 'cektempel' || a === 'simpantempel') return jalankan(async () => { S.hasilTempel = await api('jadwalTempel', { teks: S.tempel || '', simpan: a === 'simpantempel' }); S.bentrok = S.hasilTempel.bentrok; await muat(); });
@@ -496,8 +554,10 @@ document.addEventListener('submit', e => {
     if (jenis === 'jadwal') {
       const j = await api('jadwal', { id, ...x });
       const d = await api('data'); S.d = d; S.bentrok = j.bentrok;
+      render(); // peserta bisa pindah kelompok
       toast(j.bentrok.length ? 'Tersimpan, tetapi ada pewawancara bentrok: ' + j.bentrok[0] : 'Jadwal disimpan.');
     }
+    if (jenis === 'notulensi') { const j = await api('notulensi', { tautan: x.tautan }); await muat(); toast(`Terhubung ke ${j.judul}. ${j.jumlah} peserta sudah ada notulensinya.`); }
     if (jenis === 'nilai') {
       await api('nilai', { id, tahap: S.tahap, ...x });
       S.d.nilai = S.d.nilai.filter(n => !(n.id === id && n.tahap === S.tahap)).concat({ id, tahap: S.tahap, skor: x.skor, catatan: x.catatan });
@@ -516,3 +576,4 @@ document.addEventListener('submit', e => {
 });
 // menunggu semua berkas skrip lain siap
 document.addEventListener('DOMContentLoaded', () => { render(); if (S.token) jalankan(muat); });
+document.addEventListener('toggle', e => { if (e.target.id === 'kartu-not') S.bukaNot = e.target.open; }, true);

@@ -54,9 +54,7 @@ function statusKalender(k, daftar) {
   if (!k.jalan) catatan.push('Pengingat 1 jam belum berjalan. Jalankan fungsi siapkan di Apps Script, lalu izinkan aksesnya.');
   if (k.galat) catatan.push('Kalender bermasalah: ' + k.galat);
   if (k.galatEmail) catatan.push('Email pengingat gagal dikirim: ' + k.galatEmail);
-  if (kurang.length) catatan.push('Pewawancara belum ada email: ' + kurang.join(', ') + '.');
-  if (k.tanpaEmail.length) catatan.push('Peserta belum mengisi email: ' + k.tanpaEmail.join(', ') + '.');
-  return `<div class="kartu"><b>Google Kalender: ${k.masuk} dari ${k.jadwal} jadwal mendatang sudah masuk</b>${catatan.map(x => `<p class="hint">${esc(x)}</p>`).join('')}</div>`;
+  return `<div class="kartu"><b>Google Kalender: ${k.masuk} dari ${k.jadwal} jadwal mendatang sudah masuk</b>${catatan.map(x => `<p class="hint">${esc(x)}</p>`).join('')}${[[kurang, 'pewawancara belum ada email'], [k.tanpaEmail, 'peserta belum mengisi email']].filter(([l]) => l.length).map(([l, t]) => `<details class="dft-lipat"><summary>${l.length} ${t}</summary><ul class="dft-poin">${l.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>`).join('')}</div>`;
 }
 function kelolaPewawancara() {
   const d = S.d, daftar = d.pewawancara;

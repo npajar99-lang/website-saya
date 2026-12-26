@@ -8,6 +8,7 @@ function buatSheet() {
   s.deleteRow = r => { s.rows.splice(r - 1, 1); };
   s.getLastRow = () => { let n = s.rows.length; while (n && (s.rows[n - 1] || []).every(v => v === '' || v === undefined)) n--; return n; };
   s.setFrozenRows = () => {};
+  s.getSheetId = () => 0; s.getLastColumn = () => (s.rows[0] || []).length;
   s.getRange = (r, c, nr = 1, nc = 1) => {
     if (r - 1 + nr > s.maks) throw new Error('range melewati batas baris');
     const tiap = f => { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) f(r - 1 + i, c - 1 + j, i, j); };
@@ -24,9 +25,9 @@ function buatSheet() {
   };
   return s;
 }
-function buatSS() { const t = {}; return { tabs: t, getSheetByName: n => t[n] || null, insertSheet: n => (t[n] = buatSheet()) }; }
+function buatSS() { const t = {}; return { tabs: t, getName: () => 'Form Notulensi (Jawaban)', getSheets: () => Object.values(t), getSheetByName: n => t[n] || null, insertSheet: n => (t[n] = buatSheet()) }; }
 function buatEnv(kode, lama) {
-  const ss = buatSS(), ssLama = buatSS(), cache = new Map(), clock = { fix: null };
+  const ss = buatSS(), ssLama = buatSS(), ssNotulensi = buatSS(), cache = new Map(), clock = { fix: null };
   const a = ssLama.insertSheet('akun');
   a.rows = [['peran', 'id', 'nama', 'nagari', 'nama nagari', 'hash', 'versi', 'masuk', 'jumlah', 'aktif']].concat(lama.map(r => r.slice()));
   const bt = b => Array.from(b).map(x => x > 127 ? x - 256 : x), tb = x => typeof x === 'string' ? Buffer.from(x, 'utf8') : Buffer.from(x.map(y => (y + 256) % 256));
@@ -66,7 +67,7 @@ function buatEnv(kode, lama) {
     ScriptApp,
     PropertiesService, UrlFetchApp,
     Utilities, DriveApp, Date: D, console: { log() {} },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: () => ssLama },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: id => { if (id === 'NOTULENSI-UJI-1234567890') return ssNotulensi; if (id.startsWith('TERKUNCI')) throw new Error('Anda tidak memiliki izin'); return ssLama; } },
     CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: k => cache.delete(k) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: { MimeType: {}, createTextOutput: s => ({ s, setMimeType() { return this; } }) }
@@ -76,7 +77,7 @@ function buatEnv(kode, lama) {
   const formulir = fs.readFileSync(process.env.FORMULIR_UJI || path.join(__dirname, 'formulir.contoh.json'), 'utf8');
   const sumber = fs.readFileSync(kode, 'utf8').replace(/\/\*FORMULIR\*\/[\s\S]*?\/\*AKHIR\*\//, () => formulir);
   vm.runInContext(sumber + '\n;this.api={doPost,doGet,siapkan,hashPin_,ingatkanAmalan,ingatkanWawancara};', ctx);
-  return { google, ss, drive, clock, cache, prop, push, pemicu, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
+  return { ssNotulensi, google, ss, drive, clock, cache, prop, push, pemicu, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
 }
 // Data rekaan: semua PIN uji = UJICOBA1
 function akunRekaan(env) {

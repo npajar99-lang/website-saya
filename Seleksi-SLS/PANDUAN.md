@@ -88,6 +88,10 @@ Daftar nama pewawancara dan jenis kelamin peserta ikut tertanam di berkas server
 - Pemicu tiap 5 menit mengirim pengingat 1 jam sebelumnya: email ke keduanya, dan notifikasi ke peserta yang mengaktifkannya. Pengingat bawaan Google Kalender mengikuti setelan tiap orang dan tidak bisa diatur dari sini.
 - Batas akun Gmail biasa: sekitar 100 penerima email per hari. Masalah izin atau batas tampil di kartu "Google Kalender" milik Kapro/SC.
 
+### Status wawancara otomatis (server ver 10)
+
+Halaman Jadwal wawancara mengelompokkan peserta sendiri: belum pilih jadwal, belum wawancara, sudah wawancara. Kapro/SC menempel tautan Google Sheet jawaban form notulensi di kartu **Notulensi wawancara**; peserta yang namanya ada di kolom nama dihitung sudah wawancara (dibaca ulang tiap 2 menit). Form perlu pertanyaan berjudul "Nama peserta", sebaiknya berupa pilihan dropdown. Hanya kolom nama dan waktu yang dibaca. Akun pemilik skrip harus punya akses ke Sheet itu.
+
 Sesudah memilih jadwal, peserta melihat tombol **Kirim konfirmasi ke pewawancara** yang membuka WhatsApp pewawancara dengan pesan berisi hari dan jam. Nomor WhatsApp diatur Kapro/SC di kartu pewawancara, ikut tertanam di berkas server (bukan di repo), dan hanya dikirim ke peserta yang dijadwalkan dengan pewawancara itu. Butuh server versi 6.
 
 ## Chat Nakes dan notifikasi (server versi 7)
