@@ -22,12 +22,10 @@ async function layarPenuh() {
 }
 
 function tanyaUjian(f) {
-  const t = tirai(`<h3>${esc(f.nama)}</h3><p>${f.mulai ? 'Waktumu sudah berjalan.' : `Waktu ${f.menit} menit mulai berjalan begitu kamu menekan Mulai dan tidak bisa dihentikan.`}</p>
-    <ul><li>Jangan pindah tab, membuka aplikasi lain, keluar layar penuh, atau memuat ulang halaman.</li>
-    <li>Setiap keluar halaman dicatat dan terlihat oleh panitia.</li>
+  const t = tirai(`<h3>${esc(f.nama)}</h3><p>${f.mulai ? 'Waktumu sudah berjalan.' : `Waktu ${f.menit} menit, tidak bisa dihentikan setelah mulai.`}</p>
+    <ul><li>Jangan pindah tab atau aplikasi, keluar layar penuh, atau memuat ulang. Setiap kejadian dicatat.</li>
     <li><b>Pada kali ke-${f.maksKeluar}, jawabanmu langsung terkirim apa adanya</b> dan ujian selesai.</li>
-    <li>Menyalin, menempel, dan klik kanan dimatikan.</li>
-    <li>Nyalakan mode Jangan Ganggu supaya telepon dan notifikasi tidak memotong.</li></ul>
+    <li>Nyalakan mode Jangan Ganggu.</li></ul>
     <div class="baris"><button type="button" class="btn" data-uj="batal">Nanti saja</button><button type="button" class="btn fill" data-uj="mulai">Saya mengerti, ${f.mulai ? 'lanjutkan' : 'mulai'}</button></div>`);
   t.onclick = e => {
     const a = (e.target.closest('[data-uj]') || {}).dataset;

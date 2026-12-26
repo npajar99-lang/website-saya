@@ -25,7 +25,7 @@ const tautan = s => /^https:\/\/\S+$/.test(s || '') ? `<a href="${esc(s)}" targe
 /* ---------- masuk ---------- */
 function vMasuk() {
   const tabs = [['peserta', 'Peserta', 'Peserta SLS 2027'], ['panitia', 'Panitia', 'Per divisi']];
-  return `<div class="hero"><h2>Masuk</h2><p>Gunakan PIN yang sama dengan PIN Forum Surau.</p></div>
+  return `<div class="hero"><h2>Masuk</h2><p>Pakai PIN Forum Surau.</p></div>
   <div class="lgtabs">${tabs.map(([k, t, s]) => `<button class="${S.lg === k ? 'on' : ''}" data-a="lg" data-v="${k}">${t}<small>${s}</small></button>`).join('')}</div>
   ${S.pilih ? `<form class="kartu isian" data-f="login"><b>${esc(S.pilih.nama)}</b><label>PIN<input type="password" name="pin" autocomplete="current-password" required></label>
     <div class="baris"><button type="button" class="btn sm" data-a="gantinama">Ganti nama</button><button class="btn fill">Masuk</button></div></form>`
@@ -38,7 +38,7 @@ async function cari(q) {
     const j = await api('cari', { role: peran, q });
     const el = $('#daftar'); if (!el || no !== urut) return;
     el.innerHTML = j.hasil.map(a => `<button class="lgitem" data-a="pilih" data-id="${esc(a.id)}" data-n="${esc(a.nama)}"><b>${esc(a.nama)}</b><em>Pilih</em></button>`).join('')
-      || (peran === 'peserta' && q.length >= 3 ? '<p class="lgnote">Nama tidak ditemukan. Kalau kamu seharusnya lolos ke tahap seleksi, hubungi panitia.</p>' : '');
+      || (peran === 'peserta' && q.length >= 3 ? '<p class="lgnote">Nama tidak ditemukan. Hubungi panitia.</p>' : '');
   } catch (e) { toast(e.message); }
 }
 
@@ -113,7 +113,7 @@ function kartuIsian(f) {
     status = f.terkirim ? `Sudah dikirim ${esc(waktu(f.terkirim))}` : f.buka ? 'Belum diisi' : 'Belum dibuka';
     if (f.buka && !(f.sekali && f.terkirim)) tombol = f.terkirim ? 'Lihat / ubah' : 'Isi';
   }
-  return `<div class="kartu"><h3>${esc(f.nama)}</h3><p>${esc(f.info)}</p><div class="baris"><b class="stat${f.terkirim ? ' ok' : ''}">${status}</b>${tombol ? `<button class="btn fill sm" data-a="bukaisian" data-id="${esc(f.id)}">${tombol}</button>` : ''}</div></div>`;
+  return `<div class="kartu"><h3>${esc(f.nama)}</h3><div class="baris"><b class="stat${f.terkirim ? ' ok' : ''}">${status}</b>${tombol ? `<button class="btn fill sm" data-a="bukaisian" data-id="${esc(f.id)}">${tombol}</button>` : ''}</div></div>`;
 }
 async function bukaIsian(id, siap) {
   const f = S.d.isian.find(x => x.id === id);
@@ -151,7 +151,7 @@ function vIsi() {
   <form data-f="isiform" novalidate>${f.butir.map(q => q.t === 'bagian'
     ? `<div class="sec-t">${esc(q.q)}</div>${q.ket ? `<p class="hint ket">${esc(q.ket)}</p>` : ''}`
     : `<div class="kartu soal" data-q="${esc(q.id)}"><p class="tanya">${esc(q.q)}${q.w ? ' <i title="wajib">*</i>' : ''}</p>${q.ket ? `<p class="hint ket">${esc(q.ket)}</p>` : ''}${kontrol(q)}</div>`).join('')}
-  <p class="hint">Tanda * wajib diisi.${f.akhir ? ' Jawaban terkirim otomatis saat waktu habis.' : ' Isian yang belum dikirim tersimpan di perangkat ini.'}</p>
+  <p class="hint">* wajib diisi${f.akhir ? '. Terkirim otomatis saat waktu habis.' : ''}</p>
   <div class="baris">${f.maks ? '<span></span>' : '<button type="button" class="btn" data-a="tutupisian">Kembali</button>'}<button class="btn fill">Kirim</button></div></form>`;
 }
 const kosong = q => q.t === 'berkas' ? !S.isi.berkas[q.id] && !(S.isi.jawab[q.id] || {}).kode : !String(S.isi.jawab[q.id] || '').trim();
@@ -234,7 +234,7 @@ function pRekap() {
   return `<div class="baris"><button class="btn sm" data-a="tutuprekap">Kembali</button><button class="btn sm fill" data-a="csv">Unduh CSV</button></div>
   <h3>${esc(r.form.nama)}</h3>
   ${r.form.harian ? `<div class="isian"><label>Tanggal<input type="date" id="tglrekap" value="${esc(d.kunci)}"></label></div>` : ''}
-  <p class="hint">${sudah.length} dari ${aktif().length} peserta sudah mengirim. Ketuk nama untuk melihat jawabannya.</p>${kotakCari()}
+  <p class="hint">${sudah.length} dari ${aktif().length} peserta sudah mengirim</p>${kotakCari()}
   ${sudah.map(i => `<details class="kartu" data-id="${esc(i.id)}" data-nama="${esc(i.nama.toLowerCase())}"><summary><b>${esc(i.nama)}</b> <small>${esc(waktu(i.waktu))}${i.mulai ? ` · ${Math.round((new Date(i.waktu) - new Date(i.mulai)) / 60000)} menit` : ''}</small>${lencanaKeluar(i.data)}</summary><div class="isi"></div></details>`).join('') || '<p class="lgnote">Belum ada yang mengirim.</p>'}
   ${jalan.length ? `<div class="sec-t">Sedang atau belum selesai mengerjakan (${jalan.length})</div>${jalan.map(i => `<div class="kartu baris"><b>${esc(i.nama)}</b><small>mulai ${esc(waktu(i.mulai))}</small>${lencanaKeluar(i.data)}${S.d.kelola ? `<button class="btn sm" data-a="hapusisian" data-id="${esc(i.id)}">Ulang dari awal</button>` : ''}</div>`).join('')}` : ''}
   ${belum.length ? `<div class="sec-t">Belum mengisi (${belum.length})</div><div class="kartu"><p>${belum.map(p => esc(p.nama)).join(', ')}</p></div>` : ''}`;
@@ -242,8 +242,7 @@ function pRekap() {
 function pIsian() {
   if (S.rekap) return pRekap();
   const d = S.d;
-  return `<p class="hint">Jawaban peserta masuk ke sini. Data kesehatan hanya terbuka untuk Kapro, SC, MSDM, dan Medik.</p>
-  ${d.isian.map(f => `<div class="kartu"><h3>${esc(f.nama)}</h3><p>${f.jumlah} dari ${aktif().length} peserta sudah mengirim${f.harian ? ' hari ini' : ''} · ${f.buka ? '<b class="stat ok">Dibuka</b>' : '<b class="stat">Ditutup</b>'}</p>
+  return `${d.isian.map(f => `<div class="kartu"><h3>${esc(f.nama)}</h3><p>${f.jumlah} dari ${aktif().length} peserta sudah mengirim${f.harian ? ' hari ini' : ''} · ${f.buka ? '<b class="stat ok">Dibuka</b>' : '<b class="stat">Ditutup</b>'}</p>
     <div class="baris" style="justify-content:flex-start"><button class="btn fill sm" data-a="rekap" data-id="${esc(f.id)}">Lihat jawaban</button>${d.kelola ? `<button class="btn sm" data-a="bukaform" data-id="${esc(f.id)}" data-v="${f.buka ? 0 : 1}">${f.buka ? 'Tutup untuk peserta' : 'Buka untuk peserta'}</button>` : ''}</div></div>`).join('')}`;
 }
 async function muatRekap(form, kunci) {
@@ -299,7 +298,7 @@ const aktif = () => S.d.peserta.filter(p => p.aktif);
 function kotakCari() { return `<div class="search"><input type="text" id="saring" placeholder="Saring nama" value="${esc(S.cari)}"></div>`; }
 function pPeserta() {
   const d = S.d, pr = S.pratinjau;
-  return `${d.kelola ? `<div class="kartu"><h3>Masukkan peserta yang lolos</h3><p class="hint">Tempel satu nama per baris (boleh langsung dari kolom spreadsheet). Akunnya disalin dari Forum Surau, jadi PIN mereka tetap sama.</p>
+  return `${d.kelola ? `<div class="kartu"><h3>Masukkan peserta yang lolos</h3><p class="hint">Satu nama per baris. PIN tetap PIN Forum Surau.</p>
     <textarea id="imp" rows="6">${esc(S.impTeks || '')}</textarea>
     <div class="baris"><button class="btn" data-a="periksa">Periksa dulu</button>${pr && !pr.disimpan && pr.masuk.length ? `<button class="btn fill" data-a="impor">Masukkan ${pr.masuk.length} peserta</button>` : ''}</div>
     ${pr ? `<div class="peringatan">${pr.disimpan ? `${pr.masuk.length} peserta dimasukkan.` : `${pr.masuk.length} siap dimasukkan.`} ${pr.sudah.length} sudah terdaftar. ${pr.tidak.length} tidak ditemukan. ${pr.ganda.length} namanya ganda.</div>
@@ -322,7 +321,7 @@ function pJadwal() {
   const d = S.d, h = S.hasilTempel;
   const terisi = aktif().filter(p => jadwalDari(p.id).tgl).length;
   if (!d.kelola) return `<div class="sec-t">Jadwal wawancara</div>${d.jadwal.map(j => `<div class="kartu"><b>${esc(j.nama)}</b><p>${tgl(j.tgl)} ${esc(j.jam)}\n${esc(j.pw)} ${j.tempat ? '· ' + tautan(j.tempat) : ''}</p></div>`).join('') || '<p class="lgnote">Belum ada jadwal.</p>'}`;
-  return `${kelolaPewawancara()}<div class="kartu"><h3>Tempel dari spreadsheet</h3><p class="hint">Urutan kolom: Nama, Tanggal, Jam, Pewawancara, Tempat/tautan. Contoh tanggal: 2/1/2027.</p>
+  return `${kelolaPewawancara()}<div class="kartu"><h3>Tempel dari spreadsheet</h3><p class="hint">Kolom: Nama, Tanggal (2/1/2027), Jam, Pewawancara, Tempat/tautan.</p>
     <textarea id="tmp" rows="6">${esc(S.tempel || '')}</textarea>
     <div class="baris"><button class="btn" data-a="cektempel">Periksa dulu</button>${h && !h.disimpan && h.jumlah ? `<button class="btn fill" data-a="simpantempel">Simpan ${h.jumlah} jadwal</button>` : ''}</div>
     ${h ? `<div class="peringatan">${h.disimpan ? `${h.jumlah} jadwal disimpan.` : `${h.jumlah} baris siap disimpan.`} ${h.salah.length} baris bermasalah.</div>${h.salah.map(x => `<p>${esc(x)}</p>`).join('')}` : ''}
@@ -333,7 +332,7 @@ function pNilai() {
   const d = S.d;
   if (!d.tahap.some(t => t.id === S.tahap)) S.tahap = d.tahap[0].id;
   return `<div class="chips">${d.tahap.map(t => `<button class="chip" aria-pressed="${t.id === S.tahap}" data-a="pilihtahap" data-v="${esc(t.id)}">${esc(t.nama)}</button>`).join('')}</div>
-  <p class="hint">Skor dan catatan hanya terlihat oleh Kapro dan SC. Putusan akhir berlaku untuk seluruh seleksi dan baru terlihat peserta setelah diumumkan.</p>${kotakCari()}
+  <p class="hint">Skor hanya terlihat Kapro dan SC. Putusan terlihat peserta setelah diumumkan.</p>${kotakCari()}
   ${aktif().map(p => { const n = d.nilai.find(x => x.id === p.id && x.tahap === S.tahap) || { skor: '', catatan: '' };
     return `<form class="kartu" data-f="nilai" data-id="${esc(p.id)}" data-nama="${esc(p.nama.toLowerCase())}"><div class="baris"><b>${esc(p.nama)}</b><select data-putusan="${esc(p.id)}" style="width:auto">${[['', 'Belum diputuskan'], ['lulus', 'Lolos'], ['tidak', 'Tidak lolos']].map(([v, t]) => `<option value="${v}" ${(d.putusan[p.id] || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="kol"><label>Skor (0-100)<input type="text" name="skor" inputmode="decimal" value="${esc(n.skor)}"></label><label style="grid-column:span 2">Catatan<textarea name="catatan">${esc(n.catatan)}</textarea></label><button class="btn fill sm">Simpan</button></div></form>`; }).join('') || '<p class="lgnote">Belum ada peserta.</p>'}`;
@@ -347,12 +346,12 @@ function pKiriman() {
   if (!daftar.some(t => t.id === S.tahap)) S.tahap = daftar[0].id;
   const ada = d.kiriman.filter(k => k.tahap === S.tahap), sudah = d.peserta.filter(p => ada.some(k => k.id === p.id)), belum = aktif().filter(p => !ada.some(k => k.id === p.id));
   return `<div class="chips">${daftar.map(t => `<button class="chip" aria-pressed="${t.id === S.tahap}" data-a="pilihtahap" data-v="${esc(t.id)}">${esc(t.nama)} (${d.kiriman.filter(k => k.tahap === t.id).length})</button>`).join('')}</div>
-  <p class="hint">${aktif().length - belum.length} dari ${aktif().length} peserta sudah mengirim. Tekan "Muat ulang data" untuk melihat kiriman terbaru.</p>${kotakCari()}
+  <p class="hint">${aktif().length - belum.length} dari ${aktif().length} peserta sudah mengirim</p>${kotakCari()}
   ${sudah.map(p => `<div class="kartu" data-nama="${esc(p.nama.toLowerCase())}"><b>${esc(p.nama)}</b>${ada.filter(k => k.id === p.id).map(k => isiKiriman(k, false)).join('')}</div>`).join('') || '<p class="lgnote">Belum ada kiriman di tahap ini.</p>'}
   ${belum.length ? `<div class="sec-t">Belum mengirim (${belum.length})</div><div class="kartu"><p>${belum.map(p => esc(p.nama)).join(', ')}</p></div>` : ''}`;
 }
 function pTahap() {
-  return `<form data-f="tahap"><p class="hint">Yang ditulis di sini tampil di halaman peserta. Formulir (MCU, assessment, dan lainnya) sudah ada di tab Isian peserta. Untuk tautan tambahan, tulis satu per baris di Petunjuk, mis. <b>Materi: https://...</b> (tiap baris jadi tombol).</p>
+  return `<form data-f="tahap"><p class="hint">Tampil di halaman peserta. Tautan di Petunjuk ditulis satu per baris, mis. <b>Materi: https://...</b></p>
     <div class="baris" style="justify-content:flex-start"><button type="button" class="btn sm" data-a="susunbahan">Tambah tahap sesuai bahan seleksi</button><button type="button" class="btn sm" data-a="tambahtahap">Tambah tahap kosong</button></div>
     ${S.d.tahap.map(t => `<fieldset class="kartu" data-id="${esc(t.id)}"><div class="kol">
     <label>Nama tahap<input type="text" name="nama" value="${esc(t.nama)}"></label><label>Mulai<input type="date" name="mulai" value="${esc(t.mulai)}"></label><label>Selesai<input type="date" name="selesai" value="${esc(t.selesai)}"></label></div>

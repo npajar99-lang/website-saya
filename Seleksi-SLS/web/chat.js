@@ -82,14 +82,14 @@ function sesudahGambar() {
 function sChat() {
   sesudahGambar();
   return `${kartuNotif()}<div class="kartu ch-kartu"><h3>Chat dengan Nakes</h3>
-  <p class="hint">Bisa dibaca oleh Nakes, Medik, MSDM, SC, dan Kapro. Balasan tidak selalu langsung. Untuk keadaan darurat jangan menunggu chat: hubungi 119 atau fasilitas kesehatan terdekat.</p>
+  <p class="hint">Darurat? Jangan tunggu balasan chat: hubungi 119 atau fasilitas kesehatan terdekat.<br>Dibaca Nakes, Medik, MSDM, SC, dan Kapro.</p>
   <div class="ch-isi" id="ch-isi" data-jenis="pesan">${gelembung()}</div>${kotakTulis()}</div>`;
 }
 function pChat() {
   sesudahGambar();
   const c = S.chat;
   if (c.peserta) return `<button type="button" class="btn sm" data-ch="kembali">Kembali ke daftar</button>
-  <div class="kartu ch-kartu"><h3>${esc(namaPeserta(c.peserta))}</h3><div class="ch-isi" id="ch-isi" data-jenis="pesan">${gelembung()}</div>${bisaBalas() ? kotakTulis() : '<p class="hint">Kamu hanya bisa membaca. Yang membalas Nakes atau Medik.</p>'}</div>`;
+  <div class="kartu ch-kartu"><h3>${esc(namaPeserta(c.peserta))}</h3><div class="ch-isi" id="ch-isi" data-jenis="pesan">${gelembung()}</div>${bisaBalas() ? kotakTulis() : '<p class="hint">Hanya bisa membaca.</p>'}</div>`;
   return `${bisaBalas() ? kartuNotif() : ''}<div class="search"><input type="text" id="ch-cari" placeholder="Cari nama peserta" value="${esc(c.cari)}" autocomplete="off"></div>
   <div id="ch-isi" data-jenis="utas">${daftarUtas()}</div>`;
 }
@@ -98,7 +98,7 @@ function pChat() {
 function kartuNakes() {
   const d = S.d;
   if (!d.kelola || !d.nakes_akun) return '';
-  return `<div class="kartu"><h3>Akun Nakes (tenaga kesehatan)</h3><p class="hint">Nakes masuk lewat tab Panitia dengan PIN sendiri. Yang terlihat olehnya hanya chat dan nama peserta.</p>
+  return `<div class="kartu"><h3>Akun Nakes (tenaga kesehatan)</h3><p class="hint">Masuk lewat tab Panitia. Hanya melihat chat dan nama peserta.</p>
   ${d.nakes_akun.map(n => `<div class="kirim baris"><b>${esc(n.nama)}${n.aktif ? '' : ' (nonaktif)'}</b><span><button type="button" class="btn sm" data-ch="nakesreset" data-id="${esc(n.id)}">PIN baru</button> <button type="button" class="btn sm" data-ch="nakesaktif" data-id="${esc(n.id)}" data-v="${n.aktif ? 0 : 1}">${n.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button></span></div>`).join('')}
   <form class="isian" data-ch-form="nakes"><label>Nama Nakes<input type="text" name="nama" required maxlength="60"></label><button class="btn">Tambah Nakes dan buat PIN</button></form></div>`;
 }
@@ -109,11 +109,11 @@ const iosBelumDipasang = () => (/iPad|iPhone|iPod/.test(navigator.userAgent) || 
 function kartuNotif() {
   if (!S.d || !S.d.vapid || !bisaBalas()) return '';
   const kartu = (isi, kelas) => `<div class="kartu ch-notif${kelas || ''}">${isi}</div>`;
-  if (iosBelumDipasang()) return kartu('<b>Supaya notifikasi masuk di iPhone</b><p class="hint">Buka web ini di Safari, tekan tombol Bagikan, pilih "Tambah ke Layar Utama". Lalu buka dari ikon SLS 2027 itu, masuk lagi, dan aktifkan notifikasi.</p>');
-  if (!pushBisa()) return kartu('<p class="hint">Peramban ini tidak mendukung notifikasi. Buka web di Chrome (Android atau laptop). Kalau membuka dari WhatsApp, pilih "Buka di browser".</p>');
-  if (Notification.permission === 'denied') return kartu('<b>Notifikasi diblokir</b><p class="hint">Izinkan notifikasi untuk web ini di pengaturan situs peramban, lalu muat ulang halaman.</p>');
+  if (iosBelumDipasang()) return kartu('<b>Supaya notifikasi masuk di iPhone</b><p class="hint">Di Safari: Bagikan, "Tambah ke Layar Utama", buka dari ikonnya, lalu masuk lagi.</p>');
+  if (!pushBisa()) return kartu('<p class="hint">Notifikasi belum didukung di sini. Buka web lewat Chrome.</p>');
+  if (Notification.permission === 'denied') return kartu('<b>Notifikasi diblokir</b><p class="hint">Izinkan di pengaturan situs, lalu muat ulang.</p>');
   if (S.push === 'aktif') return kartu('<div class="baris"><b>Notifikasi aktif di perangkat ini</b><button type="button" class="btn sm" data-ch="ujinotif">Coba notifikasi</button></div>', ' aktif');
-  return kartu('<b>Aktifkan notifikasi</b><p class="hint">Supaya pesan baru memberi tahu kamu walaupun web sedang ditutup.</p><button type="button" class="btn fill sm" data-ch="notif">Aktifkan notifikasi</button>');
+  return kartu('<p class="hint">Dapat pemberitahuan pesan walau web ditutup.</p><button type="button" class="btn fill sm" data-ch="notif">Aktifkan notifikasi</button>');
 }
 const keBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function daftarPush() {

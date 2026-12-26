@@ -49,7 +49,8 @@ function bukaAmalan() { S.tab = 'amalan'; S.am = null; render(); scrollTo(0, 0);
 
 /* ---------- tampilan ---------- */
 function cincinPoin(p, mx) {
-  return `<p class="am-poinangka"><b>${p}</b> dari ${mx}</p>`;
+  const k = 2 * Math.PI * 42, r = mx ? p / mx : 0;
+  return `<svg class="ds-cincin" viewBox="0 0 100 100" role="img" aria-label="Poin ${p} dari ${mx}"><circle cx="50" cy="50" r="42"/>${r ? `<circle class="isi" cx="50" cy="50" r="42" stroke-dasharray="${(k * r).toFixed(1)} ${k.toFixed(1)}" transform="rotate(-90 50 50)"/>` : ''}<text x="50" y="50" dy=".35em" text-anchor="middle">${p}/${mx}</text></svg>`;
 }
 function kalenderAmalan() {
   const a = S.am, kini = nomorHari(a.kunci), isi = new Set(a.riwayat.map(r => r.kunci));
@@ -75,7 +76,7 @@ function alatHitung(q) {
     const s = !G.on && gpsTersimpan();
     return `<div class="am-alat"><b id="am-km">${(G.dist / 1000).toFixed(2)}</b><span>km</span><b id="am-lama">${lamaTeks()}</b>
       ${G.on ? '<button type="button" class="btn sm" data-a="am-gps-stop">Selesai dan pakai hasilnya</button>' : `<button type="button" class="btn sm fill" data-a="am-gps">Rekam dengan GPS</button>${s ? `<button type="button" class="btn sm" data-a="am-gps-lanjut">Lanjutkan ${(s.dist / 1000).toFixed(2)} km</button>` : ''}`}</div>
-      <p class="hint" id="am-pesan">${esc(G.pesan) || 'Layar harus tetap menyala selama merekam. Bisa juga diisi manual dari Strava.'}</p>`;
+      <p class="hint" id="am-pesan">${esc(G.pesan) || 'Layar harus tetap menyala. Bisa juga diisi manual.'}</p>`;
   }
   return '';
 }
@@ -104,7 +105,7 @@ function itemAmalan(q) {
 }
 function hariLama() {
   const a = S.am, r = a.riwayat.find(x => x.kunci === a.lihat);
-  if (!r) return `<section class="ds-card"><h3>${tgl(a.lihat)}</h3><p class="ds-kosong">Tidak ada isian di hari ini. Hari yang terlewat tidak bisa diisi susulan.</p></section>`;
+  if (!r) return `<section class="ds-card"><h3>${tgl(a.lihat)}</h3><p class="ds-kosong">Tidak ada isian di hari ini.</p></section>`;
   const P = poinHari(a.butir, r.data);
   return `<section class="ds-card"><div class="ds-judul"><h3>${tgl(a.lihat)}</h3><small>${P.p} dari ${P.mx} poin</small></div>
   ${a.butir.filter(q => q.t !== 'bagian' && tampilSoal(q, r.data)).map(q => `<div class="jawab"><small>${esc(q.q)}</small><p>${isiJawaban(q, r.data[q.id], r.data)}</p></div>`).join('')}</section>`;
@@ -125,7 +126,7 @@ function vAmalan() {
       ${kalenderAmalan()}<p class="am-ringkas"><b>${a.riwayat.length}</b> hari terisi · <b>${beruntun()}</b> hari beruntun${a.terkirim ? ' · hari ini sudah dikirim' : ''}</p></section>
     <section class="ds-card ds-tengah"><h3>Poin ${hariIni ? 'hari ini' : 'isianmu hari ini'}</h3><div id="am-poin">${cincinPoin(P.p, P.mx)}</div><p>2 poin sesuai target, 1 poin kurang dari target</p></section></div>
   ${hariIni ? `<div class="am-isi">${isi}<button class="btn fill am-kirim" data-a="am-simpan"${tutup ? ' disabled' : ''}>${a.terkirim ? 'Perbarui isian hari ini' : 'Kirim amalan hari ini'}</button>
-    <p class="hint">Isi dengan jujur. Dibaca Kapro, SC, MSDM, dan Medik. Yang belum dikirim tersimpan di perangkat ini.</p></div>` : hariLama()}`;
+    <p class="hint">Dibaca Kapro, SC, MSDM, dan Medik.</p></div>` : hariLama()}`;
 }
 
 /* ---------- mengisi ---------- */
