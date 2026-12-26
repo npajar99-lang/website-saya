@@ -22,8 +22,9 @@ async function layarPenuh() {
 }
 
 function tanyaUjian(f) {
-  const t = tirai(`<h3>${esc(f.nama)}</h3><p>${f.mulai ? 'Waktumu sudah berjalan.' : `Waktu ${f.menit} menit, tidak bisa dihentikan setelah mulai.`}</p>
+  const t = tirai(`<h3>Peringatan sebelum ${f.mulai ? 'melanjutkan' : 'mulai'}</h3><p><b>${esc(f.nama)}</b>, hanya bisa dikerjakan satu kali. ${f.mulai ? 'Waktumu sudah berjalan.' : `Waktu ${f.menit} menit, tidak bisa dihentikan setelah mulai.`}</p>
     <ul><li>Jangan pindah tab atau aplikasi, keluar layar penuh, atau memuat ulang. Setiap kejadian dicatat.</li>
+    <li>Salin, tempel, dan klik kanan dimatikan.</li>
     <li><b>Pada kali ke-${f.maksKeluar}, jawabanmu langsung terkirim apa adanya</b> dan ujian selesai.</li>
     <li>Nyalakan mode Jangan Ganggu.</li></ul>
     ${tombolPandu('ujian')}<div class="baris"><button type="button" class="btn" data-uj="batal">Nanti saja</button><button type="button" class="btn fill" data-uj="mulai">Saya mengerti, ${f.mulai ? 'lanjutkan' : 'mulai'}</button></div>`);
