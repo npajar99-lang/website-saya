@@ -143,7 +143,7 @@ function berandaPanitia() {
   const masuk = (d.isian || []).filter(f => !f.harian).reduce((n, f) => n + f.jumlah, 0);
   const depan = agenda(t).find(a => a.status !== 'lewat');
   const lolos = d.kelola ? aktif().filter(p => d.putusan[p.id] === 'lulus').length : 0;
-  return `${kartuMaklumat()}${d.ekspor ? '<div class="baris ft-unduh"><span></span><button class="btn sm" data-xl="1">Unduh semua data (Excel)</button></div>' : ''}<div class="ds-baris4">
+  return `${kartuMaklumat()}${d.chat === 'balas' ? `${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari peserta</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka chat</button></div>` : ''}${S.push === 'aktif' ? '' : kartuNotif()}` : ''}${d.ekspor ? '<div class="baris ft-unduh"><span></span><button class="btn sm" data-xl="1">Unduh semua data (Excel)</button></div>' : ''}<div class="ds-baris4">
     ${kartuAngka('Peserta SLS', total, total ? 'akun aktif' : 'Belum dimasukkan', 'peserta', 'peserta')}
     ${kartuAngka('Jadwal wawancara', `${terjadwal}<span>/${total}</span>`, 'peserta terjadwal', 'jadwal', 'jadwal')}
     ${d.isian && d.isian.length ? kartuAngka('Formulir terkirim', masuk, 'di luar isian harian', 'isian', 'isian') : ''}

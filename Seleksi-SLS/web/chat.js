@@ -83,7 +83,7 @@ function sesudahGambar() {
 function sChat() {
   sesudahGambar();
   return `${kartuNotif()}<div class="kartu ch-kartu"><h3>Chat dengan Nakes</h3>
-  <p class="hint">Darurat? Jangan tunggu balasan chat: hubungi 119 atau fasilitas kesehatan terdekat.<br>Dibaca Nakes, Medik, MSDM, SC, dan Kapro.</p>
+  <p class="hint">Darurat? Jangan tunggu balasan chat: hubungi 119 atau fasilitas kesehatan terdekat.<br>Dibaca Medik (Nakes), MSDM, SC, dan Kapro.</p>
   <div class="ch-isi" id="ch-isi" data-jenis="pesan">${gelembung()}</div>${kotakTulis()}</div>`;
 }
 function pChat() {
@@ -99,10 +99,9 @@ function pChat() {
 /* ---------- akun Nakes (Kapro dan SC) ---------- */
 function kartuNakes() {
   const d = S.d;
-  if (!d.kelola || !d.nakes_akun) return '';
-  return `<div class="kartu"><h3>Akun Nakes (tenaga kesehatan)</h3><p class="hint">Masuk lewat tab Nakes di halaman masuk. Hanya melihat chat dan nama peserta.</p>
-  ${d.nakes_akun.map(n => `<div class="kirim baris"><b>${esc(n.nama)}${n.aktif ? '' : ' (nonaktif)'}</b><span><button type="button" class="btn sm" data-ch="nakesreset" data-id="${esc(n.id)}">PIN baru</button> <button type="button" class="btn sm" data-ch="nakesaktif" data-id="${esc(n.id)}" data-v="${n.aktif ? 0 : 1}">${n.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button></span></div>`).join('')}
-  <form class="isian" data-ch-form="nakes"><label>Nama Nakes<input type="text" name="nama" required maxlength="60"></label><button class="btn">Tambah Nakes dan buat PIN</button></form></div>`;
+  if (!d.kelola || !d.nakes_akun || !d.nakes_akun.length) return ''; // hanya untuk akun Nakes terpisah yang terlanjur dibuat
+  return `<div class="kartu"><h3>Akun Nakes (tenaga kesehatan)</h3><p class="hint">Nakes sekarang masuk lewat akun Medik. Akun ini bisa dinonaktifkan.</p>
+  ${d.nakes_akun.map(n => `<div class="kirim baris"><b>${esc(n.nama)}${n.aktif ? '' : ' (nonaktif)'}</b><span><button type="button" class="btn sm" data-ch="nakesreset" data-id="${esc(n.id)}">PIN baru</button> <button type="button" class="btn sm" data-ch="nakesaktif" data-id="${esc(n.id)}" data-v="${n.aktif ? 0 : 1}">${n.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button></span></div>`).join('')}</div>`;
 }
 
 /* ---------- notifikasi ---------- */

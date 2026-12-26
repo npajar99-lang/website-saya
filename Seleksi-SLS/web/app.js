@@ -24,8 +24,8 @@ const tautan = s => /^https:\/\/\S+$/.test(s || '') ? `<a href="${esc(s)}" targe
 
 /* ---------- masuk ---------- */
 function vMasuk() {
-  const tabs = [['peserta', 'Peserta', 'Peserta SLS 2027'], ['panitia', 'Panitia', 'Per divisi'], ['nakes', 'Nakes', 'Tenaga kesehatan']];
-  return `<div class="hero"><h2>Masuk</h2><p>${S.lg === 'nakes' ? 'Pakai PIN dari Kapro atau SC.' : 'Pakai PIN Forum Surau.'}</p></div>
+  const tabs = [['peserta', 'Peserta', 'Peserta SLS 2027'], ['panitia', 'Panitia', 'Per divisi']];
+  return `<div class="hero"><h2>Masuk</h2><p>Pakai PIN Forum Surau.</p></div>
   <div class="lgtabs">${tabs.map(([k, t, s]) => `<button class="${S.lg === k ? 'on' : ''}" data-a="lg" data-v="${k}">${t}<small>${s}</small></button>`).join('')}</div>
   ${S.pilih ? `<form class="kartu isian" data-f="login"><b>${esc(S.pilih.nama)}</b><label>PIN<input type="password" name="pin" autocomplete="current-password" required></label>
     <div class="baris"><button type="button" class="btn sm" data-a="gantinama">Ganti nama</button><button class="btn fill">Masuk</button></div></form>`
@@ -33,13 +33,12 @@ function vMasuk() {
 }
 let tc, urut = 0;
 async function cari(q) {
-  const no = ++urut, lg = S.lg, peran = lg === 'peserta' ? lg : 'panitia';
+  const no = ++urut, peran = S.lg;
   try {
     const j = await api('cari', { role: peran, q });
     const el = $('#daftar'); if (!el || no !== urut) return;
-    // akun Nakes punya tab sendiri, jadi tidak dicampur dengan divisi panitia
-    el.innerHTML = j.hasil.filter(a => lg === 'peserta' || /^nakes\d*$/.test(a.id) === (lg === 'nakes')).map(a => `<button class="lgitem" data-a="pilih" data-id="${esc(a.id)}" data-n="${esc(a.nama)}"><b>${esc(a.nama)}</b><em>Pilih</em></button>`).join('')
-      || (peran === 'peserta' && q.length >= 3 ? '<p class="lgnote">Nama tidak ditemukan. Hubungi panitia.</p>' : lg === 'nakes' ? '<p class="lgnote">Belum ada akun Nakes. Kapro atau SC membuatnya di menu Chat Nakes.</p>' : '');
+    el.innerHTML = j.hasil.map(a => `<button class="lgitem" data-a="pilih" data-id="${esc(a.id)}" data-n="${esc(a.nama)}"><b>${esc(a.nama)}</b><em>Pilih</em></button>`).join('')
+      || (peran === 'peserta' && q.length >= 3 ? '<p class="lgnote">Nama tidak ditemukan. Hubungi panitia.</p>' : '');
   } catch (e) { toast(e.message); }
 }
 
@@ -310,7 +309,7 @@ function pPeserta() {
     ${pr ? `<div class="peringatan">${pr.disimpan ? `${pr.masuk.length} peserta dimasukkan.` : `${pr.masuk.length} siap dimasukkan.`} ${pr.sudah.length} sudah terdaftar. ${pr.tidak.length} tidak ditemukan. ${pr.ganda.length} namanya ganda.</div>
       ${pr.tidak.length ? `<p><b>Tidak ditemukan:</b> ${pr.tidak.map(esc).join(', ')}</p>` : ''}
       ${pr.ganda.map(g => `<p><b>${esc(g.cari)}</b> cocok dengan: ${g.pilihan.map(esc).join(' / ')}. Ganti barisnya dengan kode (mis. m12) lalu periksa lagi.</p>`).join('')}` : ''}</div>
-  <form class="kartu isian" data-f="tambah"><h3>Peserta yang tidak ikut Forum Surau</h3><label>Nama lengkap<input type="text" name="nama" required></label><button class="btn">Tambah dan buat PIN</button></form>${kartuNakes()}` : ''}
+  <form class="kartu isian" data-f="tambah"><h3>Peserta yang tidak ikut Forum Surau</h3><label>Nama lengkap<input type="text" name="nama" required></label><button class="btn">Tambah dan buat PIN</button></form>` : ''}
   ${S.pin ? `<div class="peringatan">PIN baru untuk ${esc(S.pin.nama)}: <b>${esc(S.pin.pin)}</b>. Catat sekarang, tidak ditampilkan lagi. <button class="btn sm" data-a="tutuppin">Sudah dicatat</button></div>` : ''}
   <div class="sec-t">Peserta SLS (${aktif().length})</div>${kotakCari()}
   ${d.peserta.map(p => `<div class="kartu baris" data-nama="${esc(p.nama.toLowerCase())}"><b>${esc(p.nama)}${p.aktif ? '' : ' (dikeluarkan)'}</b>${d.kelola ? `<span><select class="pilih-jk" data-id="${esc(p.id)}" aria-label="Ikhwan atau akhwat">${[['', 'Belum diisi'], ['L', 'Ikhwan'], ['P', 'Akhwat']].map(([v, n]) => `<option value="${v}"${(p.jk || '') === v ? ' selected' : ''}${v ? '' : ' disabled'}>${n}</option>`).join('')}</select> <button class="btn sm" data-a="reset" data-id="${esc(p.id)}">Reset PIN</button> <button class="btn sm" data-a="aktif" data-id="${esc(p.id)}" data-v="${p.aktif ? 0 : 1}">${p.aktif ? 'Keluarkan' : 'Masukkan lagi'}</button></span>` : ''}</div>`).join('') || '<p class="lgnote">Belum ada peserta.</p>'}`;
@@ -376,10 +375,12 @@ function vPanitia() {
   const d = S.d;
   if (d.nakes && S.tab === 'beranda') S.tab = 'chat'; // halaman awal Nakes adalah chat
   if (d.nakes) return kerangka([['chat', 'Chat peserta', pChat, d.belum || 0], ['info', 'Beranda', berandaNakes]].concat(d.galeri ? [['galeri', 'Galeri', vGaleri]] : [], [['ibadah', 'Ibadah', vIbadah]]), 'Tenaga kesehatan');
-  const menu = [['beranda', 'Beranda', berandaPanitia], ['peserta', 'Peserta', pPeserta], ['jadwal', 'Jadwal wawancara', pJadwal]]
+  // Nakes memakai akun Medik, jadi menu chatnya ditaruh paling depan
+  const medik = d.chat === 'balas';
+  const menu = [['beranda', 'Beranda', berandaPanitia]].concat(medik ? [['chat', 'Chat peserta', pChat, d.belum || 0]] : [], [['peserta', 'Peserta', pPeserta], ['jadwal', 'Jadwal wawancara', pJadwal]])
     .concat(d.isian && d.isian.length ? [['isian', 'Isian peserta', pIsian]] : [])
     .concat(d.kelola || (d.kiriman && tahapKiriman().length) ? [['kiriman', 'Kiriman peserta', pKiriman]] : [])
-    .concat(d.chat ? [['chat', 'Chat Nakes', pChat, d.chat === 'balas' ? d.belum || 0 : 0]] : [])
+    .concat(d.chat && !medik ? [['chat', 'Chat Nakes', pChat]] : [])
     .concat(d.kelola ? [['nilai', 'Penilaian', pNilai], ['tahap', 'Tahapan', pTahap], ['umum', 'Pengumuman', pUmum]] : d.unggah ? [['umum', 'Pengumuman', pMaklumat]] : [])
     .concat(d.galeri ? [['galeri', 'Galeri', vGaleri]] : [])
     .concat(d.aturSembunyi ? [['tampilan', 'Atur tampilan', pTampilan, (d.laporanAnonim || []).length]] : [])
@@ -391,7 +392,7 @@ function render() {
   const y = scrollY;
   document.documentElement.classList.toggle('dasbor', !!S.d);
   $('#app').innerHTML = !S.d ? vMasuk() : S.d.me.role === 'peserta' ? (S.isi ? `<div class="ds-form">${vIsi()}</div>` : vPeserta()) : vPanitia();
-  if (!S.d && !S.pilih && S.lg !== 'peserta' && window.SELEKSI_API) cari('');
+  if (!S.d && !S.pilih && S.lg === 'panitia' && window.SELEKSI_API) cari('');
   saring(); scrollTo(0, y);
   // di layar sempit daftar tab digeser supaya tab yang sedang dibuka tetap terlihat
   const tab = document.querySelector('.ds-nav [aria-selected="true"]');
@@ -479,7 +480,7 @@ document.addEventListener('submit', e => {
   jalankan(async () => {
     if (jenis === 'isiform') return kirimIsian(false);
     if (jenis === 'login') {
-      const j = await api('login', { role: S.lg === 'peserta' ? 'peserta' : 'panitia', id: S.pilih.id, pin: x.pin });
+      const j = await api('login', { role: S.lg, id: S.pilih.id, pin: x.pin });
       S.token = j.token; simpan('sls_seleksi_token', j.token); S.pilih = null; S.tab = 'beranda'; await muat(); scrollTo(0, 0);
       if (j.token && S.d.me.role === 'peserta' && (S.d.maklumat || []).some(m => !mkDitutup().includes(m.kode))) bunyikan('pengumuman');
     }
