@@ -28,9 +28,13 @@ const NASKAH = {
   'pandu-tahapan': 'Ini urutan tahap seleksi beserta petunjuknya. Perhatikan tanggalnya.',
   'pandu-ujian': 'Sebelum mulai, siapkan internet dan tempat yang tenang. Jangan keluar dari halaman. Pada kali ketiga, jawabanmu terkirim otomatis.',
   'pandu-fisik': 'Lakukan pemanasan dulu. Kalau pusing, sesak, atau nyeri dada, berhenti dan segera minta bantuan.',
-  'ingat-pagi': 'Selamat pagi! Jangan lupa dzikir pagi dan amalan harimu.',
-  'ingat-sore': 'Sudah sore. Waktunya dzikir petang, lalu cek amalan yang belum.',
-  'ingat-malam': 'Amalanmu belum terisi. Isi sekarang, sebelum pukul sepuluh malam.',
+  'ingat-pagi': 'Selamat pagi, Sanak! Jangan lupa dzikir pagi, dan mulai amalan yaumimu hari ini.',
+  'ingat-siang': 'Sudah siang. Jaga salatmu tepat waktu, dan cicil amalan yang bisa dikerjakan sekarang.',
+  'ingat-sore': 'Sudah sore. Waktunya dzikir petang, lalu cek amalan yaumi yang belum.',
+  'ingat-malam': 'Amalan yaumimu hari ini belum terisi. Isi sekarang, sebelum pukul sepuluh malam.',
+  'ingat-terakhir': 'Sebentar lagi amalan yaumi ditutup pukul sepuluh malam. Yuk, isi sekarang juga!',
+  'notif-chat': 'Ada pesan baru di chat kesehatan. Yuk, dibuka.',
+  'notif-anonim': 'Ada pesan anonim baru untukmu.',
   'terkirim': 'Sudah terkirim. Terima kasih, Sanak!',
   'pengumuman': 'Ada pengumuman baru dari panitia. Dibaca dulu, ya.'
 };
@@ -45,7 +49,17 @@ function bunyikan(kode, lalu) {
   const m = typeof MU !== 'undefined' && MU.a && !MU.a.paused ? MU.a : null;
   if (m) m.volume = 0.15;
   pemutarSuara.onended = () => { if (m) m.volume = 0.7; if (lalu) bunyikan(lalu); };
-  pemutarSuara.play().catch(() => { if (m) m.volume = 0.7; }); // peramban menolak suara sebelum halaman disentuh
+  // peramban menolak suara sebelum halaman disentuh: diputar pada sentuhan pertama, asal belum lewat dua menit
+  pemutarSuara.play().catch(e => { if (m) m.volume = 0.7; if (e.name === 'NotAllowedError') tertunda = { kode, lalu, w: Date.now() }; });
+}
+let tertunda = null;
+document.addEventListener('pointerup', () => { const t = tertunda; tertunda = null; if (t && Date.now() - t.w < 120000) bunyikan(t.kode, t.lalu); });
+const ingatJam = j => j < 11 ? 'ingat-pagi' : j < 15 ? 'ingat-siang' : j < 18 ? 'ingat-sore' : j < 21 ? 'ingat-malam' : j < 22 ? 'ingat-terakhir' : ''; // sesudah pukul 22 isian sudah tutup
+// suara yang menemani notifikasi, menurut halaman yang dituju notifikasinya
+let ingatW = 0;
+function suaraNotif(tab) {
+  if (tab === 'amalan') { if (Date.now() - ingatW < 20 * 60000) return; ingatW = Date.now(); return bunyikan(ingatJam(new Date(Date.now() + 7 * 3600e3).getUTCHours())); }
+  bunyikan({ chat: 'notif-chat', anonim: 'notif-anonim', beranda: 'pengumuman' }[tab]);
 }
 // tombol panduan hanya muncul kalau rekamannya sudah ada
 const tombolPandu = tab => SUARA_ADA.includes('pandu-' + tab) ? `<button class="btn sm" data-suara="pandu-${tab}">Dengarkan panduan</button>` : '';

@@ -11,9 +11,14 @@ async function tanya() {
     const j = await r.json(); return j.ok ? j : null;
   } catch (e) { return null; }
 }
+// rekaman suara hanya bisa diputar oleh web yang masih terbuka; cukup satu jendela
+async function bunyi(tab) {
+  const semua = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const c = semua.find(x => x.visibilityState === 'visible') || semua[0]; if (c) c.postMessage({ bunyi: tab });
+}
 self.addEventListener('push', e => e.waitUntil(tanya().then(j => {
   const tab = j ? j.tab : 'beranda';
-  return self.registration.showNotification('SLS 2027 Chapter Padang', { body: j ? j.teks : 'Ada pemberitahuan baru. Ketuk untuk membuka.', icon: 'icon-192.png', badge: 'icon-192.png', tag: tab, renotify: true, data: { tab } });
+  return Promise.all([self.registration.showNotification('SLS 2027 Chapter Padang', { body: j ? j.teks : 'Ada pemberitahuan baru. Ketuk untuk membuka.', icon: 'icon-192.png', badge: 'icon-192.png', tag: tab, renotify: true, data: { tab } }), bunyi(tab)]);
 })));
 self.addEventListener('notificationclick', e => {
   e.notification.close();

@@ -269,7 +269,7 @@ function keluarFitur() { AN = anonBaru(); GL.isi = null; BK.img = null; lupakanM
 // pengingat saat web terbuka; waktu web tertutup, notifikasinya dikirim server
 setInterval(() => {
   if (!S.d || S.d.me.role !== 'peserta' || S.isi || !terlihat('amalan')) return;
-  const h = (S.d.isian || []).find(f => f.harian), j = jamTeks(Date.now()).slice(0, 5), kode = { '05:30': 'ingat-pagi', '16:30': 'ingat-sore', '20:30': 'ingat-malam' }[j];
+  const h = (S.d.isian || []).find(f => f.harian), j = jamTeks(Date.now()).slice(0, 5), kode = { '05:30': 'ingat-pagi', '12:30': 'ingat-siang', '16:30': 'ingat-sore', '20:30': 'ingat-malam', '21:30': 'ingat-terakhir' }[j];
   if (!kode || !h || !h.buka || h.terkirim || ingatTerakhir === j) return;
-  ingatTerakhir = j; toast(NASKAH[kode]); bunyikan(kode);
+  ingatTerakhir = j; toast(NASKAH[kode]); if (Date.now() - ingatW > 20 * 60000) { ingatW = Date.now(); bunyikan(kode); }
 }, 20000);

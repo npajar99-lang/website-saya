@@ -6,6 +6,7 @@ const chatBaru = () => ({ peserta: '', pesan: null, utas: null, v: '', draf: {},
 S.chat = S.chat || chatBaru();
 S.push = ''; // '' belum diperiksa, 'aktif', atau 'mati'
 let mauChat = location.hash === '#chat', mauTab = (/^#(amalan|anonim|beranda)$/.exec(location.hash) || [])[1] || '';
+let notifAwal = (/^#(chat|amalan|anonim|beranda)$/.exec(location.hash) || [])[1] || ''; // web dibuka dari notifikasi
 function bukaTab(t) { if (t === 'chat') return S.d.chat && bukaChat(); if (S.d.me.role !== 'peserta') t = 'beranda'; return t === 'amalan' ? bukaAmalan() : t === 'anonim' ? bukaAnonim() : (S.tab = 'beranda', jalankan(muat)); }
 
 const staf = () => S.d && S.d.me.role !== 'peserta';
@@ -200,11 +201,13 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); e.target.form.requestSubmit();
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+  if (e.data && e.data.bunyi) return S.d ? suaraNotif(e.data.bunyi) : undefined;
   const t = e.data && e.data.buka; if (!t) return;
   if (S.d) { if (!S.isi) bukaTab(t); } else if (t === 'chat') mauChat = true; else mauTab = t;
 });
 
 setInterval(() => {
+  if (S.d && notifAwal) { const n = notifAwal; notifAwal = ''; AV.sapa = true; suaraNotif(n); }
   if (S.d && mauTab) { const t = mauTab; mauTab = ''; history.replaceState(null, '', location.pathname); if (!S.isi) bukaTab(t); }
   if (!S.d || !S.d.chat) return;
   sinkronPush();

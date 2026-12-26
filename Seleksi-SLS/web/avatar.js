@@ -46,6 +46,6 @@ function pasangAvatar() {
   } else if (AV.k.parentNode !== w) w.appendChild(AV.k);
   if (AV.jk !== jk) { AV.a.ganti(jk); AV.jk = jk; }
   const s = suasanaKini(); AV.k.setAttribute('aria-label', `Avatar ${s.s}`); AV.a.suasana(s.s);
-  if (AV.kode !== s.kode) { const awal = !AV.kode; AV.kode = s.kode; const j = jamWib(); if (awal) bunyikan(j >= 4 && j < 11 ? 'halo-pagi' : j < 18 && j >= 11 ? 'halo-siang' : 'halo-malam', s.kode); else { AV.a.loncat(); bunyikan(s.kode); } }
+  if (AV.kode !== s.kode) { const awal = !AV.kode; AV.kode = s.kode; const j = jamWib(); if (awal && (AV.sapa || notifAwal)) AV.sapa = false; else if (awal) bunyikan(j >= 4 && j < 11 ? 'halo-pagi' : j < 18 && j >= 11 ? 'halo-siang' : 'halo-malam', s.kode); else { AV.a.loncat(); bunyikan(s.kode); } }
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-av=ganti]')) { simpan('sls_avatar', jkAvatar() === 'L' ? 'P' : 'L'); render(); } });
