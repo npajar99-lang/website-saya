@@ -118,9 +118,9 @@ function berandaPeserta() {
     ${kartuAngka('Agenda terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'jadwal', 'tahapan')}
   </div>
   <div class="ds-dua">${terlihat('avatar') ? kartuAvatar() : kartuSambut(d.isian ? '<button class="btn fill sm" data-a="tab" data-v="isian">Buka isian</button>' : '')}<div class="ds-tumpuk">${kartuHitung()}${terlihat('ibadah') ? `<button class="ds-card ib-chip" data-ib="buka"><span><small>${esc(b.k.n)}</small><b>${b.nama} ${b.jam}</b></span><em id="ib-sisa">${sisaTeksSalat(b.ms)}</em></button>` : ''}</div></div>
-  ${kartuSlide()}
+  ${kartuPapan()}${kartuSlide()}
   <div class="ds-dua">${kartuTimeline()}${d.isian ? `<div class="ds-tumpuk"><section class="ds-card ds-tengah"><h3>Kelengkapan isian</h3>${cincin(terkirim, sekali.length)}<p>${terkirim} dari ${sekali.length} formulir terkirim</p></section>
-    <section class="ds-card"><h3>Perlu kamu kerjakan</h3>${perlu.map(f => `<div class="ds-tugas"><span>${esc(f.nama)}</span><button class="btn fill sm" data-a="bukaisian" data-id="${esc(f.id)}">${f.menit ? (f.mulai ? 'Lanjutkan' : 'Mulai') : 'Isi'}</button></div>`).join('') || '<p class="ds-kosong">Tidak ada isian yang menunggu.</p>'}</section>${kartuPapan()}</div>` : ''}</div>${kartuGaleri()}`;
+    <section class="ds-card"><h3>Perlu kamu kerjakan</h3>${perlu.map(f => `<div class="ds-tugas"><span>${esc(f.nama)}</span><button class="btn fill sm" data-a="bukaisian" data-id="${esc(f.id)}">${f.menit ? (f.mulai ? 'Lanjutkan' : 'Mulai') : 'Isi'}</button></div>`).join('') || '<p class="ds-kosong">Tidak ada isian yang menunggu.</p>'}</section></div>` : ''}</div>${kartuGaleri()}`;
 }
 function grafikFormulir() {
   const total = aktif().length;
@@ -151,11 +151,11 @@ function berandaPanitia() {
       : kartuAngka('Agenda terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'tahapan')}
   </div>
   <div class="ds-dua">${kartuSambut(`<button class="btn fill sm" data-a="tab" data-v="${d.isian && d.isian.length ? 'isian">Lihat jawaban peserta' : 'jadwal">Lihat jadwal wawancara'}</button>`)}${kartuHitung()}</div>
-  ${kartuSlide()}
-  <div class="ds-dua">${kartuTimeline()}<div class="ds-tumpuk">${d.isian && d.isian.length && total ? grafikFormulir() : ''}${grafikWawancara()}${kartuPapan()}</div></div>${kartuGaleri()}`;
+  ${kartuPapan()}${kartuSlide()}
+  <div class="ds-dua">${kartuTimeline()}<div class="ds-tumpuk">${d.isian && d.isian.length && total ? grafikFormulir() : ''}${grafikWawancara()}</div></div>${kartuGaleri()}`;
 }
 function berandaNakes() {
-  return `${kartuMaklumat()}<div class="ds-dua">${kartuTimeline()}<div class="ds-tumpuk">${kartuHitung()}${kartuPapan()}</div></div>${kartuSlide()}${kartuGaleri()}`;
+  return `${kartuMaklumat()}<div class="ds-dua">${kartuTimeline()}${kartuHitung()}</div>${kartuPapan()}${kartuSlide()}${kartuGaleri()}`;
 }
 
 /* ---------- kerangka ---------- */

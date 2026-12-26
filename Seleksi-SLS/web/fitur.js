@@ -81,12 +81,16 @@ setInterval(() => { if (S.d && $('#sl') && !SL.tahan && document.visibilityState
 document.addEventListener('pointerover', e => { SL.tahan = !!(e.pointerType === 'mouse' && e.target.closest && e.target.closest('#sl')); });
 
 /* ---------- papan amalan ---------- */
+const inisial = n => n.trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 function kartuPapan() {
   const p = S.d.papan; if (!p) return '';
-  const luar = p.saya && !p.atas.some(x => x.saya);
-  const baris = (pos, n, t, h, saya) => `<li class="${saya ? 'saya' : ''}"><b class="pp-pos p${pos}">${pos}</b><span>${esc(n)}${saya ? ' (kamu)' : ''}<small>${h} hari</small></span><b>${t}</b></li>`;
-  return `<section class="ds-card"><div class="ds-judul"><h3>Amalan teratas</h3><small>paling banyak 100 poin sehari</small></div>${p.atas.length ? `<ol class="pp">${p.atas.map(x => baris(x.pos, x.n, x.t, x.h, x.saya)).join('')}${luar ? baris(p.saya.pos, S.d.me.nama, p.saya.t, p.saya.h, true) : ''}</ol>` : '<p class="ds-kosong">Belum ada yang mengisi amalan.</p>'}
-  ${S.d.me.role === 'peserta' ? `<p class="pp-ket">${p.saya ? `Kamu di posisi ke-${p.saya.pos} dari ${p.jumlah} peserta` : 'Isi amalan hari ini untuk masuk papan'}</p>` : ''}</section>`;
+  const saya = p.saya, luar = saya && !p.atas.some(x => x.saya), kamu = x => x.saya ? ' (kamu)' : '';
+  // urutan berdiri: juara 2 di kiri, 1 di tengah, 3 di kanan
+  const tiang = [1, 0, 2].map(i => { const x = p.atas[i]; return `<li class="t${i + 1}${x && x.saya ? ' saya' : ''}">${x ? `<i>${esc(inisial(x.n))}</i><b>${esc(x.n)}${kamu(x)}</b><small>${x.t} poin</small>` : '<i class="kosong"></i><small>Belum terisi</small>'}<span>${x ? x.pos : i + 1}</span></li>`; }).join('');
+  const baris = (pos, n, t, aku) => `<li class="${aku ? 'saya' : ''}"><b class="pp-pos">${pos}</b><span>${esc(n)}</span><b>${t}</b></li>`;
+  const sisa = [3, 4].map(i => { const x = p.atas[i]; return x ? baris(x.pos, x.n + kamu(x), `${x.t} poin`, x.saya) : baris(i + 1, 'Belum terisi', '–'); }).join('');
+  return `<section class="ds-card pd"><div class="ds-judul"><h3>5 amalan teratas</h3><small>paling banyak 100 poin sehari</small></div><div class="pd-isi"><ol class="pd-tiang">${tiang}</ol><div><ol class="pp">${sisa}${luar ? baris(saya.pos, S.d.me.nama + ' (kamu)', `${saya.t} poin`, true) : ''}</ol>
+  ${S.d.me.role === 'peserta' ? `<p class="pp-ket">${saya ? `Kamu di posisi ke-${saya.pos} dari ${p.jumlah} peserta` : 'Isi amalan harianmu untuk masuk papan'}</p>` : ''}</div></div></section>`;
 }
 
 /* ---------- galeri ---------- */

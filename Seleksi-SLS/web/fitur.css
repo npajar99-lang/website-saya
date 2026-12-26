@@ -32,7 +32,17 @@
 .pp li span{flex:1;min-width:0;font-weight:700}.pp li small{display:block;color:var(--abu);font-weight:400}
 .pp li.saya{background:#fdf1e3}
 .pp-pos{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#f3eeee;font-size:.9rem}
-.pp-pos.p1{background:#f1b72f}.pp-pos.p2{background:#cfd3da}.pp-pos.p3{background:#dfa071}
+.pd{margin-bottom:16px}
+.pd-isi{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center}
+.pd-tiang{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.pd-tiang li{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.pd-tiang i{width:56px;height:56px;display:grid;place-items:center;border-radius:50%;font:800 1.15rem var(--display);background:#f3eeee;color:var(--merah);border:3px solid #cfd3da;margin-bottom:6px}
+.pd-tiang i.kosong{border-style:dashed}
+.pd-tiang b{line-height:1.25;overflow-wrap:break-word;max-width:100%}.pd-tiang small{color:var(--abu)}
+.pd-tiang li.saya b{color:var(--merah)}
+.pd-tiang span{display:grid;place-items:center;width:100%;margin-top:8px;border-radius:14px 14px 0 0;font:800 1.7rem var(--display);color:#fff}
+.pd-tiang .t1 span{height:112px;background:#8e1219;color:#ffd978}.pd-tiang .t2 span{height:80px;background:#a8383d}.pd-tiang .t3 span{height:56px;background:#b9565a}
+.pd-tiang .t1 i{width:68px;height:68px;border-color:#f1b72f}.pd-tiang .t3 i{border-color:#dfa071}
 .pp-ket{margin-top:10px;padding-top:10px;border-top:1px solid var(--garis);font-weight:700;color:var(--merah)}
 
 .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-bottom:14px}
@@ -78,6 +88,7 @@ details.kartu>.isian{margin-top:12px}
 .isian .bk-pilih{font-weight:700}
 
 @media (max-width:820px){
+  .pd-isi{grid-template-columns:minmax(0,1fr);gap:14px}.pd-tiang b{font-size:.88rem}
   .av-kartu{grid-template-columns:minmax(0,1fr)}.av-panggung{order:-1;min-height:250px}
   .av-balon::after{right:auto;left:26px;top:-9px;margin:0;border:0 solid transparent;border-width:0 9px 10px;border-bottom-color:#fdf1e3}
   .sl{aspect-ratio:4/3}.gl{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
