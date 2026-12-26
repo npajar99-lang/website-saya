@@ -36,12 +36,15 @@ const NASKAH = {
 };
 const suaraAktif = () => simpan('sls_suara') !== '0';
 let pemutarSuara = null;
-function bunyikan(kode) {
-  if (!suaraAktif() || !SUARA_ADA.includes(kode)) return;
+// "lalu" diputar sesudah kode pertama selesai
+function bunyikan(kode, lalu) {
+  if (!suaraAktif()) return;
+  if (!SUARA_ADA.includes(kode)) { if (lalu) bunyikan(lalu); return; }
   if (pemutarSuara) pemutarSuara.pause();
   pemutarSuara = new Audio(`suara/${kode}.mp3`);
   const m = typeof MU !== 'undefined' && MU.a && !MU.a.paused ? MU.a : null;
-  if (m) { m.volume = 0.15; pemutarSuara.onended = () => { m.volume = 0.7; }; }
+  if (m) m.volume = 0.15;
+  pemutarSuara.onended = () => { if (m) m.volume = 0.7; if (lalu) bunyikan(lalu); };
   pemutarSuara.play().catch(() => { if (m) m.volume = 0.7; }); // peramban menolak suara sebelum halaman disentuh
 }
 // tombol panduan hanya muncul kalau rekamannya sudah ada

@@ -26,7 +26,7 @@ function tanyaUjian(f) {
     <ul><li>Jangan pindah tab atau aplikasi, keluar layar penuh, atau memuat ulang. Setiap kejadian dicatat.</li>
     <li><b>Pada kali ke-${f.maksKeluar}, jawabanmu langsung terkirim apa adanya</b> dan ujian selesai.</li>
     <li>Nyalakan mode Jangan Ganggu.</li></ul>
-    <div class="baris"><button type="button" class="btn" data-uj="batal">Nanti saja</button><button type="button" class="btn fill" data-uj="mulai">Saya mengerti, ${f.mulai ? 'lanjutkan' : 'mulai'}</button></div>`);
+    ${tombolPandu('ujian')}<div class="baris"><button type="button" class="btn" data-uj="batal">Nanti saja</button><button type="button" class="btn fill" data-uj="mulai">Saya mengerti, ${f.mulai ? 'lanjutkan' : 'mulai'}</button></div>`);
   t.onclick = e => {
     const a = (e.target.closest('[data-uj]') || {}).dataset;
     if (!a) return;

@@ -146,7 +146,7 @@ function kontrol(q) {
 const sisaTeks = () => { const s = Math.max(0, Math.round((S.isi.akhir - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function vIsi() {
   const f = S.isi;
-  return `<div class="ghead"><div><h2>${esc(f.nama)}</h2><p>${esc(f.info)}</p></div></div>
+  return `<div class="ghead"><div><h2>${esc(f.nama)}</h2><p>${esc(f.info)}</p></div></div>${f.id === 'fisik' ? tombolPandu('fisik') : ''}
   ${f.akhir ? `<div class="timer">Sisa waktu <b id="sisa">${sisaTeks()}</b></div>` : ''}
   <form data-f="isiform" novalidate>${f.butir.map(q => q.t === 'bagian'
     ? `<div class="sec-t">${esc(q.q)}</div>${q.ket ? `<p class="hint ket">${esc(q.ket)}</p>` : ''}`
@@ -194,6 +194,7 @@ async function kirimIsian(otomatis) {
   simpan(kunciDraf(), null);
   const paksa = f.maks && f.keluar >= f.maks;
   S.isi = null; akhiriJaga(); await muat(); scrollTo(0, 0); toast(paksa ? `Jawaban dikirim otomatis karena keluar halaman ${f.keluar} kali.` : 'Terkirim ke panitia.');
+  bunyikan('terkirim');
 }
 setInterval(() => {
   const f = S.isi;
