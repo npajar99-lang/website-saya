@@ -42,6 +42,34 @@ async function cari(q) {
   } catch (e) { toast(e.message); }
 }
 
+// Baris yang berisi tautan menjadi tombol; tulisan di baris itu jadi nama tombolnya.
+function petunjuk(teks) {
+  return String(teks || '').split('\n').map(b => {
+    const url = (b.match(/https:\/\/\S+/) || [])[0];
+    if (!url) return esc(b) + '\n';
+    const nama = b.replace(url, '').replace(/[\s:–-]+$/, '').trim();
+    return `<a class="btn fill sm tombol" href="${esc(url)}" target="_blank" rel="noopener">${esc(nama || 'Buka tautan')}</a>`;
+  }).join('');
+}
+
+/* ---------- susunan tahap ---------- */
+const SOP_WAWANCARA = ['Hubungi pewawancara 1 jam sebelum jadwal.', 'Masuk ruang paling lambat 5 menit sebelum mulai.', 'Kamera aktif dan berpakaian rapi.', 'Jaga kesopanan dan hindari bahasa yang menyinggung SARA.', 'Cari tempat yang tenang dan pastikan internet stabil.'].join('\n');
+const TAHAP_BAHAN = [['komitmen', 'Surat komitmen & konfirmasi kehadiran'], ['mcu', 'Medical check-up (MCU)'], ['amyau', 'Amalan yaumi & pembiasaan fisik'], ['tm', 'Technical meeting']];
+const tahapKosong = (id, nama) => ({ id, nama, mulai: '', selesai: '', tampil: false, kirim: false, info: '', tautan: '' });
+// Isian yang belum disimpan dibaca dulu supaya tidak hilang saat daftar digambar ulang.
+function bacaFormTahap() {
+  return [...document.querySelectorAll('form[data-f=tahap] fieldset')].map(k => {
+    const v = n => k.querySelector(`[name=${n}]`);
+    return { id: k.dataset.id, nama: v('nama').value, mulai: v('mulai').value, selesai: v('selesai').value, info: v('info').value, tautan: v('tautan').value, tampil: v('tampil').checked, kirim: v('kirim').checked };
+  });
+}
+function susunBahan(list) {
+  TAHAP_BAHAN.forEach(([id, nama]) => { if (!list.some(t => t.id === id) && list.length < 10) list.push(tahapKosong(id, nama)); });
+  const w = list.find(t => t.id === 'wawancara');
+  if (w && (!w.info.trim() || /^Jadwalmu muncul di halaman ini/.test(w.info))) w.info = 'Jadwalmu muncul di halaman ini setelah diisi panitia.\n' + SOP_WAWANCARA;
+  return list;
+}
+
 /* ---------- kiriman peserta ---------- */
 const MAKS_BERKAS = 10 * 1024 * 1024;
 const ukuran = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
@@ -83,7 +111,7 @@ function vPeserta() {
   ${d.hasil ? `<div class="kartu utama"><h3>${d.hasil.putusan === 'lulus' ? 'Kamu dinyatakan LOLOS' : 'Pengumuman: belum lolos'}</h3><p>${esc(d.hasil.pesan)}</p></div>` : ''}
   <div class="kartu utama"><h3>Jadwal wawancaramu</h3>${j && j.tgl ? `<div class="pdata"><div><small>Tanggal</small><b>${tgl(j.tgl)}</b></div><div><small>Jam (WIB)</small><b>${esc(j.jam) || 'menyusul'}</b></div><div><small>Pewawancara</small><b>${esc(j.pw) || 'menyusul'}</b></div><div><small>Tempat / tautan</small>${j.tempat ? ruang(j.tempat) : '<b>menyusul</b>'}</div></div>` : '<p>Belum ada jadwal. Cek lagi setelah panitia mengisinya.</p>'}</div>
   <div class="sec-t">Tahapan seleksi</div>
-  ${d.tahap.map(t => `<div class="kartu"><h3>${esc(t.nama)}</h3><p><b>${rentang(t)}</b></p><p>${esc(t.info)}</p>${t.tautan ? `<p><a class="btn fill sm" href="${esc(t.tautan)}" target="_blank" rel="noopener">Buka tautan</a></p>` : ''}${kirimanTahap(t)}</div>`).join('')}`;
+  ${d.tahap.map(t => `<div class="kartu"><h3>${esc(t.nama)}</h3><p><b>${rentang(t)}</b></p><p>${petunjuk(t.info)}</p>${t.tautan ? `<p><a class="btn fill sm" href="${esc(t.tautan)}" target="_blank" rel="noopener">Buka tautan</a></p>` : ''}${kirimanTahap(t)}</div>`).join('')}`;
 }
 
 /* ---------- panitia ---------- */
@@ -142,11 +170,14 @@ function pKiriman() {
   ${belum.length ? `<div class="sec-t">Belum mengirim (${belum.length})</div><div class="kartu"><p>${belum.map(p => esc(p.nama)).join(', ')}</p></div>` : ''}`;
 }
 function pTahap() {
-  return `<form data-f="tahap"><p class="hint">Yang ditulis di sini tampil di halaman peserta. Tautan harus diawali https://</p>${S.d.tahap.map((t, i) => `<fieldset class="kartu" data-i="${i}"><div class="kol">
+  return `<form data-f="tahap"><p class="hint">Yang ditulis di sini tampil di halaman peserta. Untuk beberapa tautan, tulis satu per baris di Petunjuk, mis. <b>Form MCU: https://...</b> (tiap baris jadi tombol).</p>
+    <div class="baris" style="justify-content:flex-start"><button type="button" class="btn sm" data-a="susunbahan">Tambah tahap sesuai bahan seleksi</button><button type="button" class="btn sm" data-a="tambahtahap">Tambah tahap kosong</button></div>
+    ${S.d.tahap.map(t => `<fieldset class="kartu" data-id="${esc(t.id)}"><div class="kol">
     <label>Nama tahap<input type="text" name="nama" value="${esc(t.nama)}"></label><label>Mulai<input type="date" name="mulai" value="${esc(t.mulai)}"></label><label>Selesai<input type="date" name="selesai" value="${esc(t.selesai)}"></label></div>
-    <div class="isian" style="max-width:none;margin-top:8px"><label>Petunjuk<textarea name="info">${esc(t.info)}</textarea></label><label>Tautan (mis. soal asesmen)<input type="url" name="tautan" value="${esc(t.tautan)}"></label>
+    <div class="isian" style="max-width:none;margin-top:8px"><label>Petunjuk<textarea name="info" rows="5">${esc(t.info)}</textarea></label><label>Tautan utama (boleh kosong)<input type="url" name="tautan" value="${esc(t.tautan)}"></label>
     <label style="display:flex;gap:8px"><input type="checkbox" name="tampil" ${t.tampil ? 'checked' : ''}> Tampilkan ke peserta</label>
-    <label style="display:flex;gap:8px"><input type="checkbox" name="kirim" ${t.kirim !== false ? 'checked' : ''}> Terima kiriman dari peserta</label></div></fieldset>`).join('')}<button class="btn fill">Simpan tahapan</button></form>`;
+    <label style="display:flex;gap:8px"><input type="checkbox" name="kirim" ${t.kirim !== false ? 'checked' : ''}> Terima kiriman dari peserta</label>
+    <div><button type="button" class="btn sm" data-a="hapustahap" data-id="${esc(t.id)}">Hapus tahap</button></div></div></fieldset>`).join('')}<button class="btn fill">Simpan tahapan</button></form>`;
 }
 function pUmum() {
   const u = S.d.umum, v = Object.values(S.d.putusan);
@@ -188,6 +219,18 @@ document.addEventListener('click', e => {
   if (a === 'keluar') return keluar();
   if (a === 'segarkan') return jalankan(async () => { await muat(); toast('Data terbaru dimuat.'); });
   if (a === 'tab') { S.tab = v; S.cari = ''; render(); return v === 'kiriman' ? jalankan(muat) : undefined; }
+  if (a === 'susunbahan' || a === 'tambahtahap' || a === 'hapustahap') {
+    const list = bacaFormTahap();
+    if (a === 'hapustahap') {
+      if (list.length < 2) return toast('Minimal satu tahap.');
+      if (!confirm('Hapus tahap ini? Berlaku setelah disimpan.')) return;
+      S.d.tahap = list.filter(t => t.id !== id);
+    } else {
+      if (list.length >= 10) return toast('Paling banyak 10 tahap.');
+      S.d.tahap = a === 'susunbahan' ? susunBahan(list) : list.concat(tahapKosong('t' + Date.now().toString(36), 'Tahap baru'));
+    }
+    render(); return toast('Belum tersimpan. Tekan "Simpan tahapan".');
+  }
   if (a === 'unduh') return jalankan(() => unduh(id));
   if (a === 'hapuskirim') { if (!confirm('Hapus kiriman ini?')) return; return jalankan(async () => { await api('hapusKiriman', { kode: id }); await muat(); toast('Kiriman dihapus.'); }); }
   if (a === 'pilihtahap') { S.tahap = v; return render(); }
@@ -238,7 +281,8 @@ document.addEventListener('submit', e => {
       toast('Nilai disimpan.');
     }
     if (jenis === 'tahap') {
-      const list = [...f.querySelectorAll('fieldset')].map((k, i) => { const v = n => k.querySelector(`[name=${n}]`); return { id: S.d.tahap[i].id, nama: v('nama').value, mulai: v('mulai').value, selesai: v('selesai').value, info: v('info').value, tautan: v('tautan').value, tampil: v('tampil').checked, kirim: v('kirim').checked }; });
+      const list = bacaFormTahap();
+      if (list.some(t => /docs\.google\.com\/forms\/d\/(?!e\/)\S+\/edit/.test(t.info + ' ' + t.tautan))) return toast('Ada tautan editor Google Form (/edit). Pakai tautan dari tombol Kirim.');
       await api('tahap', { list }); await muat(); toast('Tahapan disimpan.');
     }
     if (jenis === 'umum') {
