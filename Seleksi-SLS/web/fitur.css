@@ -221,6 +221,7 @@ a.btn{text-decoration:none;text-align:center}
 .br-daftar{padding-block:4px}
 .br{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid #f0ebea}
 .br:last-child{border-bottom:0}
+.br.pw{grid-template-columns:minmax(0,1fr) auto auto}.br-tombol{display:flex;flex-wrap:wrap;gap:8px}
 .br.satu{grid-template-columns:minmax(0,1fr) auto;min-height:62px}
 .br-isi{display:grid;gap:5px;min-width:0}.br-isi>b{line-height:1.3}
 .br-isi small{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;color:var(--abu);font-size:.86rem}
@@ -260,6 +261,7 @@ input[type=radio],input[type=checkbox]{accent-color:#a3161c}
   .br:not(.satu){grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px}
   .br:not(.satu)>.br-isi{grid-column:1/-1}
   .br:not(.satu)>.mn{grid-column:4}
+  .br.pw{grid-template-columns:minmax(0,1fr) auto}.br.pw>.br-isi{grid-column:1}.br.pw>.mn{grid-column:2;grid-row:1}.br.pw>.br-tombol{grid-column:1/-1;flex-wrap:nowrap;gap:6px}.br.pw:not(.satu) .btn{flex:1 1 auto;padding:8px 3px;font-size:.8rem}
   .br:not(.satu) .btn{padding:7px 10px;font-size:.87rem}
   .br .sk span{min-width:0}.br .sk{flex-direction:row-reverse}
 }

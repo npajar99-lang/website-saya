@@ -84,6 +84,10 @@ document.addEventListener('click', e => {
     DEMO.pesan = '1'; tampilIsi(halamanPesan(`Assalamu'alaikum, ${p.nama}. Mohon isi jam yang Kakak bisa untuk wawancara SLS 2027 lewat tautan pribadi ini:\n${tautanPw(p)}\n\nMohon tidak diteruskan ke orang lain. Terima kasih.`)); return scrollTo(0, 0);
   }
   const a = e.target.closest('a[href]'); if (!a) return;
+  if (a.href.includes('#pw=')) {
+    e.preventDefault(); if (!a.closest('[data-pw=pw1]')) return toast('Di demo ini pakai Nur Aini. Di web asli, halaman semua pewawancara bisa dibuka.');
+    return jalankan(() => ke(DEMO.langkah < 4 ? 1 : 4));
+  }
   if (/^https:\/\/wa\.me\//.test(a.href)) {
     e.preventDefault();
     if (S.d && S.d.me.role === 'peserta') return jalankan(() => ke(3));

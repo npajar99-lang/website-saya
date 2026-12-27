@@ -90,15 +90,15 @@ async function kirimNotulensi() {
 
 /* ---------- Kapro dan SC: membagikan tautan ---------- */
 const tautanPw = p => `${location.origin}${location.pathname}#pw=${p.kunci}`;
-const barisPw = p => `<div class="br" data-pw="${esc(p.id)}"><div class="br-isi"><b>${esc(p.nama)}</b><small>${p.siap ? `<span>${jumlahJam(p.bisa)} jam di ${Object.keys(p.bisa).length} hari</span>` : ''}${p.tautan ? `<span class="utuh">${esc(p.tautan.replace(/^https:\/\//, '').replace(/\?.*$/, ''))}</span>` : '<em>link Gmeet belum ada</em>'}</small></div>
-    <button type="button" class="btn sm" data-nt="salin" data-id="${esc(p.id)}">Salin Tautan</button>${p.tautan ? `<a class="btn sm" href="${esc(p.tautan)}" target="_blank" rel="noopener">Link Gmeet</a>` : '<span></span>'}
+const barisPw = p => `<div class="br pw" data-pw="${esc(p.id)}"><div class="br-isi"><b>${esc(p.nama)}</b><small>${p.siap ? `<span>${jumlahJam(p.bisa)} jam di ${Object.keys(p.bisa).length} hari</span>` : ''}${p.tautan ? `<span class="utuh">${esc(p.tautan.replace(/^https:\/\//, '').replace(/\?.*$/, ''))}</span>` : '<em>link Gmeet belum ada</em>'}</small></div>
+    <div class="br-tombol"><a class="btn sm" href="${esc(tautanPw(p))}" target="_blank" rel="noopener">Tautan Notulensi</a><button type="button" class="btn sm" data-nt="salin" data-id="${esc(p.id)}">Salin Tautan</button>${p.tautan ? `<a class="btn sm" href="${esc(p.tautan)}" target="_blank" rel="noopener">Link Gmeet</a>` : ''}</div>
     ${menuLain(`<button type="button" data-jm="buka" data-id="${esc(p.id)}">${p.siap ? 'Lihat Jam' : 'Isikan Jam'}</button><button type="button" data-nt="kunci" data-id="${esc(p.id)}">Buat Tautan Pribadi Baru</button>`, p.nama)}</div>`;
 function kartuNotulensi(n) {
   const daftar = (S.d.pewawancara || []).filter(p => p.aktif && p.kunci);
   if (!n || !n.web) return '';
   const siap = daftar.filter(p => p.siap), cukup = [['L', 'Ikhwan'], ['P', 'Akhwat']].map(([k, nama]) => ({ nama, jam: siap.filter(p => p.jk === k).reduce((t, p) => t + jumlahJam(p.bisa), 0), orang: aktif().filter(p => p.jk === k).length }));
   return `<details class="kartu" id="kartu-not"${S.bukaNot === undefined ? (siap.length < daftar.length ? ' open' : '') : S.bukaNot ? ' open' : ''}><summary><b>Jam dan Link Gmeet Pewawancara</b> <small>${siap.length} dari ${daftar.length} sudah mengisi jam</small></summary>
-  <p class="hint">Peserta hanya bisa memilih jam yang sudah diisi pewawancara. Salin tautan pribadi tiap pewawancara, lalu kirim ke orangnya. Tautan itu untuk mengisi jam dan notulensi.</p>
+  <p class="hint">Peserta hanya bisa memilih jam yang sudah diisi pewawancara. Tautan notulensi dipakai pewawancara untuk mengisi jam dan notulensi. SC juga bisa membukanya dari sini.</p>
   <div class="nt-cukup">${cukup.map(c => `<div><p><b>${c.nama}</b><span>${c.jam} jam untuk ${c.orang} peserta</span></p><span class="ds-bar"><i style="width:${c.orang ? Math.min(100, c.jam / c.orang * 100) : 100}%"></i></span><small>${c.jam < c.orang ? `Kurang ${c.orang - c.jam} jam` : 'Jam sudah cukup'}</small></div>`).join('')}</div>
   ${[['Belum Mengisi Jam', daftar.filter(p => !p.siap)], ['Sudah Mengisi Jam', siap]].filter(([, l]) => l.length).map(([judul, l]) => `<div class="br-judul">${judul} <span>${l.length}</span></div><div class="br-daftar">${l.map(barisPw).join('')}</div>`).join('')}</details>`;
 }
