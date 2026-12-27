@@ -23,13 +23,18 @@ const rentang = t => !t.mulai ? 'Tanggal menyusul' : (!t.selesai || t.selesai ==
 const tautan = s => /^https:\/\/\S+$/.test(s || '') ? `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s)}</a>` : esc(s);
 
 /* ---------- masuk ---------- */
+function hitungMasuk() {
+  const t = Date.now(), s = sasaran(t);
+  return s ? `<div class="msk-hitung"><small>${s.label}</small><b>${esc(s.judul)}</b><span>${s.tanggal}</span><div class="ds-hitung" id="ds-hitung" data-ke="${s.ke}">${angkaHitung(s.ke, t)}</div></div>` : '';
+}
 function vMasuk() {
-  const tabs = [['peserta', 'Peserta', 'Peserta SLS 2027'], ['panitia', 'Panitia', 'Per divisi']];
-  return `<div class="hero"><h2>Masuk</h2><p>Pakai PIN Forum Surau.</p></div>
-  <div class="lgtabs">${tabs.map(([k, t, s]) => `<button class="${S.lg === k ? 'on' : ''}" data-a="lg" data-v="${k}">${t}<small>${s}</small></button>`).join('')}</div>
-  ${S.pilih ? `<form class="kartu isian" data-f="login"><b>${esc(S.pilih.nama)}</b><label>PIN<input type="password" name="pin" autocomplete="current-password" required></label>
-    <div class="baris"><button type="button" class="btn sm" data-a="gantinama">Ganti nama</button><button class="btn fill">Masuk</button></div></form>`
-    : `${S.lg === 'peserta' ? '<div class="search"><input type="text" id="q" placeholder="Ketik namamu (minimal 3 huruf)" autocomplete="off"></div>' : ''}<div class="lglist" id="daftar"></div>`}`;
+  const kartu = S.pilih ? `<form data-f="login"><div class="msk-nama"><i aria-hidden="true">${esc(S.pilih.nama.trim()[0] || '')}</i><b>${esc(S.pilih.nama)}</b><button type="button" data-a="gantinama">Ganti</button></div>
+      <label class="msk-label" for="msk-pin">PIN</label><div class="msk-isi"><input type="password" id="msk-pin" name="pin" autocomplete="current-password" autocapitalize="characters" placeholder="Masukkan PIN" required><button type="button" data-a="lihatpin" aria-pressed="false">Lihat</button></div>
+      <button class="msk-tombol">Masuk</button><p class="msk-bantu">Lupa PIN? Hubungi panitia.</p></form>`
+    : `${S.lg === 'peserta' ? '<label class="msk-label" for="q">Nama</label><div class="msk-isi"><input type="text" id="q" placeholder="Ketik namamu, minimal 3 huruf" autocomplete="off"></div>' : '<p class="msk-label">Pilih divisi</p>'}<div class="lglist${S.lg === 'panitia' ? ' dua' : ''}" id="daftar"></div>`;
+  return `<div class="msk"><section class="msk-judul"><p>LMD 243 · Chapter Padang</p><h1>Sumatera Leadership Summit 2027</h1>${hitungMasuk()}</section>
+  <section class="msk-kartu"><img src="logo.png" alt="Logo Sumatera Leadership Summit LMD Chapter Padang"><h2>Masuk</h2><p class="msk-bantu">Pakai PIN Forum Surau.</p>
+    <div class="msk-tab">${[['peserta', 'Peserta'], ['panitia', 'Panitia']].map(([k, n]) => `<button type="button" class="${S.lg === k ? 'on' : ''}" aria-pressed="${S.lg === k}" data-a="lg" data-v="${k}">${n}</button>`).join('')}</div>${kartu}</section></div>`;
 }
 let tc, urut = 0;
 async function cari(q) {
@@ -436,8 +441,10 @@ function saring() {
 function render() {
   const y = scrollY;
   document.documentElement.classList.toggle('dasbor', !!S.d || !!S.pw);
+  document.documentElement.classList.toggle('masuk', !S.d && !S.pw && !S.nt && !S.jam);
   $('#app').innerHTML = S.jam ? vJam() : S.nt ? vNotulensi() : S.pw ? vPewawancara() : !S.d ? vMasuk() : S.d.me.role === 'peserta' ? (S.isi ? `<div class="ds-form">${vIsi()}</div>` : vPeserta()) : vPanitia();
   if (!S.d && !S.pw && !S.pilih && S.lg === 'panitia' && window.SELEKSI_API) cari('');
+  const pin = $('#msk-pin'); if (pin) pin.focus({ preventScroll: true });
   saring(); aturBagian(); scrollTo(0, y);
   // di layar sempit daftar tab digeser supaya tab yang sedang dibuka tetap terlihat
   const tab = document.querySelector('.ds-nav [aria-selected="true"]');
@@ -496,6 +503,7 @@ document.addEventListener('click', e => {
     const k = S.jw || 'belum', nama = aktif().filter(p => k === 'semua' || statusWw(p.id).k === k).map(p => p.nama).join('\n');
     return navigator.clipboard.writeText(nama).then(() => toast('Nama disalin. Tinggal ditempel di WhatsApp.'), () => toast('Peramban tidak mengizinkan menyalin.'));
   }
+  if (a === 'lihatpin') { const p = $('#msk-pin'), buka = p.type === 'password'; p.type = buka ? 'text' : 'password'; b.textContent = buka ? 'Tutup' : 'Lihat'; b.setAttribute('aria-pressed', buka); return p.focus(); }
   if (a === 'tutuppin') { S.pin = null; return render(); }
   if (a === 'periksa' || a === 'impor') return jalankan(async () => { S.pratinjau = await api('impor', { teks: S.impTeks || '', simpan: a === 'impor' }); await muat(); });
   if (a === 'cektempel' || a === 'simpantempel') return jalankan(async () => { S.hasilTempel = await api('jadwalTempel', { teks: S.tempel || '', simpan: a === 'simpantempel' }); S.bentrok = S.hasilTempel.bentrok; await muat(); });

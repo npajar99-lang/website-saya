@@ -96,8 +96,9 @@ function kartuTimeline() {
 function kartuAngka(judul, nilai, sub, k, tab) {
   return `<${tab ? `button data-a="tab" data-v="${tab}"` : 'div'} class="ds-card ds-angka"><span><small>${judul}</small><b>${nilai}</b><em>${sub}</em></span><i>${ikon(k)}</i></${tab ? 'button' : 'div'}>`;
 }
+const salamKini = () => { const j = Number(jamTeks(Date.now()).slice(0, 2)); return j >= 4 && j < 11 ? 'Selamat pagi' : j >= 11 && j < 15 ? 'Selamat siang' : j >= 15 && j < 18 ? 'Selamat sore' : 'Selamat malam'; };
 function kartuSambut(tombol) {
-  return `<section class="ds-card ds-sambut"><div><small>Sumatera Leadership Summit (SLS) 2027 Chapter Padang</small><h3>Halo, ${esc(S.d.me.nama)}</h3>${tombol || ''}</div><img src="house.png" alt=""></section>`;
+  return `<section class="ds-card ds-sambut"><div><small>${salamKini()}</small><h3>${esc(S.d.me.nama)}</h3><p>Sumatera Leadership Summit (SLS) 2027 Chapter Padang</p>${tombol || ''}</div></section>`;
 }
 const cincin = (n, dari) => {
   const k = 2 * Math.PI * 42, p = dari ? n / dari : 0;
@@ -110,14 +111,15 @@ function berandaPeserta() {
   const perlu = isian.filter(f => !f.terkirim && (f.menit && f.mulai ? f.sisa > 0 : f.buka) && !sudahTutup(f));
   const depan = agenda(t).find(a => a.status !== 'lewat');
   const b = salatBerikut();
-  return `${kartuMaklumat()}${d.belumAnonim ? `<div class="ds-card ds-tugas"><span>${d.belumAnonim} pesan anonim baru</span><button class="btn fill sm" data-a="tab" data-v="anonim">Buka</button></div>` : ''}${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari Nakes</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka chat</button></div>` : ''}${S.push === 'aktif' ? '' : kartuNotif()}${d.hasil ? `<div class="ds-card ds-hasil"><h3>${d.hasil.putusan === 'lulus' ? 'Kamu dinyatakan LOLOS' : 'Pengumuman: belum lolos'}</h3><p>${esc(d.hasil.pesan)}</p></div>` : ''}
+  return `${kartuMaklumat()}${d.belumAnonim ? `<div class="ds-card ds-tugas"><span>${d.belumAnonim} pesan anonim baru</span><button class="btn fill sm" data-a="tab" data-v="anonim">Buka</button></div>` : ''}${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari Nakes</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka chat</button></div>` : ''}${d.hasil ? `<div class="ds-card ds-hasil"><h3>${d.hasil.putusan === 'lulus' ? 'Kamu dinyatakan LOLOS' : 'Pengumuman: belum lolos'}</h3><p>${esc(d.hasil.pesan)}</p></div>` : ''}
+  <div class="ds-dua">${terlihat('avatar') ? kartuAvatar() : kartuSambut(d.isian ? '<button class="btn fill sm" data-a="tab" data-v="isian">Buka isian</button>' : '')}<div class="ds-tumpuk">${kartuHitung()}${terlihat('ibadah') ? `<button class="ds-card ib-chip" data-ib="buka"><span><small>${esc(b.k.n)}</small><b>${b.nama} ${b.jam}</b></span><em id="ib-sisa">${sisaTeksSalat(b.ms)}</em></button>` : ''}</div></div>
+  ${S.push === 'aktif' ? '' : kartuNotif()}
   <div class="ds-baris4">
     ${d.isian ? kartuAngka('Isian terkirim', `${terkirim}<span>/${sekali.length}</span>`, perlu.length ? `${perlu.length} menunggu diisi` : 'Tidak ada yang menunggu', 'isian', 'isian') : ''}
     ${harian && terlihat('amalan') ? kartuAngka('Amalan harian', `${harian.hari || 0}<span> hari</span>`, harian.terkirim ? 'Hari ini sudah diisi' : harian.buka ? 'Hari ini belum diisi' : 'Ditutup', 'amalan', 'amalan') : ''}
     ${!terlihat('wawancara') ? '' : kartuAngka('Wawancara', j && j.tgl ? tglPendek(j.tgl) : '–', j && j.tgl ? `${esc(j.jam) || 'jam menyusul'}${j.pw ? ' · ' + esc(j.pw) : ''}` : 'Jadwal menyusul', 'wawancara', 'wawancara')}
     ${kartuAngka('Agenda terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'jadwal', 'tahapan')}
   </div>
-  <div class="ds-dua">${terlihat('avatar') ? kartuAvatar() : kartuSambut(d.isian ? '<button class="btn fill sm" data-a="tab" data-v="isian">Buka isian</button>' : '')}<div class="ds-tumpuk">${kartuHitung()}${terlihat('ibadah') ? `<button class="ds-card ib-chip" data-ib="buka"><span><small>${esc(b.k.n)}</small><b>${b.nama} ${b.jam}</b></span><em id="ib-sisa">${sisaTeksSalat(b.ms)}</em></button>` : ''}</div></div>
   ${kartuPapan()}${kartuSlide()}
   <div class="ds-dua">${kartuTimeline()}${d.isian ? `<div class="ds-tumpuk"><section class="ds-card ds-tengah"><h3>Kelengkapan isian</h3>${cincin(terkirim, sekali.length)}<p>${terkirim} dari ${sekali.length} formulir terkirim</p></section>
     <section class="ds-card"><h3>Perlu kamu kerjakan</h3>${perlu.map(f => `<div class="ds-tugas"><span>${esc(f.nama)}</span><button class="btn fill sm" data-a="bukaisian" data-id="${esc(f.id)}">${f.menit ? (f.mulai ? 'Lanjutkan' : 'Mulai') : 'Isi'}</button></div>`).join('') || '<p class="ds-kosong">Tidak ada isian yang menunggu.</p>'}</section></div>` : ''}</div>${kartuGaleri()}`;
@@ -143,14 +145,14 @@ function berandaPanitia() {
   const masuk = (d.isian || []).filter(f => !f.harian).reduce((n, f) => n + f.jumlah, 0);
   const depan = agenda(t).find(a => a.status !== 'lewat');
   const lolos = d.kelola ? aktif().filter(p => d.putusan[p.id] === 'lulus').length : 0;
-  return `${kartuMaklumat()}${d.chat === 'balas' ? `${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari peserta</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka chat</button></div>` : ''}${S.push === 'aktif' ? '' : kartuNotif()}` : ''}${d.ekspor ? '<div class="baris ft-unduh"><span></span><button class="btn sm" data-xl="1">Unduh semua data (Excel)</button></div>' : ''}<div class="ds-baris4">
+  return `${kartuMaklumat()}${d.chat === 'balas' ? `${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari peserta</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka chat</button></div>` : ''}${S.push === 'aktif' ? '' : kartuNotif()}` : ''}${d.ekspor ? '<div class="baris ft-unduh"><span></span><button class="btn sm" data-xl="1">Unduh semua data (Excel)</button></div>' : ''}<div class="ds-dua">${kartuSambut(`<button class="btn fill sm" data-a="tab" data-v="${d.isian && d.isian.length ? 'isian">Lihat jawaban peserta' : 'jadwal">Lihat jadwal wawancara'}</button>`)}${kartuHitung()}</div>
+  <div class="ds-baris4">
     ${kartuAngka('Peserta SLS', total, total ? 'akun aktif' : 'Belum dimasukkan', 'peserta', 'peserta')}
     ${kartuAngka('Jadwal wawancara', `${terjadwal}<span>/${total}</span>`, 'peserta terjadwal', 'jadwal', 'jadwal')}
     ${d.isian && d.isian.length ? kartuAngka('Formulir terkirim', masuk, 'di luar isian harian', 'isian', 'isian') : ''}
     ${d.kelola ? kartuAngka('Diputuskan lolos', lolos, `${aktif().filter(p => !d.putusan[p.id]).length} belum diputuskan`, 'nilai', 'nilai')
       : kartuAngka('Agenda terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'tahapan')}
   </div>
-  <div class="ds-dua">${kartuSambut(`<button class="btn fill sm" data-a="tab" data-v="${d.isian && d.isian.length ? 'isian">Lihat jawaban peserta' : 'jadwal">Lihat jadwal wawancara'}</button>`)}${kartuHitung()}</div>
   ${kartuPapan()}${kartuSlide()}
   <div class="ds-dua">${kartuTimeline()}<div class="ds-tumpuk">${d.isian && d.isian.length && total ? grafikFormulir() : ''}${grafikWawancara()}</div></div>${kartuGaleri()}`;
 }
@@ -191,6 +193,7 @@ async function perbaruiDiam() {
   } catch (e) { /* dicoba lagi pada putaran berikutnya */ }
 }
 setInterval(() => {
+  if (!S.d && $('#ds-hitung')) { const h = $('#ds-hitung'); h.innerHTML = angkaHitung(Number(h.dataset.ke), Date.now()); return; }
   if (!S.d || S.isi) return;
   const t = Date.now(), jam = $('#ds-jam'), h = $('#ds-hitung');
   if (jam) jam.textContent = jamTeks(t);
