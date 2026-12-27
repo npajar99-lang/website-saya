@@ -105,3 +105,6 @@ dialog#dlg::backdrop{background:rgba(35,6,10,.55)}
 .dlg-galat{color:#a3161c;font-weight:700;margin:0}
 .pandu-teks{background:#fdf1e6;border-radius:12px;padding:10px 14px;margin:0 0 12px}
 dialog#dlg .isian{max-width:none}
+.av-dengar{display:inline-flex;align-items:center;gap:7px;margin:0 0 12px;padding:7px 15px 7px 11px;border-radius:99px;border:1px solid rgba(255,217,120,.55);background:rgba(40,7,12,.5);color:#ffe3a6;font:700 .9rem var(--body);cursor:pointer}
+.av-dengar:hover{background:rgba(255,217,120,.2)}
+.av-dengar[data-suara]{margin:0 0 12px}

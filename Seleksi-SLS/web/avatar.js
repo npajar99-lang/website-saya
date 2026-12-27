@@ -25,7 +25,7 @@ function levelku() {
 function kartuAvatar() {
   const s = suasanaKini(), L = levelku();
   return `<section class="ds-card av-kartu"><div class="av-teks"><small>${salamKini()}</small><h3>${esc(S.d.me.nama)}</h3>
-    <p class="av-balon">${esc(s.teks)}</p>${S.d.papan ? `<div class="av-level"><b>Level ${L.n}</b><span class="ds-bar"><i style="width:${L.isi / 3}%"></i></span><small>${L.isi}/300</small></div>` : ''}
+    <p class="av-balon">${esc(s.teks)}</p>${berkasSuara(s.kode) ? `<button type="button" class="av-dengar" data-suara="${s.kode}">${gbrSuara(true)} Dengarkan</button>` : ''}${S.d.papan ? `<div class="av-level"><b>Level ${L.n}</b><span class="ds-bar"><i style="width:${L.isi / 3}%"></i></span><small>${L.isi}/300</small></div>` : ''}
     ${S.d.me.jk || (S.d.slot && S.d.slot.jk) ? '' : '<button class="btn sm" data-av="ganti">Ganti avatar</button>'}</div>
     <div class="av-panggung" id="av-panggung"><img src="house.png" alt=""></div></section>`;
 }

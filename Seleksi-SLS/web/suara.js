@@ -68,7 +68,11 @@ function bunyikan(kode, lalu, sengaja) {
   pemutarSuara.play().catch(e => { if (m) m.volume = 0.7; if (e.name === 'NotAllowedError') tertunda = { kode, lalu, w: Date.now() }; });
 }
 let tertunda = null;
-document.addEventListener('pointerup', () => { const t = tertunda; tertunda = null; if (t && Date.now() - t.w < 120000) bunyikan(t.kode, t.lalu); });
+// ketukan atau tombol pertama di mana pun memutar suara yang tertahan; tombol suara mengurus dirinya sendiri
+['pointerup', 'touchend', 'keydown'].forEach(n => document.addEventListener(n, e => {
+  const t = tertunda; if (!t) return;
+  tertunda = null; if (Date.now() - t.w < 600000 && !(e.target.closest && e.target.closest('[data-suara],[data-senyap]'))) bunyikan(t.kode, t.lalu);
+}));
 const ingatJam = j => j < 11 ? 'ingat-pagi' : j < 15 ? 'ingat-siang' : j < 18 ? 'ingat-sore' : j < 21 ? 'ingat-malam' : j < 22 ? 'ingat-terakhir' : ''; // sesudah pukul 22 isian sudah tutup
 // suara yang menemani notifikasi, menurut halaman yang dituju notifikasinya
 let ingatW = 0;

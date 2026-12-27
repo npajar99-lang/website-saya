@@ -1,10 +1,22 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '33';
+const VERSI = '34';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
 } else if (document.documentElement.dataset.versi === VERSI && location.search.includes('segar=')) history.replaceState(null, '', location.pathname + location.hash);
+// Halaman yang dibiarkan terbuka ikut diperbarui sendiri, asal tidak sedang mengisi sesuatu.
+let cekVersiW = Date.now();
+async function cekVersi() {
+  if (document.visibilityState !== 'visible' || Date.now() - cekVersiW < 5 * 60000) return;
+  cekVersiW = Date.now();
+  try {
+    const m = /data-versi="(\d+)"/.exec(await (await fetch(`${location.pathname}?cek=${cekVersiW}`, { cache: 'no-store' })).text());
+    const sibuk = S.isi || S.nt || S.jam || S.am && S.tab === 'amalan' || document.querySelector('#dlg,#tampil') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
+    if (m && Number(m[1]) > Number(VERSI) && !sibuk) location.replace(`${location.pathname}?segar=${m[1]}${location.hash}`);
+  } catch (e) { /* sedang luring: coba lagi nanti */ }
+}
+setInterval(cekVersi, 60000); document.addEventListener('visibilitychange', cekVersi);
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const simpan = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };

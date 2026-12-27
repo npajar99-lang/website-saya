@@ -95,7 +95,7 @@ details.kartu>.isian{margin-top:12px}
 }
 @media (prefers-reduced-motion:reduce){.sl figure,.kb-dial{transition:none}}
 
-.ds-isi > [data-suara] { margin-bottom: 12px; }
+.ds-isi > :is([data-suara],[data-baca]) { margin-bottom: 12px; }
 
 /* daftar panjang (peserta, jadwal, nilai): satu kartu berisi baris-baris rapat */
 .lipat.tutup:not(.cari)>:nth-child(n+21),.dft-nama.tutup:not(.cari)>:nth-child(n+13){display:none}
