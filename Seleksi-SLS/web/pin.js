@@ -13,7 +13,7 @@ function dialogPin() {
   const kolom = (n, l, ac) => `<label>${l}<input type="password" name="${n}" autocomplete="${ac}" autocapitalize="characters" required></label>`;
   bukaDialog('Ganti PIN', `<form class="isian" data-pin-form><p class="hint">Akun ${esc(S.d.me.nama)}. PIN baru 6 sampai 20 huruf atau angka; huruf besar dan kecil dianggap sama.</p>
   ${kolom('lama', 'PIN lama', 'current-password')}${kolom('baru', 'PIN baru', 'new-password')}${kolom('ulang', 'Ulangi PIN baru', 'new-password')}
-  <label class="ft-cek"><input type="checkbox" data-pin="lihat"> Tampilkan PIN</label><p class="dlg-galat" role="alert" hidden></p><button class="btn fill">Simpan PIN baru</button></form>`);
+  <label class="ft-cek"><input type="checkbox" data-pin="lihat"> Tampilkan PIN</label><p class="dlg-galat" role="alert" hidden></p><button class="btn fill">Simpan PIN Baru</button></form>`);
 }
 document.addEventListener('change', e => { if (e.target.dataset.pin === 'lihat') e.target.form.querySelectorAll('[name]').forEach(x => { x.type = e.target.checked ? 'text' : 'password'; }); });
 document.addEventListener('click', e => {

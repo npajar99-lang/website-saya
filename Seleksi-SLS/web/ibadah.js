@@ -60,10 +60,10 @@ function vSalat() {
     <div class="ib-hari"><button class="btn sm" data-ib="hari" data-v="-1" aria-label="Hari sebelumnya">‹</button><b>${tgl(iso)}</b><button class="btn sm" data-ib="hari" data-v="1" aria-label="Hari berikutnya">›</button></div>
     ${URUT_SALAT.map(([id, n]) => `<div class="ib-baris${LIMA.includes(id) ? '' : ' kecil'}${!IB.geser && b.id === id && iso === isoZona(b.ms, k.tz) ? ' kini' : ''}"><span>${n}</span><b>${jamMenit(w[id])}</b></div>`).join('')}
     <p class="hint">Perhitungan memakai kriteria Kemenag RI. Utamakan jadwal masjid setempat.</p></section>
-  <div class="ds-tumpuk"><section class="ds-card ds-gelap"><small>Salat berikutnya</small><h3>${b.nama} ${b.jam}</h3><p id="ib-sisa">${sisaTeksSalat(b.ms)}</p></section>
-    <section class="ds-card isian"><h3>Ganti kota</h3>${IB.wil ? `<label>Provinsi<select id="ib-prov">${IB.wil.map(p => `<option${p === prov ? ' selected' : ''}>${esc(p[0])}</option>`).join('')}</select></label>
-      <label>Kabupaten / kota<select id="ib-kota">${prov && prov[0] !== k.p ? '<option value="">Pilih</option>' : ''}${(prov ? prov[2] : []).map(x => `<option value="${x[0]}"${x[0] === k.id ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select></label>` : '<p class="hint">Memuat daftar kota...</p>'}
-      <button class="btn sm" data-ib="lokasi">Pakai lokasiku</button></section></div></div>`;
+  <div class="ds-tumpuk"><section class="ds-card ds-gelap"><small>Salat Berikutnya</small><h3>${b.nama} ${b.jam}</h3><p id="ib-sisa">${sisaTeksSalat(b.ms)}</p></section>
+    <section class="ds-card isian"><h3>Ganti Kota</h3>${IB.wil ? `<label>Provinsi<select id="ib-prov">${IB.wil.map(p => `<option${p === prov ? ' selected' : ''}>${esc(p[0])}</option>`).join('')}</select></label>
+      <label>Kabupaten / Kota<select id="ib-kota">${prov && prov[0] !== k.p ? '<option value="">Pilih</option>' : ''}${(prov ? prov[2] : []).map(x => `<option value="${x[0]}"${x[0] === k.id ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select></label>` : '<p class="hint">Memuat daftar kota...</p>'}
+      <button class="btn sm" data-ib="lokasi">Pakai Lokasiku</button></section></div></div>`;
 }
 
 /* ---------- kiblat ---------- */
@@ -77,10 +77,10 @@ function vKiblat() {
   return `<div class="ds-dua"><section class="ds-card ds-tengah"><h3>${esc(k.n)}</h3>
     <div class="kb-dial" id="kb-dial" style="transform:rotate(${h === null ? 0 : -h}deg)"><i>U</i><i>T</i><i>S</i><i>B</i><span style="transform:rotate(${a}deg)"><b></b></span></div>
     <p class="kb-angka"><b>${a.toFixed(1)}°</b> dari utara, searah jarum jam</p><p id="kb-pesan" class="hint">${h === null ? 'Panah menunjuk kiblat kalau U menghadap utara.' : ''}</p>
-    ${h === null ? '<button class="btn fill" data-ib="kompas">Nyalakan kompas</button>' : ''}</section>
+    ${h === null ? '<button class="btn fill" data-ib="kompas">Nyalakan Kompas</button>' : ''}</section>
   <section class="ds-card"><h3>Rujukan</h3><p>Fatwa MUI Nomor 5 Tahun 2010: kiblat umat Islam Indonesia menghadap barat laut, dengan posisi yang berbeda menurut letak daerahnya.</p>
     <p style="margin-top:8px"><a href="https://fatwamui.com/storage/63/5.-Fatwa-Arah-Kiblatttt.pdf" target="_blank" rel="noopener">Baca fatwanya</a></p>
-    <p class="hint">Jauhkan HP dari magnet dan logam. Putar HP membentuk angka 8 kalau arahnya meleset.</p><button class="btn sm" data-ib="lokasi">Pakai lokasiku</button></section></div>`;
+    <p class="hint">Jauhkan HP dari magnet dan logam. Putar HP membentuk angka 8 kalau arahnya meleset.</p><button class="btn sm" data-ib="lokasi">Pakai Lokasiku</button></section></div>`;
 }
 let kompasNyala = false;
 function gerakKompas(e) {
@@ -121,7 +121,7 @@ function vDzikir() {
   return `<div class="chips">${pil('dz', 'pagi', 'Pagi', IB.dz)}${pil('dz', 'petang', 'Petang', IB.dz)}${pil('set', 'hadits', 'Dari hadis', IB.set)}${pil('set', 'matsurat', 'Al-Ma\'tsurat', IB.set)}<button class="chip" aria-pressed="${latin}" data-ib="latin">Latin</button></div>
   <p class="hint">${list.filter((x, i) => (c[i] || 0) >= x.r).length} dari ${list.length} selesai</p>
   ${list.map((x, i) => { const n = c[i] || 0, ok = n >= x.r; return `<article class="ds-card dz${ok ? ' ok' : ''}"><h3>${esc(x.t)}</h3><p class="dz-ar" lang="ar" dir="rtl">${esc(x.ar)}</p>${latin && x.lt ? `<p class="dz-lt">${esc(x.lt)}</p>` : ''}<p class="dz-id">${esc(x.id)}</p>
-    <div class="baris"><small>${esc(x.src || '')}</small><button class="btn sm${ok ? '' : ' fill'}" data-ib="hitung" data-v="${i}" ${ok ? 'disabled' : ''}>${ok ? '✓ Selesai' : x.r > 1 ? `${n} / ${x.r}` : 'Sudah dibaca'}</button></div></article>`; }).join('')}
+    <div class="baris"><small>${esc(x.src || '')}</small><button class="btn sm${ok ? '' : ' fill'}" data-ib="hitung" data-v="${i}" ${ok ? 'disabled' : ''}>${ok ? '✓ Selesai' : x.r > 1 ? `${n} / ${x.r}` : 'Sudah Dibaca'}</button></div></article>`; }).join('')}
   <p class="hint">Bacaan disusun dari hadis dengan rujukan di tiap bacaan, bukan terbitan MUI.</p>`;
 }
 
@@ -149,7 +149,7 @@ function vMusik() {
 }
 
 function vIbadah() {
-  const sub = [['salat', 'Waktu salat'], ['kiblat', 'Kiblat'], ['dzikir', 'Dzikir'], ['musik', 'Musik']];
+  const sub = [['salat', 'Waktu Salat'], ['kiblat', 'Kiblat'], ['dzikir', 'Dzikir'], ['musik', 'Musik']];
   return `<div class="chips">${sub.map(([k, n]) => `<button class="chip" aria-pressed="${k === IB.sub}" data-ib="sub" data-v="${k}">${n}</button>`).join('')}</div>${{ salat: vSalat, kiblat: vKiblat, dzikir: vDzikir, musik: vMusik }[IB.sub]()}`;
 }
 function simpanKota(k) { simpan('sls_kota', JSON.stringify(k)); IB.prov = ''; render(); }

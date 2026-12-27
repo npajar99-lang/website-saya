@@ -22,12 +22,12 @@ async function layarPenuh() {
 }
 
 function tanyaUjian(f) {
-  const t = tirai(`<h3>Peringatan sebelum ${f.mulai ? 'melanjutkan' : 'mulai'}</h3><p><b>${esc(f.nama)}</b>, hanya bisa dikerjakan satu kali. ${f.mulai ? 'Waktumu sudah berjalan.' : `Waktu ${f.menit} menit, tidak bisa dihentikan setelah mulai.`}</p>
+  const t = tirai(`<h3>Peringatan sebelum ${f.mulai ? 'Melanjutkan' : 'Mulai'}</h3><p><b>${esc(f.nama)}</b>, hanya bisa dikerjakan satu kali. ${f.mulai ? 'Waktumu sudah berjalan.' : `Waktu ${f.menit} menit, tidak bisa dihentikan setelah mulai.`}</p>
     <ul><li>Jangan pindah tab atau aplikasi, keluar layar penuh, atau memuat ulang. Setiap kejadian dicatat.</li>
     <li>Salin, tempel, dan klik kanan dimatikan.</li>
     <li><b>Pada kali ke-${f.maksKeluar}, jawabanmu langsung terkirim apa adanya</b> dan ujian selesai.</li>
     <li>Nyalakan mode Jangan Ganggu.</li></ul>
-    ${tombolPandu('ujian')}<div class="baris"><button type="button" class="btn" data-uj="batal">Nanti saja</button><button type="button" class="btn fill" data-uj="mulai">Saya mengerti, ${f.mulai ? 'lanjutkan' : 'mulai'}</button></div>`);
+    ${tombolPandu('ujian')}<div class="baris"><button type="button" class="btn" data-uj="batal">Nanti Saja</button><button type="button" class="btn fill" data-uj="mulai">Saya Mengerti, ${f.mulai ? 'Lanjutkan' : 'Mulai'}</button></div>`);
   t.onclick = e => {
     const a = (e.target.closest('[data-uj]') || {}).dataset;
     if (!a) return;
@@ -56,13 +56,13 @@ function akhiriJaga() {
 function peringatan() {
   const f = S.isi;
   if (f.keluar >= f.maks) {
-    tirai(`<h3>Kamu terdeteksi curang</h3><div class="uj-hitung">${f.keluar} / ${f.maks}</div><p>Kamu sudah keluar halaman ${f.keluar} kali. Ujian diakhiri dan jawabanmu sedang dikirim apa adanya. Jangan tutup halaman ini.</p>`).onclick = null;
+    tirai(`<h3>Kamu Terdeteksi Curang</h3><div class="uj-hitung">${f.keluar} / ${f.maks}</div><p>Kamu sudah keluar halaman ${f.keluar} kali. Ujian diakhiri dan jawabanmu sedang dikirim apa adanya. Jangan tutup halaman ini.</p>`).onclick = null;
     f.coba = 0;
     return;
   }
-  const t = tirai(`<h3>Peringatan: kamu keluar dari halaman ujian</h3><div class="uj-hitung">${f.keluar} / ${f.maks}</div>
+  const t = tirai(`<h3>Peringatan: Kamu Keluar dari Halaman Ujian</h3><div class="uj-hitung">${f.keluar} / ${f.maks}</div>
     <p>Kejadian ini sudah dicatat. Pada kali ke-${f.maks}, jawabanmu langsung terkirim otomatis. Waktu ujian tetap berjalan.</p>
-    <div class="baris"><span></span><button type="button" class="btn fill" data-uj="kembali">Kembali mengerjakan</button></div>`);
+    <div class="baris"><span></span><button type="button" class="btn fill" data-uj="kembali">Kembali Mengerjakan</button></div>`);
   t.onclick = e => {
     if (!e.target.closest('[data-uj]')) return;
     layarPenuh().then(() => { f.penuh = !!document.fullscreenElement; });
@@ -129,7 +129,7 @@ setInterval(() => {
 
 function tanyaKirim() {
   return new Promise(jawab => {
-    const t = tirai(`<h3>Kirim jawaban?</h3><p>Setelah dikirim, jawaban tidak bisa diubah.</p><div class="baris"><button type="button" class="btn" data-uj="tidak">Periksa lagi</button><button type="button" class="btn fill" data-uj="ya">Kirim sekarang</button></div>`);
+    const t = tirai(`<h3>Kirim Jawaban?</h3><p>Setelah dikirim, jawaban tidak bisa diubah.</p><div class="baris"><button type="button" class="btn" data-uj="tidak">Periksa Lagi</button><button type="button" class="btn fill" data-uj="ya">Kirim Sekarang</button></div>`);
     t.onclick = e => {
       const b = e.target.closest('[data-uj]'); if (!b) return;
       tunggu = null; bukaTirai(); jawab(b.dataset.uj === 'ya');

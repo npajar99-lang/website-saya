@@ -56,7 +56,7 @@ async function bukaMedia(m) {
 /* ---------- pengumuman ---------- */
 const kunciMk = () => `sls_mk_${S.d.me.role}_${S.d.me.id}`;
 const mkDitutup = () => { try { return JSON.parse(simpan(kunciMk()) || '[]'); } catch (e) { return []; } };
-const isiMaklumat = m => `<b>${esc(m.judul)}</b><small>${esc(m.oleh)} · ${esc(waktu(m.waktu))}</small>${m.isi ? `<p>${petunjuk(m.isi)}</p>` : ''}${m.media ? `<button class="btn sm" data-ft="mkmedia" data-id="${esc(m.kode)}">${{ foto: 'Lihat foto', video: 'Putar video', pdf: 'Buka PDF' }[m.jenis] || 'Buka tautan'}</button>` : ''}`;
+const isiMaklumat = m => `<b>${esc(m.judul)}</b><small>${esc(m.oleh)} · ${esc(waktu(m.waktu))}</small>${m.isi ? `<p>${petunjuk(m.isi)}</p>` : ''}${m.media ? `<button class="btn sm" data-ft="mkmedia" data-id="${esc(m.kode)}">${{ foto: 'Lihat Foto', video: 'Putar Video', pdf: 'Buka PDF' }[m.jenis] || 'Buka Tautan'}</button>` : ''}`;
 function kartuMaklumat() {
   const tutup = mkDitutup(), l = (S.d.maklumat || []).filter(m => !tutup.includes(m.kode)).slice(0, 3);
   return l.map(m => `<section class="ds-card mk"><div>${isiMaklumat(m)}</div><button class="mk-tutup" data-ft="mktutup" data-id="${esc(m.kode)}" aria-label="Tutup pengumuman">×</button></section>`).join('');
@@ -89,7 +89,7 @@ function kartuPapan() {
   const tiang = [1, 0, 2].map(i => { const x = p.atas[i]; return `<li class="t${i + 1}${x && x.saya ? ' saya' : ''}">${x ? `<i>${esc(inisial(x.n))}</i><b>${esc(x.n)}${kamu(x)}</b><small>${x.t} poin</small>` : '<i class="kosong"></i><small>Belum terisi</small>'}<span>${x ? x.pos : i + 1}</span></li>`; }).join('');
   const baris = (pos, n, t, aku) => `<li class="${aku ? 'saya' : ''}"><b class="pp-pos">${pos}</b><span>${esc(n)}</span><b>${t}</b></li>`;
   const sisa = [3, 4].map(i => { const x = p.atas[i]; return x ? baris(x.pos, x.n + kamu(x), `${x.t} poin`, x.saya) : baris(i + 1, 'Belum terisi', '–'); }).join('');
-  return `<section class="ds-card pd"><div class="ds-judul"><h3>5 amalan teratas</h3><small>paling banyak 100 poin sehari</small></div><div class="pd-isi"><ol class="pd-tiang">${tiang}</ol><div><ol class="pp">${sisa}${luar ? baris(saya.pos, S.d.me.nama + ' (kamu)', `${saya.t} poin`, true) : ''}</ol>
+  return `<section class="ds-card pd"><div class="ds-judul"><h3>5 Amalan Teratas</h3><small>paling banyak 100 poin sehari</small></div><div class="pd-isi"><ol class="pd-tiang">${tiang}</ol><div><ol class="pp">${sisa}${luar ? baris(saya.pos, S.d.me.nama + ' (kamu)', `${saya.t} poin`, true) : ''}</ol>
   ${S.d.me.role === 'peserta' ? `<p class="pp-ket">${saya ? `Kamu di posisi ke-${saya.pos} dari ${p.jumlah} peserta` : 'Isi amalan harianmu untuk masuk papan'}</p>` : ''}</div></div></section>`;
 }
 
@@ -112,21 +112,21 @@ function ubinGaleri(m, kelola) {
 function gambarGaleri() {
   const e = $('#gl-isi'); if (!e || !GL.isi) return;
   const ringkas = e.dataset.ringkas, l = ringkas ? GL.isi.slice(0, 4) : GL.isi.filter(m => !GL.saring || jenisTampil(m) === GL.saring);
-  e.innerHTML = l.length ? `<div class="gl">${l.map(m => ubinGaleri(m, !ringkas && S.d.unggah)).join('')}</div>${!ringkas && GL.isi.length < GL.jumlah ? '<button class="btn" data-ft="gllagi">Muat lagi</button>' : ''}` : '<p class="ds-kosong">Belum ada isinya.</p>';
+  e.innerHTML = l.length ? `<div class="gl">${l.map(m => ubinGaleri(m, !ringkas && S.d.unggah)).join('')}</div>${!ringkas && GL.isi.length < GL.jumlah ? '<button class="btn" data-ft="gllagi">Muat Lagi</button>' : ''}` : '<p class="ds-kosong">Belum ada isinya.</p>';
 }
 function kartuGaleri() {
   if (!S.d.galeri || !S.d.galeri.jumlah || (S.d.sembunyi || []).includes('galeri')) return '';
-  return `<section class="ds-card"><div class="ds-judul"><h3>Galeri</h3><button class="btn sm" data-a="tab" data-v="galeri">Lihat semua (${S.d.galeri.jumlah})</button></div><div id="gl-isi" data-ringkas="1"><p class="ds-kosong">Memuat...</p></div></section>`;
+  return `<section class="ds-card"><div class="ds-judul"><h3>Galeri</h3><button class="btn sm" data-a="tab" data-v="galeri">Lihat Semua (${S.d.galeri.jumlah})</button></div><div id="gl-isi" data-ringkas="1"><p class="ds-kosong">Memuat...</p></div></section>`;
 }
 function formUnggah(jenis) {
   const slide = jenis === 'slide';
   return `<form class="isian" data-ftf="${jenis}"><label>Judul<input type="text" name="judul" maxlength="120"></label>${slide ? '' : '<label>Keterangan<input type="text" name="ket" maxlength="300"></label>'}
     <label>${slide ? 'Foto' : 'Foto, video, atau PDF (video dan PDF maksimal 10 MB)'}<input type="file" name="berkas" accept="${slide ? 'image/*' : 'image/*,video/mp4,video/quicktime,.pdf'}"></label>
-    ${slide ? '' : '<label>Atau tautan YouTube / Google Drive<input type="url" name="tautan" placeholder="https://"></label>'}<label class="ft-cek"><input type="checkbox" name="bingkai"> Pasang bingkai SLS di foto</label><button class="btn fill">Unggah</button></form>`;
+    ${slide ? '' : '<label>Atau Tautan YouTube / Google Drive<input type="url" name="tautan" placeholder="https://"></label>'}<label class="ft-cek"><input type="checkbox" name="bingkai"> Pasang bingkai SLS di foto</label><button class="btn fill">Unggah</button></form>`;
 }
 function vGaleri() {
   const slide = S.d.slide || [];
-  return `${S.d.unggah ? `<div class="ds-dua"><details class="kartu" ${S.d.galeri.jumlah ? '' : 'open'}><summary><b>Tambah ke galeri</b></summary>${formUnggah('galeri')}</details><details class="kartu"><summary><b>Slide foto beranda (${slide.length}/10)</b></summary>${slide.map(x => `<div class="ds-tugas"><span>${esc(x.judul || 'Tanpa judul')}</span><button class="btn sm" data-ft="slhapus" data-id="${esc(x.kode)}">Hapus</button></div>`).join('')}${formUnggah('slide')}</details></div>` : ''}
+  return `${S.d.unggah ? `<div class="ds-dua"><details class="kartu" ${S.d.galeri.jumlah ? '' : 'open'}><summary><b>Tambah ke Galeri</b></summary>${formUnggah('galeri')}</details><details class="kartu"><summary><b>Slide Foto Beranda (${slide.length}/10)</b></summary>${slide.map(x => `<div class="ds-tugas"><span>${esc(x.judul || 'Tanpa judul')}</span><button class="btn sm" data-ft="slhapus" data-id="${esc(x.kode)}">Hapus</button></div>`).join('')}${formUnggah('slide')}</details></div>` : ''}
   <div class="chips">${[['', 'Semua'], ['foto', 'Foto'], ['video', 'Video'], ['pdf', 'PDF']].map(([k, n]) => `<button class="chip" aria-pressed="${GL.saring === k}" data-ft="glsaring" data-v="${k}">${n}</button>`).join('')}</div><div id="gl-isi"><p class="lgnote">Memuat galeri...</p></div>`;
 }
 
@@ -158,18 +158,18 @@ function gambarAnonim() {
     return;
   }
   const utas = (id, nama, teks, wkt, belum) => `<button type="button" class="ch-utas" data-an="buka" data-id="${esc(id)}"><span><b>${esc(nama)}</b><small>${esc(teks)}</small></span>${belum ? `<em>${belum}</em>` : wkt ? `<small>${esc(waktu(wkt))}</small>` : ''}</button>`;
-  e.innerHTML = utas('ruang', 'Ruang bersama', AN.d.ruangAkhir ? AN.d.ruangAkhir.teks : 'Semua peserta bisa menulis di sini', AN.d.ruangAkhir && AN.d.ruangAkhir.waktu) + AN.d.daftar.map(u => utas(u.utas, u.aku === 'a' ? `Ke ${u.nama}` : u.nama, u.tutup ? 'Percakapan ditutup' : u.teks, u.waktu, u.belum)).join('');
+  e.innerHTML = utas('ruang', 'Ruang Bersama', AN.d.ruangAkhir ? AN.d.ruangAkhir.teks : 'Semua peserta bisa menulis di sini', AN.d.ruangAkhir && AN.d.ruangAkhir.waktu) + AN.d.daftar.map(u => utas(u.utas, u.aku === 'a' ? `Ke ${u.nama}` : u.nama, u.tutup ? 'Percakapan ditutup' : u.teks, u.waktu, u.belum)).join('');
 }
 function kotakAnonim() { const k = AN.utas || (AN.baru && AN.baru.id) || ''; return `<form class="ch-tulis" data-an-f="kirim"><textarea id="an-teks" rows="2" maxlength="500" placeholder="Tulis pesan..." aria-label="Tulis pesan">${esc(AN.draf[k] || '')}</textarea><button class="btn fill">Kirim</button></form>`; }
 function vAnonim() {
   setTimeout(gambarAnonim);
   const kembali = '<button type="button" class="btn sm" data-an="kembali">Kembali</button>';
-  if (AN.baru) return `${kembali}<div class="kartu ch-kartu"><h3>Pesan anonim ke ${esc(AN.baru.nama)}</h3><p class="hint">Namamu tidak ditampilkan. ${esc(AN.baru.nama)} bisa membalas.</p>${kotakAnonim()}</div>`;
+  if (AN.baru) return `${kembali}<div class="kartu ch-kartu"><h3>Pesan Anonim ke ${esc(AN.baru.nama)}</h3><p class="hint">Namamu tidak ditampilkan. ${esc(AN.baru.nama)} bisa membalas.</p>${kotakAnonim()}</div>`;
   if (AN.utas) {
     const u = AN.d && AN.d.daftar.find(x => x.utas === AN.utas), ruang = AN.utas === 'ruang';
-    return `${kembali}<div class="kartu ch-kartu"><div class="baris"><h3>${ruang ? 'Ruang bersama' : u ? esc(u.aku === 'a' ? `Ke ${u.nama}` : u.nama) : 'Pesan anonim'}</h3>${!ruang && u && !u.tutup ? '<button type="button" class="btn sm" data-an="blokir">Tutup percakapan</button>' : ''}</div>${ruang && AN.d ? `<p class="hint">Namamu di sini: ${esc(AN.d.ruang)}</p>` : ''}<div class="ch-isi" id="an-isi"><p class="lgnote">Memuat...</p></div>${u && u.tutup ? '<p class="hint">Percakapan ini sudah ditutup.</p>' : kotakAnonim()}</div>`;
+    return `${kembali}<div class="kartu ch-kartu"><div class="baris"><h3>${ruang ? 'Ruang Bersama' : u ? esc(u.aku === 'a' ? `Ke ${u.nama}` : u.nama) : 'Pesan Anonim'}</h3>${!ruang && u && !u.tutup ? '<button type="button" class="btn sm" data-an="blokir">Tutup Percakapan</button>' : ''}</div>${ruang && AN.d ? `<p class="hint">Namamu di sini: ${esc(AN.d.ruang)}</p>` : ''}<div class="ch-isi" id="an-isi"><p class="lgnote">Memuat...</p></div>${u && u.tutup ? '<p class="hint">Percakapan ini sudah ditutup.</p>' : kotakAnonim()}</div>`;
   }
-  return `<div class="kartu ch-kartu"><h3>Chat anonim</h3><p class="hint">Peserta lain tidak tahu siapa pengirimnya. Kalau pesan dilaporkan, Kapro dan SC bisa melihat pengirimnya.</p>
+  return `<div class="kartu ch-kartu"><h3>Chat Anonim</h3><p class="hint">Peserta lain tidak tahu siapa pengirimnya. Kalau pesan dilaporkan, Kapro dan SC bisa melihat pengirimnya.</p>
     <div class="search"><input type="text" id="an-cari" placeholder="Cari peserta untuk dikirimi pesan" value="${esc(AN.cari)}" autocomplete="off"></div><div id="an-hasil">${hasilCari()}</div></div><div id="an-isi"><p class="lgnote">Memuat...</p></div>`;
 }
 const hasilCari = () => !AN.hasil ? '' : AN.hasil.map(p => `<button type="button" class="ch-utas" data-an="tulis" data-id="${esc(p.id)}" data-n="${esc(p.nama)}"><b>${esc(p.nama)}</b></button>`).join('') || '<p class="hint">Nama tidak ditemukan.</p>';
@@ -201,26 +201,27 @@ setInterval(() => { if (S.d && S.tab === 'anonim' && S.d.me.role === 'peserta' &
 
 /* ---------- panitia: pengumuman, tampilan peserta, pengingat, laporan, bobot ---------- */
 function pMaklumat() {
-  return `<form class="kartu isian" data-ftf="maklumat" style="max-width:none"><h3>Buat pengumuman</h3><label>Judul<input type="text" name="judul" maxlength="120" required></label><label>Isi<textarea name="isi" maxlength="3000"></textarea></label>
-    <label>Lampiran foto, video, atau PDF (boleh kosong)<input type="file" name="berkas" accept="image/*,video/mp4,video/quicktime,.pdf"></label><button class="btn fill">Tampilkan dan beri tahu semua</button></form>
+  return `<form class="kartu isian" data-ftf="maklumat" style="max-width:none"><h3>Buat Pengumuman</h3><label>Judul<input type="text" name="judul" maxlength="120" required></label><label>Isi<textarea name="isi" maxlength="3000"></textarea></label>
+    <label>Lampiran Foto, Video, atau PDF (boleh kosong)<input type="file" name="berkas" accept="image/*,video/mp4,video/quicktime,.pdf"></label><button class="btn fill">Tampilkan dan Beri Tahu Semua</button></form>
   ${(S.d.maklumat || []).map(m => `<div class="kartu mk-daftar">${isiMaklumat(m)}<button class="btn sm" data-ft="mkhapus" data-id="${esc(m.kode)}">Hapus</button></div>`).join('')}`;
 }
-const MENU_ATUR = [['amalan', 'Amalan harian'], ['wawancara', 'Wawancara'], ['chat', 'Chat Nakes'], ['anonim', 'Chat anonim'], ['galeri', 'Galeri'], ['ibadah', 'Ibadah'], ['bingkai', 'Bingkai foto'], ['tahapan', 'Tahapan'], ['papan', 'Papan amalan'], ['avatar', 'Avatar']];
+const MENU_ATUR = [['amalan', 'Amalan Harian'], ['wawancara', 'Wawancara'], ['chat', 'Chat Nakes'], ['anonim', 'Chat Anonim'], ['galeri', 'Galeri'], ['ibadah', 'Ibadah'], ['bingkai', 'Bingkai Foto'], ['tahapan', 'Tahapan'], ['papan', 'Papan Amalan'], ['avatar', 'Avatar']];
 function pTampilan() {
   const a = S.d.aturSembunyi, p = S.d.pengingat, l = S.d.laporanAnonim || [];
-  const baris = (jenis, id, nama) => { const s = !!a[jenis][id]; return `<div class="ds-tugas"><span>${esc(nama)}<small class="stat${s ? '' : ' ok'}">${s ? 'Disembunyikan' : 'Tampil'}</small></span><button class="btn sm" data-ft="sembunyi" data-j="${jenis}" data-id="${id}" data-v="${s ? 0 : 1}">${s ? 'Tampilkan' : 'Sembunyikan'}</button></div>`; };
-  return `<div class="ds-dua"><section class="ds-card"><h3>Formulir di halaman peserta</h3>${S.d.isian.map(f => baris('form', f.id, f.nama)).join('')}</section><section class="ds-card"><h3>Menu peserta</h3>${MENU_ATUR.map(([id, n]) => baris('menu', id, n)).join('')}</section></div>
-  <form class="kartu" data-ftf="pengingat"><h3>Pengingat amalan harian</h3><label class="ft-cek"><input type="checkbox" name="aktif" ${p.aktif ? 'checked' : ''}> Kirim notifikasi ke peserta yang belum mengisi</label>
-    <div class="ft-jam">${Array.from({ length: 19 }, (_, i) => i + 3).map(j => `<label><input type="checkbox" name="jam" value="${j}" ${p.jam.includes(j) ? 'checked' : ''}> ${String(j).padStart(2, '0')}.00</label>`).join('')}</div><button class="btn fill sm">Simpan pengingat</button></form>
-  <div class="sec-t">Laporan chat anonim (${l.length})</div>${l.map(x => `<div class="kartu"><p>${esc(x.teks)}</p><small>Pengirim: <b>${esc(x.nama)}</b>${x.bisu ? ' (dinonaktifkan)' : ''} · dilaporkan ${esc(x.pelapor)} · ${x.ruang ? 'ruang bersama' : 'pesan pribadi'} · ${esc(waktu(x.waktu))}</small>
-    <div class="baris" style="justify-content:flex-start;margin-top:8px"><button class="btn fill sm" data-ft="lapor" data-id="${esc(x.kode)}" data-v="hapus">Hapus pesan</button><button class="btn sm" data-ft="lapor" data-id="${esc(x.kode)}" data-v="abaikan">Abaikan</button><button class="btn sm" data-ft="lapor" data-id="${esc(x.kode)}" data-v="bisu" data-b="${x.bisu ? 0 : 1}">${x.bisu ? 'Aktifkan lagi pengirim' : 'Nonaktifkan pengirim'}</button></div></div>`).join('') || '<p class="lgnote">Belum ada laporan.</p>'}`;
+  const baris = (jenis, id, nama) => { const s = !!a[jenis][id]; return `<div class="ds-tugas"><span>${esc(nama)}</span>${sakelar(!s, `data-ft="sembunyi" data-j="${jenis}" data-id="${id}" data-v="${s ? 0 : 1}"`, `${nama} tampil di halaman peserta`, ['Tampil', 'Sembunyi'])}</div>`; };
+  return `<div class="ds-dua"><section class="ds-card"><h3>Formulir di Halaman Peserta</h3>${S.d.isian.map(f => baris('form', f.id, f.nama)).join('')}</section><section class="ds-card"><h3>Menu Peserta</h3>${MENU_ATUR.map(([id, n]) => baris('menu', id, n)).join('')}</section></div>
+  ${S.d.cp ? `<form class="kartu" data-ftf="cp"><h3>Nomor CP untuk Peserta</h3><p class="hint">Tampil di beranda peserta sesuai jenis kelaminnya.</p><div class="kol">${Object.entries(NAMA_CP).map(([k, n]) => `<label>${n}<input type="tel" name="${k}" value="${esc(S.d.cp[k] ? tulisWa(S.d.cp[k]) : '')}" placeholder="0812..."></label>`).join('')}</div><button class="btn fill sm" style="margin-top:10px">Simpan Nomor</button></form>` : ''}
+  <form class="kartu" data-ftf="pengingat"><h3>Pengingat Amalan Harian</h3><label class="ft-cek"><input type="checkbox" name="aktif" ${p.aktif ? 'checked' : ''}> Kirim notifikasi ke peserta yang belum mengisi</label>
+    <div class="ft-jam">${Array.from({ length: 19 }, (_, i) => i + 3).map(j => `<label><input type="checkbox" name="jam" value="${j}" ${p.jam.includes(j) ? 'checked' : ''}> ${String(j).padStart(2, '0')}.00</label>`).join('')}</div><button class="btn fill sm">Simpan Pengingat</button></form>
+  <div class="sec-t">Laporan Chat Anonim (${l.length})</div>${l.map(x => `<div class="kartu"><p>${esc(x.teks)}</p><small>Pengirim: <b>${esc(x.nama)}</b>${x.bisu ? ' (dinonaktifkan)' : ''} · dilaporkan ${esc(x.pelapor)} · ${x.ruang ? 'ruang bersama' : 'pesan pribadi'} · ${esc(waktu(x.waktu))}</small>
+    <div class="br-alat"><button class="btn sm" data-ft="lapor" data-id="${esc(x.kode)}" data-v="hapus">Hapus Pesan</button>${menuLain(`<button type="button" data-ft="lapor" data-id="${esc(x.kode)}" data-v="abaikan">Abaikan Laporan</button><button type="button" data-ft="lapor" data-id="${esc(x.kode)}" data-v="bisu" data-b="${x.bisu ? 0 : 1}">${x.bisu ? 'Aktifkan Lagi Pengirim' : 'Nonaktifkan Pengirim'}</button>`, 'laporan')}</div></div>`).join('') || '<p class="lgnote">Belum ada laporan.</p>'}`;
 }
 function panelBobot() {
   const d = S.d, kom = komponenNilai(d.bobot || {}, d.tahap), total = kom.reduce((a, k) => a + k.b, 0), ada = total > 0;
   const urut = ada ? aktif().map(p => ({ p, h: nilaiAkhir(p.id, kom, d.nilai, d.amalan || {}) })).sort((a, b) => b.h.n - a.h.n) : [], pakai = kom.filter(k => k.b);
-  return `<details class="kartu" id="bobot" ${S.bobotBuka || !ada ? 'open' : ''}><summary><b>Bobot penilaian</b></summary><form data-ftf="bobot"><div class="kol">${kom.map(k => `<label>${esc(k.nama)}<span class="ft-persen"><input type="text" inputmode="decimal" name="${esc(k.id)}" value="${k.b || ''}" placeholder="0"> %</span></label>`).join('')}</div>
-    <div class="baris" style="margin-top:10px"><b id="bobot-total">Total ${total}%</b><button class="btn fill sm">Simpan bobot</button></div></form></details>
-  ${ada ? `<details class="kartu" id="urutan" ${S.urutBuka ? 'open' : ''}><summary><b>Urutan nilai akhir</b></summary><div class="ft-geser"><table class="ft-tabel"><thead><tr><th>No</th><th>Nama</th>${pakai.map(k => `<th>${esc(k.nama.replace(' (otomatis)', ''))} ${k.b}%</th>`).join('')}<th>Nilai akhir</th></tr></thead><tbody>${urut.map(({ p, h }, i) => `<tr><td>${i + 1}</td><td>${esc(p.nama)}</td>${pakai.map(k => `<td>${h.skor[k.id] === null ? '–' : h.skor[k.id]}</td>`).join('')}<td><b>${h.n}</b>${h.ada < h.perlu ? ` <small>${h.ada}/${h.perlu} terisi</small>` : ''}</td></tr>`).join('')}</tbody></table></div></details>` : ''}`;
+  return `<details class="kartu" id="bobot" ${S.bobotBuka || !ada ? 'open' : ''}><summary><b>Bobot Penilaian</b></summary><form data-ftf="bobot"><div class="kol">${kom.map(k => `<label>${esc(k.nama)}<span class="ft-persen"><input type="text" inputmode="decimal" name="${esc(k.id)}" value="${k.b || ''}" placeholder="0"> %</span></label>`).join('')}</div>
+    <div class="baris" style="margin-top:10px"><b id="bobot-total">Total ${total}%</b><button class="btn fill sm">Simpan Bobot</button></div></form></details>
+  ${ada ? `<details class="kartu" id="urutan" ${S.urutBuka ? 'open' : ''}><summary><b>Urutan Nilai Akhir</b></summary><div class="ft-geser"><table class="ft-tabel"><thead><tr><th>No</th><th>Nama</th>${pakai.map(k => `<th>${esc(k.nama.replace(' (otomatis)', ''))} ${k.b}%</th>`).join('')}<th>Nilai akhir</th></tr></thead><tbody>${urut.map(({ p, h }, i) => `<tr><td>${i + 1}</td><td>${esc(p.nama)}</td>${pakai.map(k => `<td>${h.skor[k.id] === null ? '–' : h.skor[k.id]}</td>`).join('')}<td><b>${h.n}</b>${h.ada < h.perlu ? ` <small>${h.ada}/${h.perlu} terisi</small>` : ''}</td></tr>`).join('')}</tbody></table></div></details>` : ''}`;
 }
 document.addEventListener('toggle', e => { if (e.target.id === 'bobot') S.bobotBuka = e.target.open; if (e.target.id === 'urutan') S.urutBuka = e.target.open; }, true);
 document.addEventListener('input', e => { const f = e.target.closest('form[data-ftf=bobot]'); if (f) $('#bobot-total').textContent = `Total ${Math.round([...new FormData(f).values()].reduce((a, v) => a + (Number(String(v).replace(',', '.')) || 0), 0) * 100) / 100}%`; });
@@ -230,6 +231,7 @@ document.addEventListener('submit', e => {
   if (!j) return; e.preventDefault();
   jalankan(async () => {
     if (j === 'bobot') { await api('bobot', { bobot: Object.fromEntries(x) }); S.bobotBuka = false; await muat(); return toast('Bobot disimpan.'); }
+    if (j === 'cp') { await api('cp', { P: x.get('P'), L: x.get('L') }); await muat(); return toast('Nomor CP disimpan.'); }
     if (j === 'pengingat') { await api('pengingat', { aktif: !!x.get('aktif'), jam: x.getAll('jam') }); await muat(); return toast('Pengingat disimpan.'); }
     const berkas = f.elements.berkas.files[0], judul = x.get('judul').trim();
     if (j !== 'maklumat' && !berkas && !(x.get('tautan') || '').trim()) return toast('Pilih berkas atau tempel tautan dulu.');
@@ -254,7 +256,7 @@ document.addEventListener('click', e => {
   if (a === 'glhapus') return hapus('Hapus dari galeri?', 'galeriHapus');
   if (a === 'slhapus') return hapus('Hapus foto slide ini?', 'galeriHapus');
   if (a === 'mkhapus') return hapus('Hapus pengumuman ini?', 'maklumatHapus');
-  if (a === 'sembunyi') return jalankan(async () => { await api('sembunyi', { jenis: b.dataset.j, id, v: v === '1' }); await muat(); toast(v === '1' ? 'Disembunyikan dari peserta.' : 'Ditampilkan ke peserta.'); });
+  if (a === 'sembunyi') return jalankan(async () => { await geser(b, () => api('sembunyi', { jenis: b.dataset.j, id, v: v === '1' })); toast(v === '1' ? 'Disembunyikan dari peserta.' : 'Ditampilkan ke peserta.'); });
   if (a === 'lapor') { if (v === 'hapus' && !confirm('Hapus isi pesan ini?')) return; return jalankan(async () => { await api('anonimTindak', { kode: id, aksi: v, v: b.dataset.b === '1' }); await muat(); toast('Tersimpan.'); }); }
 });
 

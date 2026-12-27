@@ -90,9 +90,9 @@ function sChat() {
 function pChat() {
   sesudahGambar();
   const c = S.chat;
-  if (c.peserta) return `<button type="button" class="btn sm" data-ch="kembali">Kembali ke daftar</button>
+  if (c.peserta) return `<button type="button" class="btn sm" data-ch="kembali">Kembali ke Daftar</button>
   <div class="kartu ch-kartu"><h3>${esc(namaPeserta(c.peserta))}</h3><div class="ch-isi" id="ch-isi" data-jenis="pesan">${gelembung()}</div>${bisaBalas() ? kotakTulis() : '<p class="hint">Hanya bisa membaca.</p>'}</div>`;
-  const pin = S.pin ? `<div class="peringatan">PIN baru untuk ${esc(S.pin.nama)}: <b>${esc(S.pin.pin)}</b>. Catat sekarang, tidak ditampilkan lagi. <button class="btn sm" data-a="tutuppin">Sudah dicatat</button></div>` : '';
+  const pin = S.pin ? `<div class="peringatan">PIN baru untuk ${esc(S.pin.nama)}: <b>${esc(S.pin.pin)}</b>. Catat sekarang, tidak ditampilkan lagi. <button class="btn sm" data-a="tutuppin">Sudah Dicatat</button></div>` : '';
   return `${bisaBalas() ? kartuNotif() : ''}${pin}${kartuNakes()}<div class="search"><input type="text" id="ch-cari" placeholder="Cari nama peserta" value="${esc(c.cari)}" autocomplete="off"></div>
   <div id="ch-isi" data-jenis="utas">${daftarUtas()}</div>`;
 }
@@ -102,7 +102,7 @@ function kartuNakes() {
   const d = S.d;
   if (!d.kelola || !d.nakes_akun || !d.nakes_akun.length) return ''; // hanya untuk akun Nakes terpisah yang terlanjur dibuat
   return `<div class="kartu"><h3>Akun Nakes (tenaga kesehatan)</h3><p class="hint">Nakes sekarang masuk lewat akun Medik. Akun ini bisa dinonaktifkan.</p>
-  ${d.nakes_akun.map(n => `<div class="kirim baris"><b>${esc(n.nama)}${n.aktif ? '' : ' (nonaktif)'}</b><span><button type="button" class="btn sm" data-ch="nakesreset" data-id="${esc(n.id)}">PIN baru</button> <button type="button" class="btn sm" data-ch="nakesaktif" data-id="${esc(n.id)}" data-v="${n.aktif ? 0 : 1}">${n.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button></span></div>`).join('')}</div>`;
+  ${d.nakes_akun.map(n => `<div class="kirim baris"><b>${esc(n.nama)}${n.aktif ? '' : ' (nonaktif)'}</b>${menuLain(`<button type="button" data-ch="nakesreset" data-id="${esc(n.id)}">PIN Baru</button><button type="button" data-ch="nakesaktif" data-id="${esc(n.id)}" data-v="${n.aktif ? 0 : 1}">${n.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button>`, n.nama)}</div>`).join('')}</div>`;
 }
 
 /* ---------- notifikasi ---------- */
@@ -113,9 +113,9 @@ function kartuNotif() {
   const kartu = (isi, kelas) => `<div class="kartu ch-notif${kelas || ''}">${isi}</div>`;
   if (iosBelumDipasang()) return kartu('<b>Supaya notifikasi masuk di iPhone</b><p class="hint">Di Safari: Bagikan, "Tambah ke Layar Utama", buka dari ikonnya, lalu masuk lagi.</p>');
   if (!pushBisa()) return kartu('<p class="hint">Notifikasi belum didukung di sini. Buka web lewat Chrome.</p>');
-  if (Notification.permission === 'denied') return kartu('<b>Notifikasi diblokir</b><p class="hint">Izinkan di pengaturan situs, lalu muat ulang.</p>');
-  if (S.push === 'aktif') return kartu('<div class="baris"><b>Notifikasi aktif di perangkat ini</b><button type="button" class="btn sm" data-ch="ujinotif">Coba notifikasi</button></div>', ' aktif');
-  return kartu('<p class="hint">Pesan, pengumuman, dan pengingat amalan tetap masuk walau web ditutup.</p><button type="button" class="btn fill sm" data-ch="notif">Aktifkan notifikasi</button>');
+  if (Notification.permission === 'denied') return kartu('<b>Notifikasi Diblokir</b><p class="hint">Izinkan di pengaturan situs, lalu muat ulang.</p>');
+  if (S.push === 'aktif') return kartu('<div class="baris"><b>Notifikasi Aktif di Perangkat Ini</b><button type="button" class="btn sm" data-ch="ujinotif">Coba Notifikasi</button></div>', ' aktif');
+  return kartu('<p class="hint">Pesan, pengumuman, dan pengingat amalan tetap masuk walau web ditutup.</p><button type="button" class="btn fill sm" data-ch="notif">Aktifkan Notifikasi</button>');
 }
 const keBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function daftarPush() {

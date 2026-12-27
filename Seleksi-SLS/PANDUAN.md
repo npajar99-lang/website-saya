@@ -93,7 +93,7 @@ Daftar nama pewawancara dan jenis kelamin peserta ikut tertanam di berkas server
 
 Notulensi diisi langsung di web, menggantikan pembacaan Google Sheet di ver 10.
 
-- **Pewawancara** membuka tautan pribadi `#pw=...` (tanpa akun). Ia hanya melihat peserta yang dijadwalkan dengannya. Kapro/SC mengirim tautannya dari kartu **Jam dan link Gmeet pewawancara**; **Buat tautan pribadi baru** (di bawah halaman Lihat jam) mematikan tautan lama. Tautan juga ikut di email pengingat pewawancara.
+- **Pewawancara** membuka tautan pribadi `#pw=...` (tanpa akun). Ia hanya melihat peserta yang dijadwalkan dengannya. Kapro/SC mengirim tautannya dari kartu **Jam dan link Gmeet pewawancara**; **Buat tautan pribadi baru** (di menu tiga titik) mematikan tautan lama. Tautan juga ikut di email pengingat pewawancara.
 - **Kapro/SC** membuka, membetulkan, atau menghapus notulensi dari baris peserta di Jadwal wawancara. Divisi lain hanya melihat statusnya.
 - Setelah terkirim: status menjadi sudah wawancara (atau tidak hadir), dan nilai tahap Wawancara terisi dari rata-rata Tahap 3 dalam skala 100, kecuali Kapro/SC sudah mengisinya sendiri.
 - Pertanyaan ada di berkas pribadi `notulensi.json` di samping `formulir.json`, ditanam oleh `buat_code.py`. Repo hanya memuat contoh rekaan.
@@ -141,3 +141,7 @@ Setelah menempel kode, jalankan `siapkan` lagi dan setujui izin pemicu (dipakai 
 - Arah kiblat: perhitungan arah ke Ka'bah, sejalan dengan Fatwa MUI Nomor 5 Tahun 2010.
 - Dzikir: fitrahive/dua-dhikr dan aliifam/almatsurat (MIT). Huruf: Amiri Quran (SIL OFL).
 - Avatar: dibuat sendiri dengan three.js (MIT), sumbernya di `sumber/`. Musik: instrumental sintesis buatan sendiri.
+- **Berkas unggahan peserta**: disimpan di folder Drive pribadi `Kiriman Seleksi SLS` milik akun yang memasang server, dibuka dan diunduh lewat web. **Unduh semua berkas** membuat satu ZIP per formulir atau tahap: berkas dinamai nama peserta, daftar Excel ikut di dalamnya.
+- **Nomor CP** (bar "Butuh bantuan?"): dari `cp.json` saat membuat kode server, bisa diubah Kapro/SC di Atur tampilan. Nomor tidak ditulis di repo, tetapi tampil ke siapa pun yang membuka halaman masuk.
+- **Demo Assessment** untuk panitia: `web/demo/asesmen.html`, dibuat oleh `demo/buat.js` dari `demo/asesmen.js` dan `demo/soal-contoh.json`. Soalnya contoh; soal asli tidak boleh masuk repo.
+- **Huruf kapital**: judul, menu, tombol, dan label memakai huruf besar di tiap kata kecuali kata tugas (di, ke, dari, dan, yang, untuk, ...). Kalimat, keterangan, dan status ditulis seperti kalimat biasa.

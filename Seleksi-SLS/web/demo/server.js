@@ -102,16 +102,18 @@ const KOLOM = {
   kalender: ['id', 'nama', 'email', 'id acara', 'inti', 'rinci', 'diingatkan', 'proses']
 };
 
-const FORMULIR = /*FORMULIR*/[]/*AKHIR*/;
+const FORMULIR = (window.DEMO_FORMULIR || []);
 
 const PEWAWANCARA_AWAL = [{"id":"pw1","nama":"Nur Aini (contoh)","jk":"P","tautan":"https://meet.google.com/demo-contoh-1","wa":"620000000001","email":"pewawancara1@contoh.id","aktif":true,"bisa":{}},{"id":"pw2","nama":"Laila Sari (contoh)","jk":"P","tautan":"https://meet.google.com/demo-contoh-2","wa":"620000000002","email":"pewawancara2@contoh.id","aktif":true,"bisa":{}},{"id":"pw3","nama":"Arif Rahman (contoh)","jk":"L","tautan":"https://meet.google.com/demo-contoh-3","wa":"620000000003","email":"pewawancara3@contoh.id","aktif":true,"bisa":{}},{"id":"pw4","nama":"Bayu Putra (contoh)","jk":"L","tautan":"https://meet.google.com/demo-contoh-4","wa":"620000000004","email":"pewawancara4@contoh.id","aktif":true,"bisa":{}}];
 const JK_AWAL = {"d1":"P","d2":"P","d3":"P","d4":"P","d5":"P","d6":"P","d7":"P","d8":"L","d9":"L","d10":"L","d11":"L","d12":"L"};
 
 const NOTULENSI = {"bagian":[{"id":"hadir","nama":"Kehadiran","butir":[{"t":"pilih","id":"hadir","q":"Kehadiran peserta","o":["Tepat waktu","Terlambat","Tidak hadir"],"w":true,"cat":true}]},{"id":"kenal","nama":"Tahap 1: Perkenalan","bila":"hadir","ket":["Arahan untuk pewawancara tampil di sini."],"butir":[{"t":"paragraf","id":"kenal","q":"Catatan perkenalan","w":true}]},{"id":"syarat","nama":"Tahap 2: Syarat utama","bila":"hadir","ket":["Semua syarat harus terpenuhi untuk lanjut ke Tahap 3."],"butir":[{"t":"skala","id":"s1","q":"Contoh syarat dengan skala","tanya":["Contoh pertanyaan untuk peserta."],"ind":"Minimal skala 3.","min":3,"o":["Sangat kurang","Kurang","Cukup","Baik","Sangat baik"],"w":true,"cat":true,"syarat":true},{"t":"pilih","id":"s2","q":"Contoh syarat","tanya":["Contoh pertanyaan untuk peserta."],"ind":"Penjelasan kapan syarat ini terpenuhi.","o":["Memenuhi","Tidak memenuhi"],"w":true,"cat":true,"syarat":true}]},{"id":"nilai","nama":"Tahap 3: Penilaian","bila":"syarat","ket":["Nilai 1 paling rendah, 5 paling tinggi."],"butir":[{"t":"skala","id":"n1","q":"Contoh penilaian A","tanya":["Contoh pertanyaan untuk peserta."],"o":["Penjelasan nilai 1","Penjelasan nilai 2","Penjelasan nilai 3","Penjelasan nilai 4","Penjelasan nilai 5"],"w":true,"cat":true},{"t":"skala","id":"n2","q":"Contoh penilaian B","tanya":["Contoh pertanyaan untuk peserta."],"o":["Penjelasan nilai 1","Penjelasan nilai 2","Penjelasan nilai 3","Penjelasan nilai 4","Penjelasan nilai 5"],"w":true,"cat":true}]},{"id":"akhir","nama":"Tahap 4: Penutup","bila":"hadir","ket":["Sampaikan jadwal pengumuman, lalu tutup wawancara."],"butir":[{"t":"paragraf","id":"akhir","q":"Catatan keseluruhan","w":true},{"t":"pilih","id":"saran","q":"Rekomendasi","o":["Lolos","Dipertimbangkan","Tidak lolos"],"w":true}]}]};
 const KAMPUS = {"d1":"Universitas Contoh","d2":"Politeknik Contoh","d3":"Universitas Contoh","d4":"Politeknik Contoh","d5":"Universitas Contoh","d6":"Politeknik Contoh","d7":"Universitas Contoh","d8":"Politeknik Contoh","d9":"Universitas Contoh","d10":"Politeknik Contoh","d11":"Universitas Contoh","d12":"Politeknik Contoh"};
+
+const CP_AWAL = /*CP*/{}/*AKHIR_CP*/;
 const TAHAP_AWAL = [
-  { id: 'asesmen', nama: 'Assessment test', mulai: '2026-12-30', selesai: '2026-12-31', tampil: true, kirim: false, info: 'Soalnya ada di bagian "Isian", dibuka panitia saat jadwalnya.', tautan: '' },
-  { id: 'fisik', nama: 'Tes fisik', mulai: '', selesai: '', tampil: false, kirim: false, info: '', tautan: '' },
+  { id: 'asesmen', nama: 'Assessment Test', mulai: '2026-12-30', selesai: '2026-12-31', tampil: true, kirim: false, info: 'Soalnya ada di bagian "Isian", dibuka panitia saat jadwalnya.', tautan: '' },
+  { id: 'fisik', nama: 'Tes Fisik', mulai: '', selesai: '', tampil: false, kirim: false, info: '', tautan: '' },
   { id: 'wawancara', nama: 'Wawancara', mulai: '2027-01-01', selesai: '2027-01-11', tampil: true, kirim: true, info: 'Pilih sendiri tanggal dan jammu di halaman Wawancara.', tautan: '' }
 ];
 
@@ -299,6 +301,8 @@ function data_(a) {
     }
     const kiriman = kirimanTahap_().filter(function (r) { return r[1] === a.i; }).map(kiriman_);
     const o = { ok: true, me: me, tahap: tahap.filter(function (t) { return t.tampil; }), jadwal: milik, slot: Object.assign(slotPeserta_(a), { kal: true, email: kal[2] || '' }), hasil: hasil, kiriman: kiriman, isian: isianPeserta_(a) };
+
+    const cp = cp_(); o.cp = me.jk ? {} : cp; if (me.jk) o.cp[me.jk] = cp[me.jk];
     if (!anonimTutup_()) o.belumAnonim = belumAnonim_(a, baca_('anonim'));
     return Object.assign(o, infoChat_(a), bersama_({}, a));
   }
@@ -319,6 +323,7 @@ function data_(a) {
   if (kelola) o.panitia = Object.keys(akun_()).map(function (k) { return akun_()[k]; }).filter(function (x) { return x.r === 'panitia' && x.a && x.i !== a.i && !/^nakes\d*$/.test(x.i); }).map(function (x) { return { id: x.i, nama: x.n }; });
   if (kelola) {
     o.aturSembunyi = sembunyi_();
+    o.cp = cp_();
     o.bobot = atur_('bobot', {});
     o.pengingat = atur_('pengingat', PENGINGAT_AWAL);
     o.laporanAnonim = laporanAnonim_();
@@ -448,7 +453,7 @@ function isianPanitia_(a) {
   const idx = indeks_(), atur = atur_('buka', {}), hari = hariIni_();
   return FORMULIR.filter(function (f) { return bolehIsian_(a, f); }).map(function (f) {
     const kunci = f.harian ? hari : '';
-    return { id: f.id, nama: f.nama, sehat: !!f.sehat, buka: bukaForm_(f, atur), harian: !!f.harian, menit: f.menit || 0, soal: jumlahSoal_(f),
+    return { id: f.id, nama: f.nama, sehat: !!f.sehat, buka: bukaForm_(f, atur), harian: !!f.harian, menit: f.menit || 0, soal: jumlahSoal_(f), berkas: f.butir.some(function (q) { return q.t === 'berkas'; }),
       jumlah: idx.filter(function (r) { return r[3] === f.id && r[4] === kunci && r[6]; }).length };
   });
 }
@@ -746,6 +751,12 @@ function pewawancara_() {
 function nomorWa_(s) {
   const n = teks_(s, 60).replace(/^(https?:\/\/)?wa\.me\//i, '').replace(/[\s\-().+]/g, '').replace(/^0/, '62');
   return !n || /^62\d{8,13}$/.test(n) ? n : null;
+}
+function cp_() { return Object.assign({ P: '', L: '' }, CP_AWAL, atur_('cp', {})); }
+function cpSimpan_(b) {
+  const o = {};
+  for (const k of ['P', 'L']) { o[k] = nomorWa_(b[k]); if (o[k] === null) return gagal_('Nomor CP ' + (k === 'P' ? 'perempuan' : 'laki-laki') + ' tidak dikenali. Contoh: 081234567890'); }
+  return kunci_(function () { simpanAtur_('cp', o); return { ok: true }; });
 }
 
 function petaJk_() { return Object.assign({}, JK_AWAL, atur_('jk', {})); }
@@ -1856,12 +1867,13 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 14 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 16 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
     if (act === 'cari') return out_(cari_(b));
     if (act === 'login') return out_(masuk_(b));
+    if (act === 'bantuan') return out_({ ok: true, cp: cp_() }); // nomor CP di halaman masuk, untuk yang belum bisa masuk
     if (act === 'pushApa') return out_(pushApa_(b)); // alamat perangkat berlaku sebagai kuncinya
     if (act === 'pwData') return out_(pwData_(b));
     if (act === 'pwJam') return out_(pwJam_(b)); // izin diperiksa di dalamnya
@@ -1903,6 +1915,7 @@ function doPost(e) {
     if (act === 'jadwal') return out_(jadwal_(b));
     if (act === 'pewawancara') return out_(pewawancaraSimpan_(b));
     if (act === 'jk') return out_(jkPeserta_(b));
+    if (act === 'cp') return out_(cpSimpan_(b));
     if (act === 'daftarWawancara') return out_(kunci_(function () { simpanAtur_('daftarWawancara', !!b.buka); return { ok: true }; }));
     if (act === 'notulenHapus') return out_(notulenHapus_(b));
     if (act === 'pwKunci') return out_(pwKunci_(b));

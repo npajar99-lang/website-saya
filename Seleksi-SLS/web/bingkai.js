@@ -39,9 +39,9 @@ async function gambarBk() {
 function vBingkai() {
   setTimeout(() => gambarBk().catch(e => toast(e.message)));
   return `<div class="ds-dua"><section class="ds-card ds-tengah">${BK.img ? '<canvas id="bk-kanvas" class="bk-kanvas" aria-label="Foto dengan bingkai SLS"></canvas><p>Geser foto untuk mengatur posisinya.</p>' : '<p class="ds-kosong">Belum ada foto.</p>'}</section>
-  <section class="ds-card isian"><h3>Bingkai SLS</h3><div class="baris" style="justify-content:flex-start"><label class="btn fill sm bk-pilih">Pilih foto<input type="file" accept="image/*" data-bk="foto" hidden></label><label class="btn sm bk-pilih">Ambil foto<input type="file" accept="image/*" capture="user" data-bk="foto" hidden></label></div>
+  <section class="ds-card isian"><h3>Bingkai SLS</h3><div class="baris" style="justify-content:flex-start"><label class="btn fill sm bk-pilih">Pilih Foto<input type="file" accept="image/*" data-bk="foto" hidden></label><label class="btn sm bk-pilih">Ambil Foto<input type="file" accept="image/*" capture="user" data-bk="foto" hidden></label></div>
     <div class="chips">${Object.keys(RASIO).map(r => `<button class="chip" aria-pressed="${r === BK.rasio}" data-bkr="${r}">${{ '1:1': 'Persegi', '4:5': 'Feed', '9:16': 'Story', '16:9': 'Lebar' }[r]}</button>`).join('')}</div>
-    ${BK.img ? `<label>Perbesar<input type="range" min="1" max="3" step="0.02" value="${BK.z}" data-bk="zoom"></label><div class="baris" style="justify-content:flex-start"><button class="btn fill" data-bka="simpan">Simpan foto</button>${navigator.canShare ? '<button class="btn" data-bka="bagikan">Bagikan</button>' : ''}</div>` : ''}</section></div>`;
+    ${BK.img ? `<label>Perbesar<input type="range" min="1" max="3" step="0.02" value="${BK.z}" data-bk="zoom"></label><div class="baris" style="justify-content:flex-start"><button class="btn fill" data-bka="simpan">Simpan Foto</button>${navigator.canShare ? '<button class="btn" data-bka="bagikan">Bagikan</button>' : ''}</div>` : ''}</section></div>`;
 }
 const keBlob = (c, q) => new Promise(ok => c.toBlob(ok, 'image/jpeg', q || 0.92));
 document.addEventListener('change', e => {

@@ -47,9 +47,11 @@ const JK_AWAL = /*JK*/{}/*AKHIR_JK*/;
 // Pertanyaan notulensi wawancara dan asal kampus peserta. Jangan taruh di repo publik.
 const NOTULENSI = /*NOT*/{ "bagian": [] }/*AKHIR_NOT*/;
 const KAMPUS = /*PT*/{}/*AKHIR_PT*/;
+// Nomor WhatsApp narahubung peserta. Nomor pribadi: jangan taruh di repo publik.
+const CP_AWAL = /*CP*/{}/*AKHIR_CP*/;
 const TAHAP_AWAL = [
-  { id: 'asesmen', nama: 'Assessment test', mulai: '2026-12-30', selesai: '2026-12-31', tampil: true, kirim: false, info: 'Soalnya ada di bagian "Isian", dibuka panitia saat jadwalnya.', tautan: '' },
-  { id: 'fisik', nama: 'Tes fisik', mulai: '', selesai: '', tampil: false, kirim: false, info: '', tautan: '' },
+  { id: 'asesmen', nama: 'Assessment Test', mulai: '2026-12-30', selesai: '2026-12-31', tampil: true, kirim: false, info: 'Soalnya ada di bagian "Isian", dibuka panitia saat jadwalnya.', tautan: '' },
+  { id: 'fisik', nama: 'Tes Fisik', mulai: '', selesai: '', tampil: false, kirim: false, info: '', tautan: '' },
   { id: 'wawancara', nama: 'Wawancara', mulai: '2027-01-01', selesai: '2027-01-11', tampil: true, kirim: true, info: 'Pilih sendiri tanggal dan jammu di halaman Wawancara.', tautan: '' }
 ];
 
@@ -242,6 +244,8 @@ function data_(a) {
     }
     const kiriman = kirimanTahap_().filter(function (r) { return r[1] === a.i; }).map(kiriman_);
     const o = { ok: true, me: me, tahap: tahap.filter(function (t) { return t.tampil; }), jadwal: milik, slot: Object.assign(slotPeserta_(a), { kal: true, email: kal[2] || '' }), hasil: hasil, kiriman: kiriman, isian: isianPeserta_(a) };
+    // CP yang sejenis; kalau jenis kelaminnya belum tercatat, dua-duanya
+    const cp = cp_(); o.cp = me.jk ? {} : cp; if (me.jk) o.cp[me.jk] = cp[me.jk];
     if (!anonimTutup_()) o.belumAnonim = belumAnonim_(a, baca_('anonim'));
     return Object.assign(o, infoChat_(a), bersama_({}, a));
   }
@@ -262,6 +266,7 @@ function data_(a) {
   if (kelola) o.panitia = Object.keys(akun_()).map(function (k) { return akun_()[k]; }).filter(function (x) { return x.r === 'panitia' && x.a && x.i !== a.i && !/^nakes\d*$/.test(x.i); }).map(function (x) { return { id: x.i, nama: x.n }; });
   if (kelola) {
     o.aturSembunyi = sembunyi_();
+    o.cp = cp_();
     o.bobot = atur_('bobot', {});
     o.pengingat = atur_('pengingat', PENGINGAT_AWAL);
     o.laporanAnonim = laporanAnonim_();
@@ -393,7 +398,7 @@ function isianPanitia_(a) {
   const idx = indeks_(), atur = atur_('buka', {}), hari = hariIni_();
   return FORMULIR.filter(function (f) { return bolehIsian_(a, f); }).map(function (f) {
     const kunci = f.harian ? hari : '';
-    return { id: f.id, nama: f.nama, sehat: !!f.sehat, buka: bukaForm_(f, atur), harian: !!f.harian, menit: f.menit || 0, soal: jumlahSoal_(f),
+    return { id: f.id, nama: f.nama, sehat: !!f.sehat, buka: bukaForm_(f, atur), harian: !!f.harian, menit: f.menit || 0, soal: jumlahSoal_(f), berkas: f.butir.some(function (q) { return q.t === 'berkas'; }),
       jumlah: idx.filter(function (r) { return r[3] === f.id && r[4] === kunci && r[6]; }).length };
   });
 }
@@ -693,6 +698,12 @@ function pewawancara_() {
 function nomorWa_(s) {
   const n = teks_(s, 60).replace(/^(https?:\/\/)?wa\.me\//i, '').replace(/[\s\-().+]/g, '').replace(/^0/, '62');
   return !n || /^62\d{8,13}$/.test(n) ? n : null;
+}
+function cp_() { return Object.assign({ P: '', L: '' }, CP_AWAL, atur_('cp', {})); }
+function cpSimpan_(b) {
+  const o = {};
+  for (const k of ['P', 'L']) { o[k] = nomorWa_(b[k]); if (o[k] === null) return gagal_('Nomor CP ' + (k === 'P' ? 'perempuan' : 'laki-laki') + ' tidak dikenali. Contoh: 081234567890'); }
+  return kunci_(function () { simpanAtur_('cp', o); return { ok: true }; });
 }
 // pilihan Kapro/SC (atau peserta baru) didahulukan daripada data bawaan
 function petaJk_() { return Object.assign({}, JK_AWAL, atur_('jk', {})); }
@@ -1818,12 +1829,13 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 15 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 16 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
     if (act === 'cari') return out_(cari_(b));
     if (act === 'login') return out_(masuk_(b));
+    if (act === 'bantuan') return out_({ ok: true, cp: cp_() }); // nomor CP di halaman masuk, untuk yang belum bisa masuk
     if (act === 'pushApa') return out_(pushApa_(b)); // alamat perangkat berlaku sebagai kuncinya
     if (act === 'pwData') return out_(pwData_(b));
     if (act === 'pwJam') return out_(pwJam_(b)); // izin diperiksa di dalamnya
@@ -1865,6 +1877,7 @@ function doPost(e) {
     if (act === 'jadwal') return out_(jadwal_(b));
     if (act === 'pewawancara') return out_(pewawancaraSimpan_(b));
     if (act === 'jk') return out_(jkPeserta_(b));
+    if (act === 'cp') return out_(cpSimpan_(b));
     if (act === 'daftarWawancara') return out_(kunci_(function () { simpanAtur_('daftarWawancara', !!b.buka); return { ok: true }; }));
     if (act === 'notulenHapus') return out_(notulenHapus_(b));
     if (act === 'pwKunci') return out_(pwKunci_(b));

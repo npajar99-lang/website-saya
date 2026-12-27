@@ -79,7 +79,7 @@ function suaraNotif(tab) {
   bunyikan({ chat: 'notif-chat', anonim: 'notif-anonim', beranda: 'pengumuman' }[tab]);
 }
 // Tombol panduan: diputar kalau rekamannya ada, dibaca kalau belum.
-const tombolPandu = tab => !NASKAH['pandu-' + tab] ? '' : berkasSuara('pandu-' + tab) ? `<button class="btn sm" data-suara="pandu-${tab}">Dengarkan panduan</button>` : `<button class="btn sm" data-baca="pandu-${tab}">Baca panduan</button>`;
+const tombolPandu = tab => !NASKAH['pandu-' + tab] ? '' : berkasSuara('pandu-' + tab) ? `<button class="btn sm" data-suara="pandu-${tab}">Dengarkan Panduan</button>` : `<button class="btn sm" data-baca="pandu-${tab}">Baca Panduan</button>`;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-suara]'); if (b) return bunyikan(b.dataset.suara, '', true);
   const c = e.target.closest('[data-baca]'); if (c) c.outerHTML = `<p class="pandu-teks">${esc(NASKAH[c.dataset.baca])}</p>`;

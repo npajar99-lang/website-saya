@@ -17,21 +17,21 @@ window.SELEKSI_API = 'demo:';
 const fetchAsli = window.fetch.bind(window);
 window.fetch = (u, o) => u === 'demo:' ? new Promise(ok => setTimeout(() => ok({ ok: true, json: async () => M.post(JSON.parse(o.body)) }), 120)) : fetchAsli(u, o);
 
-const LANGKAH = ['SC masuk, kirim tautan', 'Pewawancara isi jam', 'Peserta masuk, pilih jadwal', 'Pewawancara dihubungi', 'Pewawancara isi notulensi', 'SC memantau'];
+const LANGKAH = ['SC Masuk, Kirim Tautan', 'Pewawancara Isi Jam', 'Peserta Masuk, Pilih Jadwal', 'Pewawancara Dihubungi', 'Pewawancara Isi Notulensi', 'SC Memantau'];
 const jadwalSaya = () => M.post({ act: 'data', token: M.masuk('peserta', DEMO.saya) }).jadwal;
 const tautanDemo = () => M.post({ act: 'data', token: M.masuk('panitia', 'sc') }).pewawancara[0].kunci;
 // petunjuk mengikuti apa yang sedang tampil di layar
 function petunjukDemo() {
   const n = DEMO.langkah, d = S.d, pin = 'masukkan PIN <b class="dm-pin">DEMO</b>, lalu tekan Masuk.';
-  if (n === 0) return DEMO.pesan ? 'Pesan ini yang diterima pewawancara. Tekan tautannya.' : !d ? (S.pilih ? `Sekarang ${pin}` : S.lg === 'panitia' ? `Pilih SC, ${pin}` : `Pilih tab Panitia, lalu SC, ${pin}`) : S.tab !== 'jadwal' ? 'Buka menu Jadwal wawancara.' : 'Di baris Nur Aini, tekan "Kirim lewat WhatsApp".';
+  if (n === 0) return DEMO.pesan ? 'Pesan ini yang diterima pewawancara. Tekan tautannya.' : !d ? (S.pilih ? `Sekarang ${pin}` : S.lg === 'panitia' ? `Pilih SC, ${pin}` : `Pilih tab Panitia, lalu SC, ${pin}`) : S.tab !== 'jadwal' ? 'Buka menu Jadwal Wawancara.' : 'Di baris Nur Aini, tekan "Kirim lewat WhatsApp".';
   if (n === 1) return S.jam ? 'Ketuk jam yang bisa di tiap hari, lalu tekan Simpan. Pewawancara tidak perlu PIN.' : 'Jam sudah tersimpan dan masih bisa diubah. Tekan Lanjut.';
-  if (n === 2) return !d ? (S.pilih ? `Sekarang ${pin}` : S.lg !== 'peserta' ? 'Pilih tab Peserta.' : `Ketik <b class="dm-pin">Aisyah</b>, pilih namanya, ${pin}`) : S.tab !== 'wawancara' ? 'Buka menu Wawancara.' : d.jadwal && d.jadwal.tgl && !S.gantiJadwal ? 'Jadwal tersimpan. Tekan "Kirim konfirmasi ke pewawancara".' : 'Yang terbuka hanya jam yang tadi diisi. Pilih tanggal dan jam, isi email, lalu tekan Ambil.';
+  if (n === 2) return !d ? (S.pilih ? `Sekarang ${pin}` : S.lg !== 'peserta' ? 'Pilih tab Peserta.' : `Ketik <b class="dm-pin">Aisyah</b>, pilih namanya, ${pin}`) : S.tab !== 'wawancara' ? 'Buka menu Wawancara.' : d.jadwal && d.jadwal.tgl && !S.gantiJadwal ? 'Jadwal tersimpan. Tekan "Kirim Konfirmasi ke Pewawancara".' : 'Yang terbuka hanya jam yang tadi diisi. Pilih tanggal dan jam, isi email, lalu tekan Ambil.';
   if (n === 3) return 'Yang sampai ke pewawancara: WhatsApp, undangan Google Kalender, dan email pengingat 1 jam sebelumnya.';
-  if (n === 4) return S.nt ? 'Isi sambil mewawancarai, lalu tekan Kirim. Pertanyaan di demo ini hanya contoh.' : !S.pwd || !S.pwd.peserta.length ? 'Belum ada peserta. Pilih jadwal dulu di langkah 3.' : S.pwd.peserta.some(p => p.isi) ? 'Notulensi terkirim. Tekan Lanjut.' : 'Pewawancara membuka tautan yang sama. Tekan "Isi notulensi".';
+  if (n === 4) return S.nt ? 'Isi sambil mewawancarai, lalu tekan Kirim. Pertanyaan di demo ini hanya contoh.' : !S.pwd || !S.pwd.peserta.length ? 'Belum ada peserta. Pilih jadwal dulu di langkah 3.' : S.pwd.peserta.some(p => p.isi) ? 'Notulensi terkirim. Tekan Lanjut.' : 'Pewawancara membuka tautan yang sama. Tekan "Isi Notulensi".';
   return 'Status peserta berubah sendiri. Terlihat juga siapa yang belum mengisi jam dan belum memilih jadwal.';
 }
 function gambarBar() {
-  $('#demo-bar').innerHTML = `<div class="dm-atas"><b>DEMO</b><span>Data contoh, tidak masuk ke web asli</span><button type="button" data-dm="ulang">Ulangi dari awal</button></div>
+  $('#demo-bar').innerHTML = `<div class="dm-atas"><b>DEMO</b><span>Data contoh, tidak masuk ke web asli. <a href="demo/asesmen.html">Demo Assessment</a></span><button type="button" data-dm="ulang">Ulangi dari Awal</button></div>
   <div class="dm-langkah">${LANGKAH.map((n, i) => `<button type="button" data-dm="${i}" aria-label="Langkah ${i + 1}: ${n}" aria-current="${i === DEMO.langkah ? 'step' : 'false'}"><i>${i + 1}</i><span>${n}</span></button>`).join('')}</div>
   <div class="dm-petunjuk"><p id="dm-teks" role="status"></p>${DEMO.langkah < LANGKAH.length - 1 ? `<button type="button" data-dm="${DEMO.langkah + 1}">Lanjut</button>` : ''}</div>`;
   DEMO.teks = ''; segarkanPetunjuk();
@@ -60,19 +60,19 @@ async function ke(n) {
 // pesan WhatsApp yang diterima pewawancara; tautannya membuka langkah berikutnya
 function halamanPesan(teks) {
   const isi = esc(teks).replace(/https?:\/\/\S+/, '<button type="button" class="dm-tautan" data-dm="1">https://sls2027.web.id/#pw=...</button>');
-  return `<div class="dm-satu"><h3>WhatsApp di HP pewawancara</h3><div class="dm-wa"><p>${isi}</p><small>Panitia SLS 2027</small></div></div>`;
+  return `<div class="dm-satu"><h3>WhatsApp di HP Pewawancara</h3><div class="dm-wa"><p>${isi}</p><small>Panitia SLS 2027</small></div></div>`;
 }
 function halamanTerima() {
   const j = jadwalSaya();
-  if (!j || !j.tgl) return '<div class="kartu"><h3>Belum ada jadwal</h3><p>Pilih jadwal dulu sebagai peserta di langkah 3.</p><button type="button" class="btn fill" data-dm="2">Ke langkah 3</button></div>';
+  if (!j || !j.tgl) return '<div class="kartu"><h3>Belum Ada Jadwal</h3><p>Pilih jadwal dulu sebagai peserta di langkah 3.</p><button type="button" class="btn fill" data-dm="2">Ke Langkah 3</button></div>';
   const jam = j.jam.split('-'), ev = M.acara.find(e => e.judul.includes(NAMA_DEMO[0])), kunci = j.tgl + j.jam;
   // jam server tiruan dimajukan sebentar ke 1 jam sebelum wawancara supaya email pengingatnya terbit
   if (DEMO.ingat !== kunci) { const lama = M.jam.fix; M.surat.length = 0; M.jam.fix = Date.parse(`${j.tgl}T${jam[0].replace('.', ':')}:00+07:00`) - 3600e3; M.api.ingatkanWawancara(); M.jam.fix = lama; DEMO.ingat = kunci; DEMO.surat = M.surat.find(s => s.to.startsWith('pewawancara') && s.body.includes(NAMA_DEMO[0])); }
   const pesan = `Assalamu'alaikum, Kak ${j.pw}. Saya ${NAMA_DEMO[0]}, peserta SLS 2027 Chapter Padang.\n\nSaya sudah memilih jadwal wawancara:\nHari/tanggal: ${tgl(j.tgl)}\nJam: ${j.jam} WIB\n\nApakah Kakak bersedia pada jadwal tersebut? Mohon konfirmasinya. Terima kasih.`, s = DEMO.surat;
   return `<div class="dm-terima">
-  <section><h3>1. WhatsApp dari peserta</h3><div class="dm-wa"><p>${esc(pesan)}</p><small>${esc(NAMA_DEMO[0])}</small></div><p class="hint">Balas untuk mengonfirmasi. Kalau tidak bisa, minta peserta memilih jadwal lain.</p></section>
+  <section><h3>1. WhatsApp dari Peserta</h3><div class="dm-wa"><p>${esc(pesan)}</p><small>${esc(NAMA_DEMO[0])}</small></div><p class="hint">Balas untuk mengonfirmasi. Kalau tidak bisa, minta peserta memilih jadwal lain.</p></section>
   <section><h3>2. Google Kalender</h3><div class="dm-kal"><div><small>${BLN[Number(j.tgl.slice(5, 7)) - 1].slice(0, 3)}</small><b>${Number(j.tgl.slice(8))}</b></div><p><b>${esc(ev ? ev.judul : 'Wawancara SLS 2027')}</b>${esc(tgl(j.tgl))}\n${esc(j.jam)} WIB\n<span>${esc(j.tempat.replace('https://', ''))}</span></p></div><p class="hint">Undangannya masuk sendiri ke email Google pewawancara yang terdaftar.</p></section>
-  <section><h3>3. Email pengingat, 1 jam sebelumnya</h3>${s ? `<div class="dm-surat"><b>${esc(s.subject)}</b><p>${esc(s.body.replace(/#pw=\S+/, '#pw=...'))}</p></div>` : ''}<p class="hint">Tautan pribadi yang sama dipakai untuk mengisi notulensi.</p></section></div>`;
+  <section><h3>3. Email Pengingat, 1 Jam Sebelumnya</h3>${s ? `<div class="dm-surat"><b>${esc(s.subject)}</b><p>${esc(s.body.replace(/#pw=\S+/, '#pw=...'))}</p></div>` : ''}<p class="hint">Tautan pribadi yang sama dipakai untuk mengisi notulensi.</p></section></div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-dm]');

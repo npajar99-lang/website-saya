@@ -72,11 +72,11 @@ function beruntun() {
 }
 function alatHitung(q) {
   if (q.alat === 'ketuk') return `<button type="button" class="am-ketuk" data-a="am-tambah" data-id="${q.id}" data-s="1">+1 <small>ketuk tiap satu ${esc(q.sat === 'kali' ? 'hitungan' : q.sat)}</small></button>`;
-  if (q.alat === 'waktu') return `<div class="am-alat"><b id="am-sw">${SW.id === q.id ? Math.floor((Date.now() - SW.t0) / 1000) : 0}</b><span>detik</span><button type="button" class="btn sm${SW.id === q.id ? '' : ' fill'}" data-a="am-sw" data-id="${q.id}">${SW.id === q.id ? 'Berhenti' : 'Mulai timer'}</button></div>`;
+  if (q.alat === 'waktu') return `<div class="am-alat"><b id="am-sw">${SW.id === q.id ? Math.floor((Date.now() - SW.t0) / 1000) : 0}</b><span>detik</span><button type="button" class="btn sm${SW.id === q.id ? '' : ' fill'}" data-a="am-sw" data-id="${q.id}">${SW.id === q.id ? 'Berhenti' : 'Mulai Timer'}</button></div>`;
   if (q.alat === 'gps') {
     const s = !G.on && gpsTersimpan();
     return `<div class="am-alat"><b id="am-km">${(G.dist / 1000).toFixed(2)}</b><span>km</span><b id="am-lama">${lamaTeks()}</b>
-      ${G.on ? '<button type="button" class="btn sm" data-a="am-gps-stop">Selesai dan pakai hasilnya</button>' : `<button type="button" class="btn sm fill" data-a="am-gps">Rekam dengan GPS</button>${s ? `<button type="button" class="btn sm" data-a="am-gps-lanjut">Lanjutkan ${(s.dist / 1000).toFixed(2)} km</button>` : ''}`}</div>
+      ${G.on ? '<button type="button" class="btn sm" data-a="am-gps-stop">Selesai dan Pakai Hasilnya</button>' : `<button type="button" class="btn sm fill" data-a="am-gps">Rekam dengan GPS</button>${s ? `<button type="button" class="btn sm" data-a="am-gps-lanjut">Lanjutkan ${(s.dist / 1000).toFixed(2)} km</button>` : ''}`}</div>
       <p class="hint" id="am-pesan">${esc(G.pesan) || 'Layar harus tetap menyala. Bisa juga diisi manual.'}</p>`;
   }
   return '';
@@ -125,8 +125,8 @@ function vAmalan() {
   if (buka) isi += '</section>';
   return `<div class="ds-dua"><section class="ds-card"><div class="ds-judul"><h3>${tgl(a.kunci)}</h3><small>${a.batas ? (tutup ? `Sudah ditutup pukul ${a.batas.replace(':', '.')} WIB` : `Batas hari ini pukul ${a.batas.replace(':', '.')} WIB`) : ''}</small></div>
       ${kalenderAmalan()}<p class="am-ringkas"><b>${a.riwayat.length}</b> hari terisi · <b>${beruntun()}</b> hari beruntun${a.terkirim ? ' · hari ini sudah dikirim' : ''}</p></section>
-    <section class="ds-card ds-tengah"><h3>Poin ${hariIni ? 'hari ini' : 'isianmu hari ini'}</h3><div id="am-poin">${cincinPoin(P.p, P.mx)}</div><p>2 poin sesuai target, 1 poin kurang dari target</p></section></div>
-  ${hariIni ? `<div class="am-isi">${isi}<button class="btn fill am-kirim" data-a="am-simpan"${tutup ? ' disabled' : ''}>${a.terkirim ? 'Perbarui isian hari ini' : 'Kirim amalan hari ini'}</button>
+    <section class="ds-card ds-tengah"><h3>Poin ${hariIni ? 'Hari Ini' : 'Isianmu Hari Ini'}</h3><div id="am-poin">${cincinPoin(P.p, P.mx)}</div><p>2 poin sesuai target, 1 poin kurang dari target</p></section></div>
+  ${hariIni ? `<div class="am-isi">${isi}<button class="btn fill am-kirim" data-a="am-simpan"${tutup ? ' disabled' : ''}>${a.terkirim ? 'Perbarui Isian Hari Ini' : 'Kirim Amalan Hari Ini'}</button>
     <p class="hint">Isianmu dibaca Kapro, SC, MSDM, dan Medik. Nama dan total poinmu tampil di papan amalan.</p></div>` : hariLama()}`;
 }
 

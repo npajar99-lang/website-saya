@@ -15,7 +15,7 @@ print('rahasia lama dipakai' if ada_lama else 'rahasia baru')
 for a, b in (('__SALT__', salt), ('__RAHASIA__', rahasia), ('__ID_SHEET_LAMA__', sys.argv[2])):
     isi = isi.replace("'%s'" % a, "'%s'" % b)
 # daftar pewawancara, jenis kelamin dan kampus peserta, dan pertanyaan notulensi: dari berkas di folder yang sama dengan formulir, atau dari Code_Seleksi.gs lama
-for tanda, akhir, berkas, kosong in (('PW', 'AKHIR_PW', 'pewawancara.json', []), ('JK', 'AKHIR_JK', 'jk.json', {}), ('NOT', 'AKHIR_NOT', 'notulensi.json', {'bagian': []}), ('PT', 'AKHIR_PT', 'kampus.json', {})):
+for tanda, akhir, berkas, kosong in (('PW', 'AKHIR_PW', 'pewawancara.json', []), ('JK', 'AKHIR_JK', 'jk.json', {}), ('NOT', 'AKHIR_NOT', 'notulensi.json', {'bagian': []}), ('PT', 'AKHIR_PT', 'kampus.json', {}), ('CP', 'AKHIR_CP', 'cp.json', {})):
     pola = r'/\*%s\*/([\s\S]*?)/\*%s\*/' % (tanda, akhir)
     data = kosong
     if sys.argv[4].endswith('.gs'):

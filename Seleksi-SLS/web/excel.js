@@ -2,10 +2,10 @@
 /* Pembuat berkas Excel (.xlsx) tanpa pustaka luar: lembar = [{ nama, baris: [[...]] }]. */
 const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = b => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-function buatZip(berkas) {
+function buatZip(berkas, jenis) {
   const enc = new TextEncoder(), bagian = [], pusat = []; let posisi = 0;
   berkas.forEach(([nama, isi]) => {
-    const n = enc.encode(nama), d = enc.encode(isi), crc = crc32(d);
+    const n = enc.encode(nama), d = typeof isi === 'string' ? enc.encode(isi) : isi, crc = crc32(d);
     const kepala = (tanda, awal) => { const v = new DataView(new ArrayBuffer(awal ? 46 : 30)); let o = 0; const p2 = x => { v.setUint16(o, x, true); o += 2; }, p4 = x => { v.setUint32(o, x, true); o += 4; };
       p4(tanda); if (awal) p2(20); p2(20); p2(0x0800); p2(0); p2(0); p2(0x5c21); p4(crc); p4(d.length); p4(d.length); p2(n.length); p2(0); if (awal) { p2(0); p2(0); p2(0); p4(0); p4(posisi); } return new Uint8Array(v.buffer); };
     pusat.push(kepala(0x02014b50, true), n);
@@ -13,7 +13,7 @@ function buatZip(berkas) {
   });
   const besar = pusat.reduce((a, x) => a + x.length, 0), v = new DataView(new ArrayBuffer(22));
   v.setUint32(0, 0x06054b50, true); v.setUint16(8, berkas.length, true); v.setUint16(10, berkas.length, true); v.setUint32(12, besar, true); v.setUint32(16, posisi, true);
-  return new Blob([...bagian, ...pusat, new Uint8Array(v.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  return new Blob([...bagian, ...pusat, new Uint8Array(v.buffer)], { type: jenis || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 const kolomXl = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
 function buatXlsx(lembar) {
@@ -38,7 +38,7 @@ function buatXlsx(lembar) {
 /* ---------- nilai akhir berbobot ---------- */
 const angkaSkor = v => v === '' || v === undefined || v === null ? null : Number(String(v).replace(',', '.'));
 function komponenNilai(bobot, tahap) {
-  return tahap.map(t => [t.id, t.nama]).concat([['amalan', 'Amalan harian (otomatis)']]).map(([id, nama]) => ({ id, nama, b: Number(bobot[id]) || 0 }));
+  return tahap.map(t => [t.id, t.nama]).concat([['amalan', 'Amalan Harian (otomatis)']]).map(([id, nama]) => ({ id, nama, b: Number(bobot[id]) || 0 }));
 }
 function nilaiAkhir(id, komponen, nilai, amalan) {
   let n = 0, ada = 0, perlu = 0; const skor = {};
@@ -52,14 +52,14 @@ function nilaiAkhir(id, komponen, nilai, amalan) {
 // Satu formulir: lembar jawaban, dan lembar siapa yang belum (atau rekap hari terisi untuk isian harian).
 function lembarForm(f, peserta, wkt, jwb) {
   const jaga = f.isi.some(i => i.data._keluar || i.data._otomatis), kirim = f.isi.filter(i => i.waktu);
-  const jawaban = { nama: f.nama, baris: [['Nama', ...(f.harian ? ['Tanggal'] : []), 'Dikirim', ...(jaga ? ['Keluar halaman', 'Dikirim otomatis'] : []), ...f.butir.map(q => q.q)]].concat(kirim.map(i => [i.nama, ...(f.harian ? [i.kunci] : []), wkt(i.waktu), ...(jaga ? [(i.data._keluar || []).length, i.data._otomatis || ''] : []), ...f.butir.map(q => jwb(i.data[q.id]))])) };
+  const jawaban = { nama: f.nama, baris: [['Nama', ...(f.harian ? ['Tanggal'] : []), 'Dikirim', ...(jaga ? ['Keluar Halaman', 'Dikirim Otomatis'] : []), ...f.butir.map(q => q.q)]].concat(kirim.map(i => [i.nama, ...(f.harian ? [i.kunci] : []), wkt(i.waktu), ...(jaga ? [(i.data._keluar || []).length, i.data._otomatis || ''] : []), ...f.butir.map(q => jwb(i.data[q.id]))])) };
   const aktifnya = peserta.filter(p => p.aktif);
-  if (!f.harian) return [jawaban, { nama: 'Belum mengirim', baris: [['Nama', 'Keterangan']].concat(aktifnya.filter(p => !kirim.some(i => i.id === p.id)).map(p => [p.nama, f.isi.some(i => i.id === p.id) ? 'Sudah mulai, belum dikirim' : 'Belum mulai'])) }];
+  if (!f.harian) return [jawaban, { nama: 'Belum Mengirim', baris: [['Nama', 'Keterangan']].concat(aktifnya.filter(p => !kirim.some(i => i.id === p.id)).map(p => [p.nama, f.isi.some(i => i.id === p.id) ? 'Sudah mulai, belum dikirim' : 'Belum mulai'])) }];
   const hari = [...new Set(kirim.map(i => i.kunci))].sort(), ada = new Set(kirim.map(i => i.id + '|' + i.kunci));
-  return [jawaban, { nama: 'Rekap hari terisi', baris: [['Nama', 'Jumlah hari', ...hari]].concat(aktifnya.map(p => [p.nama, hari.filter(h => ada.has(p.id + '|' + h)).length, ...hari.map(h => ada.has(p.id + '|' + h) ? 'Terisi' : '')])) }];
+  return [jawaban, { nama: 'Rekap Hari Terisi', baris: [['Nama', 'Jumlah Hari', ...hari]].concat(aktifnya.map(p => [p.nama, hari.filter(h => ada.has(p.id + '|' + h)).length, ...hari.map(h => ada.has(p.id + '|' + h) ? 'Terisi' : '')])) }];
 }
 // bagian: 'semua', 'f:<kode formulir>', atau salah satu kunci di BAGIAN_XL
-const BAGIAN_XL = { peserta: 'Daftar peserta', jadwal: 'Jadwal wawancara dan jam pewawancara', notulensi: 'Notulensi wawancara', nilai: 'Nilai akhir dan catatan', papan: 'Papan amalan', kiriman: 'Kiriman peserta' };
+const BAGIAN_XL = { peserta: 'Daftar Peserta', jadwal: 'Jadwal Wawancara dan Jam Pewawancara', notulensi: 'Notulensi Wawancara', nilai: 'Nilai Akhir dan Catatan', papan: 'Papan Amalan', kiriman: 'Kiriman Peserta' };
 async function unduhExcel(bagian) {
   bagian = bagian || 'semua'; toast('Menyiapkan Excel...');
   const satu = bagian.slice(0, 2) === 'f:' ? bagian.slice(2) : '';
@@ -67,12 +67,12 @@ async function unduhExcel(bagian) {
   const wkt = s => s ? waktu(s) : '', jwb = v => v && v.kode ? v.nama : v === undefined ? '' : /^-?\d+(\.\d+)?$/.test(v) && String(v).length < 12 && !/^0\d/.test(v) ? Number(v) : v;
   const kom = j.nilai ? komponenNilai(S.d.bobot || {}, S.d.tahap) : [];
   lembar.push({ k: 'peserta', nama: 'Peserta', baris: [['ID', 'Nama', 'Ikhwan/Akhwat', 'Status', ...j.form.filter(f => !f.harian).map(f => f.nama)]].concat(j.peserta.map(p => [p.id, p.nama, JKN[p.jk] || '', p.aktif ? 'Aktif' : 'Dikeluarkan', ...j.form.filter(f => !f.harian).map(f => { const x = f.isi.find(i => i.id === p.id); return x && x.waktu ? 'Terkirim' : x ? 'Belum selesai' : 'Belum'; })])) });
-  if (j.nilai) lembar.push({ k: 'nilai', nama: 'Nilai akhir', baris: [['Nama', ...kom.map(k => `${k.nama} (${k.b}%)`), 'Nilai akhir', 'Komponen terisi', 'Putusan']].concat(j.peserta.filter(p => p.aktif).map(p => ({ p, h: nilaiAkhir(p.id, kom, j.nilai, amalan) })).sort((a, b) => b.h.n - a.h.n).map(({ p, h }) => [p.nama, ...kom.map(k => h.skor[k.id]), h.n, `${h.ada} dari ${h.perlu}`, PUT[j.putusan[p.id]] || ''])) },
-    { k: 'nilai', nama: 'Catatan penilaian', baris: [['Nama', 'Tahap', 'Skor', 'Catatan', 'Oleh']].concat(j.nilai.map(n => [n.nama, (S.d.tahap.find(t => t.id === n.tahap) || { nama: n.tahap }).nama, angkaSkor(n.skor), n.catatan, n.oleh])) },
-    { k: 'jadwal', nama: 'Jadwal wawancara', baris: [['Nama', 'Tanggal', 'Jam', 'Pewawancara', 'Tempat', 'Status']].concat(j.jadwal.map(x => [x.nama, tgl(x.tgl), x.jam, x.pw, x.tempat, x.status])) });
+  if (j.nilai) lembar.push({ k: 'nilai', nama: 'Nilai Akhir', baris: [['Nama', ...kom.map(k => `${k.nama} (${k.b}%)`), 'Nilai Akhir', 'Komponen Terisi', 'Putusan']].concat(j.peserta.filter(p => p.aktif).map(p => ({ p, h: nilaiAkhir(p.id, kom, j.nilai, amalan) })).sort((a, b) => b.h.n - a.h.n).map(({ p, h }) => [p.nama, ...kom.map(k => h.skor[k.id]), h.n, `${h.ada} dari ${h.perlu}`, PUT[j.putusan[p.id]] || ''])) },
+    { k: 'nilai', nama: 'Catatan Penilaian', baris: [['Nama', 'Tahap', 'Skor', 'Catatan', 'Oleh']].concat(j.nilai.map(n => [n.nama, (S.d.tahap.find(t => t.id === n.tahap) || { nama: n.tahap }).nama, angkaSkor(n.skor), n.catatan, n.oleh])) },
+    { k: 'jadwal', nama: 'Jadwal Wawancara', baris: [['Nama', 'Tanggal', 'Jam', 'Pewawancara', 'Tempat', 'Status']].concat(j.jadwal.map(x => [x.nama, tgl(x.tgl), x.jam, x.pw, x.tempat, x.status])) });
   if (j.notulensi) lembar.push({ k: 'jadwal', ...lembarJam() });
   if (j.notulensi) lembar.push({ k: 'notulensi', ...lembarNotulensi(j.notulensi, wkt) });
-  lembar.push({ k: 'papan', nama: 'Papan amalan', baris: [['Posisi', 'Nama', 'Total poin', 'Hari terisi', 'Rata-rata']].concat(j.papan.map(p => [p.pos, p.n, p.t, p.h, p.r])) });
+  lembar.push({ k: 'papan', nama: 'Papan Amalan', baris: [['Posisi', 'Nama', 'Total Poin', 'Hari Terisi', 'Rata-rata']].concat(j.papan.map(p => [p.pos, p.n, p.t, p.h, p.r])) });
   j.form.forEach(f => lembarForm(f, j.peserta, wkt, jwb).forEach((l, i) => { if (satu ? f.id === satu : !i) lembar.push({ k: 'f:' + f.id, ...l }); }));
   lembar.push({ k: 'kiriman', nama: 'Kiriman', baris: [['Nama', 'Tahap', 'Berkas', 'Tautan', 'Catatan', 'Waktu']].concat(j.kiriman.map(k => [k.nama, k.tahap, k.berkas, k.tautan, k.catatan, wkt(k.waktu)])) });
   const pakai = bagian === 'semua' ? lembar : lembar.filter(l => l.k === bagian);
@@ -85,7 +85,8 @@ async function unduhExcel(bagian) {
 function pilihUnduhan() {
   const d = S.d, b = (k, n) => `<button type="button" class="btn sm" data-xl="${esc(k)}">${esc(n)}</button>`;
   const lain = Object.entries(BAGIAN_XL).filter(([k]) => d.kelola || ['peserta', 'papan', 'kiriman'].includes(k));
-  bukaDialog('Unduh Excel', `<p class="hint">Isian per tahap</p><div class="dlg-pilih">${(d.isian || []).map(f => b('f:' + f.id, f.nama)).join('')}</div>
-  <p class="hint">Data lain</p><div class="dlg-pilih">${lain.map(([k, n]) => b(k, n)).join('')}</div><div class="dlg-pilih semua">${b('semua', 'Semua dalam satu berkas')}</div>`);
+  const zip = (d.isian || []).filter(f => f.berkas && f.jumlah).map(f => ['f:' + f.id, f.nama]).concat((d.kiriman ? tahapKiriman() : []).filter(t => d.kiriman.some(k => k.tahap === t.id && k.berkas)).map(t => ['t:' + t.id, 'Kiriman ' + t.nama]));
+  bukaDialog('Unduh Data', `${zip.length ? `<p class="hint">Berkas unggahan peserta (ZIP)</p><div class="dlg-pilih">${zip.map(([k, n]) => `<button type="button" class="btn sm" data-bk="${esc(k)}">${esc(n)}</button>`).join('')}</div>` : ''}<p class="hint">Isian per tahap (Excel)</p><div class="dlg-pilih">${(d.isian || []).map(f => b('f:' + f.id, f.nama)).join('')}</div>
+  <p class="hint">Data lain (Excel)</p><div class="dlg-pilih">${lain.map(([k, n]) => b(k, n)).join('')}</div><div class="dlg-pilih semua">${b('semua', 'Semua dalam Satu Berkas')}</div>`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-xl]'); if (!b) return; if (b.dataset.xl === 'pilih') return pilihUnduhan(); tutupDialog(); jalankan(() => unduhExcel(b.dataset.xl)); });

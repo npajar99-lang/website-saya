@@ -23,15 +23,15 @@ function keluarPw() { S.pw = ''; S.pwd = null; S.nt = null; S.jam = null; ses('s
 const linkMeet = t => `<a class="nt-link" href="${esc(t)}" target="_blank" rel="noopener">${esc(String(t).replace(/^https:\/\//, '').replace(/\?.*$/, ''))}</a>`;
 function vPewawancara() {
   const d = S.pwd;
-  if (S.pwGalat) return `<div class="kartu"><h3>Tautan tidak bisa dibuka</h3><p>${esc(S.pwGalat)}</p><button type="button" class="btn" data-nt="keluar">Ke halaman masuk</button></div>`;
+  if (S.pwGalat) return `<div class="kartu"><h3>Tautan Tidak Bisa Dibuka</h3><p>${esc(S.pwGalat)}</p><button type="button" class="btn" data-nt="keluar">Ke Halaman Masuk</button></div>`;
   if (!d) return '<p class="lgnote">Memuat jadwalmu...</p>';
   const beres = d.peserta.filter(p => p.isi).length;
-  const baris = p => `<div class="kartu nt-org"><div><b>${esc(p.nama)}</b>${p.kampus ? `<small>${esc(p.kampus)}</small>` : ''}<span>${p.tgl ? tgl(p.tgl) : 'Tanggal menyusul'}${p.jam ? `, ${esc(p.jam)} WIB` : ''}</span>${p.isi ? `<b class="ww-tanda${p.hadir === 'Tidak hadir' ? '' : ' ok'}">${p.hadir === 'Tidak hadir' ? 'Tidak hadir' : 'Notulensi terkirim'}</b>` : ''}</div><button type="button" class="btn sm${p.isi ? '' : ' fill'}" data-nt="buka" data-id="${esc(p.id)}">${p.isi ? 'Lihat / ubah' : 'Isi notulensi'}</button></div>`;
+  const baris = p => `<div class="kartu nt-org"><div><b>${esc(p.nama)}</b>${p.kampus ? `<small>${esc(p.kampus)}</small>` : ''}<span>${p.tgl ? tgl(p.tgl) : 'Tanggal menyusul'}${p.jam ? `, ${esc(p.jam)} WIB` : ''}</span>${p.isi ? `<b class="ww-tanda${p.hadir === 'Tidak hadir' ? '' : ' ok'}">${p.hadir === 'Tidak hadir' ? 'Tidak hadir' : 'Notulensi terkirim'}</b>` : ''}</div><button type="button" class="btn sm${p.isi ? '' : ' fill'}" data-nt="buka" data-id="${esc(p.id)}">${p.isi ? 'Lihat / Ubah' : 'Isi Notulensi'}</button></div>`;
   return `<div class="ds-form"><div class="ghead"><div><h2>Assalamu'alaikum, ${esc(d.nama)}</h2><p>${d.peserta.length ? `${beres} dari ${d.peserta.length} notulensi sudah terkirim.` : 'Belum ada peserta yang memilih jadwal denganmu.'}</p></div></div>
-  ${d.jamku ? `<div class="kartu baris"><div><b>Jam yang bisa: ${jumlahJam(d.jamku.bisa)} jam di ${Object.keys(d.jamku.bisa).length} hari</b></div><button type="button" class="btn sm" data-jm="buka">Ubah jam</button></div>` : ''}
-  ${d.tautan ? `<div class="kartu baris nt-meet"><div><b>Google Meet kamu</b>${linkMeet(d.tautan)}<small>Peserta yang memilih jadwal denganmu masuk lewat link yang sama.</small></div><a class="btn fill sm" href="${esc(d.tautan)}" target="_blank" rel="noopener">Masuk ruang wawancara</a></div>` : ''}
-  ${d.peserta.filter(p => !p.isi).map(baris).join('')}${beres ? `<div class="sec-t">Sudah terkirim</div>${d.peserta.filter(p => p.isi).map(baris).join('')}` : ''}
-  <div class="baris nt-kaki"><button type="button" class="btn" data-nt="segar">Muat ulang</button><button type="button" class="btn" data-nt="keluar">Keluar</button></div>
+  ${d.jamku ? `<div class="kartu baris"><div><b>Jam yang Bisa: ${jumlahJam(d.jamku.bisa)} jam di ${Object.keys(d.jamku.bisa).length} hari</b></div><button type="button" class="btn sm" data-jm="buka">Ubah Jam</button></div>` : ''}
+  ${d.tautan ? `<div class="kartu baris nt-meet"><div><b>Google Meet Kamu</b>${linkMeet(d.tautan)}<small>Peserta yang memilih jadwal denganmu masuk lewat link yang sama.</small></div><a class="btn fill sm" href="${esc(d.tautan)}" target="_blank" rel="noopener">Masuk Ruang Wawancara</a></div>` : ''}
+  ${d.peserta.filter(p => !p.isi).map(baris).join('')}${beres ? `<div class="sec-t">Sudah Terkirim</div>${d.peserta.filter(p => p.isi).map(baris).join('')}` : ''}
+  <div class="baris nt-kaki"><button type="button" class="btn" data-nt="segar">Muat Ulang</button><button type="button" class="btn" data-nt="keluar">Keluar</button></div>
   <p class="hint">Tautan ini khusus untukmu, jangan diteruskan ke orang lain.</p></div>`;
 }
 
@@ -60,13 +60,13 @@ function soalNt(q) {
 }
 function vNotulensi() {
   const f = S.nt, p = f.p;
-  return `<div class="ds-form"><div class="ghead"><div><h2>Notulensi wawancara</h2></div></div>
+  return `<div class="ds-form"><div class="ghead"><div><h2>Notulensi Wawancara</h2></div></div>
   <div class="kartu utama"><h3>${esc(p.nama)}</h3><div class="pdata">${[['Kampus', p.kampus], ['Jadwal', [p.tgl && tgl(p.tgl), p.jam && p.jam + ' WIB'].filter(Boolean).join(', ')], ['Pewawancara', p.pw || f.oleh], ['Formulir MCU', f.mcu ? 'Sudah dikirim' : 'Belum dikirim']].filter(x => x[1]).map(([a, b]) => `<div><small>${a}</small><b>${esc(b)}</b></div>`).join('')}</div>
   ${f.waktu ? `<p class="hint">Terkirim ${esc(waktu(f.waktu))}${f.oleh ? ` oleh ${esc(f.oleh)}` : ''}. Kirim lagi kalau ada yang diubah.</p>` : ''}</div>
   <form data-nt-form novalidate>${f.form.bagian.map(b => `<section data-bag="${esc(b.id)}"${tampilNt(b) ? '' : ' hidden'}><div class="sec-t">${esc(b.nama)}</div>${(b.ket || []).length ? `<ul class="nt-ket">${b.ket.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}${b.butir.map(soalNt).join('')}</section>`).join('')}
   <div class="peringatan" id="nt-lewat" hidden></div>
   <p class="hint">Isian tersimpan sementara di perangkat ini sampai dikirim.</p>
-  <div class="baris"><button type="button" class="btn" data-nt="tutup">Kembali</button>${f.waktu && !S.pw ? '<button type="button" class="btn" data-nt="hapus">Hapus notulensi</button>' : ''}<button class="btn fill">${f.waktu ? 'Kirim perubahan' : 'Kirim notulensi'}</button></div></form></div>`;
+  <div class="baris"><button type="button" class="btn" data-nt="tutup">Kembali</button>${f.waktu && !S.pw ? '<button type="button" class="btn" data-nt="hapus">Hapus Notulensi</button>' : ''}<button class="btn fill">${f.waktu ? 'Kirim Perubahan' : 'Kirim Notulensi'}</button></div></form></div>`;
 }
 function aturBagian() {
   if (!S.nt) return;
@@ -98,10 +98,12 @@ function kartuNotulensi(n) {
   const daftar = (S.d.pewawancara || []).filter(p => p.aktif && p.kunci);
   if (!n || !n.web) return '';
   const siap = daftar.filter(p => p.siap), cukup = [['L', 'Ikhwan'], ['P', 'Akhwat']].map(([k, nama]) => ({ nama, jam: siap.filter(p => p.jk === k).reduce((t, p) => t + jumlahJam(p.bisa), 0), orang: aktif().filter(p => p.jk === k).length }));
-  return `<details class="kartu" id="kartu-not"${S.bukaNot === undefined ? (siap.length < daftar.length ? ' open' : '') : S.bukaNot ? ' open' : ''}><summary><b>Jam dan link Gmeet pewawancara</b> <small>${siap.length} dari ${daftar.length} sudah mengisi jam</small></summary>
+  return `<details class="kartu" id="kartu-not"${S.bukaNot === undefined ? (siap.length < daftar.length ? ' open' : '') : S.bukaNot ? ' open' : ''}><summary><b>Jam dan Link Gmeet Pewawancara</b> <small>${siap.length} dari ${daftar.length} sudah mengisi jam</small></summary>
   <p class="hint">Peserta hanya bisa memilih jam yang sudah diisi pewawancara. Kirim tautan pribadi ini ke tiap pewawancara; tautan yang sama dipakai untuk mengisi notulensi. Link Gmeet tiap pewawancara otomatis dipakai juga oleh pesertanya.</p>
   <div class="nt-cukup">${cukup.map(c => `<span>${c.nama}: <b>${c.jam} jam</b> untuk ${c.orang} peserta${c.jam < c.orang ? ` <b class="ww-tanda">kurang ${c.orang - c.jam}</b>` : ''}</span>`).join('')}</div>
-  <div class="nt-pw">${daftar.map(p => `<div><span class="nt-nama"><b>${esc(p.nama)}</b>${p.siap ? `<small>${jumlahJam(p.bisa)} jam di ${Object.keys(p.bisa).length} hari</small>` : '<b class="ww-tanda">Belum mengisi jam</b>'}${p.tautan ? linkMeet(p.tautan) : '<b class="ww-tanda">Link Gmeet belum ada</b>'}</span>${p.wa ? `<a class="btn fill sm" href="https://wa.me/${esc(p.wa)}?text=${encodeURIComponent(pesanPw(p))}" target="_blank" rel="noopener">Kirim lewat WhatsApp</a>` : ''}<button type="button" class="btn sm" data-jm="buka" data-id="${esc(p.id)}">${p.siap ? 'Lihat jam' : 'Isikan jam'}</button><button type="button" class="btn sm" data-nt="salin" data-id="${esc(p.id)}">Salin tautan pribadi</button>${p.tautan ? `<a class="btn sm" href="${esc(p.tautan)}" target="_blank" rel="noopener">Link Gmeet</a>` : ''}</div>`).join('')}</div></details>`;
+  <div class="br-daftar">${daftar.map(p => `<div class="br" data-pw="${esc(p.id)}"><div class="br-isi"><b>${esc(p.nama)}</b><small>${p.siap ? `${jumlahJam(p.bisa)} jam di ${Object.keys(p.bisa).length} hari ` : '<em>belum mengisi jam</em>'}${p.tautan ? `<span class="utuh">${esc(p.tautan.replace(/^https:\/\//, '').replace(/\?.*$/, ''))}</span>` : '<em>link Gmeet belum ada</em>'}</small></div>
+    ${p.wa ? `<a class="btn sm" href="https://wa.me/${esc(p.wa)}?text=${encodeURIComponent(pesanPw(p))}" target="_blank" rel="noopener">Kirim lewat WhatsApp</a>` : ''}${p.tautan ? `<a class="btn sm" href="${esc(p.tautan)}" target="_blank" rel="noopener">Link Gmeet</a>` : ''}
+    ${menuLain(`<button type="button" data-jm="buka" data-id="${esc(p.id)}">${p.siap ? 'Lihat Jam' : 'Isikan Jam'}</button><button type="button" data-nt="salin" data-id="${esc(p.id)}">Salin Tautan Pribadi</button><button type="button" data-nt="kunci" data-id="${esc(p.id)}">Buat Tautan Pribadi Baru</button>`, p.nama)}</div>`).join('')}</div></details>`;
 }
 
 /* ---------- jam yang bisa, diisi pewawancara ---------- */
@@ -112,10 +114,10 @@ const terisiJam = t => S.jam.terisi[t] || [];
 const hariJam = () => { const kini = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); return S.jam.tanggal.filter(t => t >= kini); };
 function vJam() {
   const f = S.jam, hari = hariJam(), n = jumlahJam(f.bisa);
-  return `<div class="ds-form"><div class="ghead"><div><h2>${S.pw ? 'Jam yang kamu bisa' : 'Jam ' + esc(f.nama)}</h2><p>Ketuk jam yang bisa untuk mewawancarai. Satu kotak satu sesi, 07.00 berarti 07.00–08.00 WIB.</p></div></div>
-  ${hari.map((t, i) => { const l = f.bisa[t] || [], isi = terisiJam(t); return `<div class="kartu jm-hari"><div class="baris"><b>${tgl(t)}</b><span class="jm-alat">${i ? `<button type="button" data-jm="sama" data-t="${t}">Sama seperti hari sebelumnya</button>` : ''}<button type="button" data-jm="semua" data-t="${t}">${l.length === f.jam.length ? 'Kosongkan' : 'Semua jam'}</button></span></div>
+  return `<div class="ds-form"><div class="ghead"><div><h2>${S.pw ? 'Jam yang Kamu Bisa' : 'Jam ' + esc(f.nama)}</h2><p>Ketuk jam yang bisa untuk mewawancarai. Satu kotak satu sesi, 07.00 berarti 07.00–08.00 WIB.</p></div></div>
+  ${hari.map((t, i) => { const l = f.bisa[t] || [], isi = terisiJam(t); return `<div class="kartu jm-hari"><div class="baris"><b>${tgl(t)}</b><span class="jm-alat">${i ? `<button type="button" data-jm="sama" data-t="${t}">Sama Seperti Hari Sebelumnya</button>` : ''}<button type="button" data-jm="semua" data-t="${t}">${l.length === f.jam.length ? 'Kosongkan' : 'Semua Jam'}</button></span></div>
     <div class="jm-jam">${f.jam.map(j => `<button type="button" class="ww-pil${l.includes(j) ? ' on' : ''}" data-jm="jam" data-t="${t}" data-v="${j}" aria-pressed="${l.includes(j)}"${isi.includes(j) ? ' data-isi="1"' : ''}>${jamAwal(j)}${isi.includes(j) ? '<small>terisi</small>' : ''}</button>`).join('')}</div></div>`; }).join('')}
-  <div class="jm-simpan"><b>${n} jam dipilih</b><span>${S.pw && !f.siap ? '' : '<button type="button" class="btn" data-jm="tutup">Kembali</button>'}<button type="button" class="btn fill" data-jm="simpan">Simpan</button></span></div>${S.pw ? '' : `<p class="hint">Tautan pribadinya bocor ke orang lain? <button type="button" class="nt-kecil" data-nt="kunci" data-id="${esc(f.id)}">Buat tautan pribadi baru</button></p>`}</div>`;
+  <div class="jm-simpan"><b>${n} jam dipilih</b><span>${S.pw && !f.siap ? '' : '<button type="button" class="btn" data-jm="tutup">Kembali</button>'}<button type="button" class="btn fill" data-jm="simpan">Simpan</button></span></div></div>`;
 }
 const setJam = (t, l) => { const a = S.jam.jam.filter(j => l.includes(j) || terisiJam(t).includes(j)); if (a.length) S.jam.bisa[t] = a; else delete S.jam.bisa[t]; };
 document.addEventListener('click', e => {
@@ -135,17 +137,17 @@ document.addEventListener('click', e => {
     return jalankan(async () => { await api('pwJam', { ...(S.pw ? { pw: S.pw } : { id: f.id }), bisa: f.bisa }); S.jam = null; await (S.pw ? muatPw() : muat()); scrollTo(0, 0); toast('Jam tersimpan. Peserta sekarang bisa memilih jam itu.'); });
   }
 });
-function lembarJam() { return { nama: 'Jam pewawancara', baris: [['Pewawancara', 'Tanggal', 'Jam yang bisa']].concat((S.d.pewawancara || []).flatMap(p => p.siap ? S.d.tanggalWawancara.filter(t => (p.bisa || {})[t]).map(t => [p.nama, tgl(t), p.bisa[t].map(jamAwal).join(', ')]) : [[p.nama, '', 'Belum mengisi']])) }; }
+function lembarJam() { return { nama: 'Jam Pewawancara', baris: [['Pewawancara', 'Tanggal', 'Jam yang Bisa']].concat((S.d.pewawancara || []).flatMap(p => p.siap ? S.d.tanggalWawancara.filter(t => (p.bisa || {})[t]).map(t => [p.nama, tgl(t), p.bisa[t].map(jamAwal).join(', ')]) : [[p.nama, '', 'Belum mengisi']])) }; }
 
 // tombol dan ringkasan notulensi di baris peserta, hanya untuk Kapro dan SC
 function tombolNt(id) {
   const n = S.d.notulensi; if (!S.d.kelola || !n || !n.web) return '';
   const x = n.sudah[id], ada = x || jadwalDari(id).status === 'tidak hadir';
-  return `<div class="nt-ringkas">${x ? `<span>Rekomendasi: <b>${esc(x.saran) || '-'}</b>${x.skor ? `, skor <b>${esc(x.skor)}</b>` : ''}${x.syarat ? `. Tidak memenuhi: <b>${esc(x.syarat)}</b>` : ''}</span>` : ''}<button type="button" class="btn sm" data-nt="buka" data-id="${esc(id)}">${ada ? 'Lihat notulensi' : 'Isi notulensi'}</button></div>`;
+  return `<div class="nt-ringkas">${x ? `<span>Rekomendasi: <b>${esc(x.saran) || '-'}</b>${x.skor ? `, skor <b>${esc(x.skor)}</b>` : ''}${x.syarat ? `. Tidak memenuhi: <b>${esc(x.syarat)}</b>` : ''}</span>` : ''}<button type="button" class="btn sm" data-nt="buka" data-id="${esc(id)}">${ada ? 'Lihat Notulensi' : 'Isi Notulensi'}</button></div>`;
 }
 function lembarNotulensi(n, wkt) {
   const butir = n.form.bagian.reduce((o, b) => o.concat(b.butir), []);
-  return { nama: 'Notulensi wawancara', baris: [['Nama', 'Pewawancara', 'Dikirim', 'Skor', 'Rekomendasi', 'Tidak memenuhi', ...butir.flatMap(q => q.cat ? [q.q, 'Catatan: ' + q.q] : [q.q])]].concat(n.isi.map(i => [i.nama, i.pw, wkt(i.waktu), i.skor === '' ? '' : Number(i.skor), i.saran, i.syarat, ...butir.flatMap(q => { const v = i.data[q.id], t = Array.isArray(v) ? v.join(', ') : q.t === 'skala' && v ? Number(v) : v || ''; return q.cat ? [t, i.data[q.id + '_c'] || ''] : [t]; })])) };
+  return { nama: 'Notulensi Wawancara', baris: [['Nama', 'Pewawancara', 'Dikirim', 'Skor', 'Rekomendasi', 'Tidak memenuhi', ...butir.flatMap(q => q.cat ? [q.q, 'Catatan: ' + q.q] : [q.q])]].concat(n.isi.map(i => [i.nama, i.pw, wkt(i.waktu), i.skor === '' ? '' : Number(i.skor), i.saran, i.syarat, ...butir.flatMap(q => { const v = i.data[q.id], t = Array.isArray(v) ? v.join(', ') : q.t === 'skala' && v ? Number(v) : v || ''; return q.cat ? [t, i.data[q.id + '_c'] || ''] : [t]; })])) };
 }
 
 document.addEventListener('click', e => {

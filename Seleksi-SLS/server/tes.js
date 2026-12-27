@@ -538,6 +538,10 @@ cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }
   cek('daftar akun panitia untuk Kapro/SC', D(sc).panitia.some(p => p.id === 'logistik') && !D(sc).panitia.some(p => p.id === 'sc') && !JSON.stringify(D(sc).panitia).includes('"h"'));
   r = Q({ act: 'resetPanitia', token: sc, id: 'logistik' }); cek('Kapro/SC membuatkan PIN baru', r.ok && /^\w{4}-\w{4}$/.test(r.pin) && !L('panitia', 'logistik', 'RENDANG77').ok && L('panitia', 'logistik', r.pin).ok, r);
   cek('reset akun sendiri dan akun tak dikenal ditolak', !Q({ act: 'resetPanitia', token: sc, id: 'sc' }).ok && !Q({ act: 'resetPanitia', token: sc, id: 'm1' }).ok);
+  cek('nomor CP hanya diubah Kapro/SC, nomor salah ditolak', Q({ act: 'cp', token: msdm, P: '081200000001', L: '' }).err === 'izin' && !Q({ act: 'cp', token: sc, P: 'abc', L: '' }).ok && Q({ act: 'cp', token: sc, P: '+62 812-0000-0001', L: '0812 0000 0002' }).ok);
+  { const dua = JSON.stringify(D(m1).cp); Q({ act: 'jk', token: sc, id: 'm1', jk: 'P' }); const p = JSON.stringify(D(m1).cp); Q({ act: 'jk', token: sc, id: 'm1', jk: 'L' });
+    cek('peserta hanya menerima CP sejenis', dua === '{"P":"6281200000001","L":"6281200000002"}' && p === '{"P":"6281200000001"}' && JSON.stringify(D(m1).cp) === '{"L":"6281200000002"}' && D(medik).cp === undefined, [dua, p]); }
+  { const b = Q({ act: 'bantuan' }); cek('halaman masuk hanya menerima nomor CP', b.ok && Object.keys(b).sort().join() === 'cp,ok' && b.cp.P === '6281200000001'); }
   cek('jenis kelamin ikut di data peserta', D(m1).me.jk !== undefined && D(sc).me.jk === undefined);
 }
 console.log(lulus + ' lulus, ' + gagal + ' gagal');

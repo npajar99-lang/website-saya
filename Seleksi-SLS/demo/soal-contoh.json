@@ -1,0 +1,20 @@
+[
+ {"t":"bagian","q":"Bagian Satu","ket":"Pilih satu jawaban yang paling sesuai dengan dirimu."},
+ {"t":"pilihan","q":"Tugas kelompok harus dikumpulkan besok, tetapi satu anggota belum mengerjakan bagiannya. Apa yang kamu lakukan?","o":["Menghubunginya dan menanyakan kendalanya","Mengerjakan bagiannya sendiri tanpa bertanya","Melapor ke penanggung jawab","Membagi ulang tugas bersama anggota lain","Mengumpulkan apa adanya"]},
+ {"t":"pilihan","q":"Di tengah rapat, usulanmu ditolak. Apa yang paling mungkin kamu lakukan?","o":["Menanyakan alasannya","Memperbaiki usulan lalu menyampaikannya lagi","Mendukung keputusan bersama","Diam sampai rapat selesai","Membicarakannya setelah rapat"]},
+ {"t":"pilihan","q":"Kamu punya waktu luang dua jam. Apa yang kamu pilih?","o":["Membaca buku","Berolahraga","Bertemu teman","Menyelesaikan tugas","Beristirahat"]},
+ {"t":"pilihan","q":"Saat memimpin tim yang baru, apa yang kamu dahulukan?","o":["Mengenal tiap anggota","Menyusun target","Membagi tugas","Membuat aturan bersama","Mencari masalah yang mendesak"]},
+ {"t":"bagian","q":"Bagian Dua","ket":"Pilih angka yang paling sesuai.\n1 = Sangat Tidak Setuju, 5 = Sangat Setuju"},
+ {"t":"skala","q":"Saya menyelesaikan pekerjaan sebelum tenggat.","o":["1","2","3","4","5"]},
+ {"t":"skala","q":"Saya nyaman berbicara di depan banyak orang.","o":["1","2","3","4","5"]},
+ {"t":"skala","q":"Saya terbuka menerima kritik.","o":["1","2","3","4","5"]},
+ {"t":"skala","q":"Saya terbiasa membuat rencana harian.","o":["1","2","3","4","5"]},
+ {"t":"bagian","q":"Bagian Tiga","ket":"Pilih satu jawaban yang benar."},
+ {"t":"pilihan","q":"2, 4, 8, 16, ... Angka berikutnya adalah","o":["18","20","24","32","64"]},
+ {"t":"pilihan","q":"Ibu kota Provinsi Sumatera Barat adalah","o":["Bukittinggi","Padang","Payakumbuh","Solok","Pariaman"]},
+ {"t":"pilihan","q":"Semua anggota tim hadir. Rani anggota tim. Kesimpulannya","o":["Rani hadir","Rani tidak hadir","Rani ketua tim","Rani datang terlambat","Tidak bisa disimpulkan"]},
+ {"t":"pilihan","q":"Lawan kata \"optimis\" adalah","o":["Realistis","Pesimis","Percaya diri","Ragu","Waspada"]},
+ {"t":"pilihan","q":"Rapat dimulai pukul 09.40 dan berlangsung 95 menit. Rapat selesai pukul","o":["10.55","11.05","11.15","11.25","11.35"]},
+ {"t":"bagian","q":"Bagian Akhir","ket":""},
+ {"t":"paragraf","q":"Apa yang ingin kamu kembangkan dari dirimu lewat LMD?"}
+]
