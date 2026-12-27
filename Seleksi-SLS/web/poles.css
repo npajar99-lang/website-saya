@@ -94,3 +94,14 @@ button.ds-angka:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(45,
 .ds-card>.ds-tl li{flex:1 0 auto;align-content:start}
 .ds-card>.ds-tl li:last-child{flex:0 0 auto}
 .ds-dua>.ds-gelap{display:flex;flex-direction:column;justify-content:center}
+
+/* dialog kecil */
+dialog#dlg{margin:auto;width:min(520px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;border:0;border-radius:20px;padding:20px 22px 24px;background:#fff;color:var(--tinta,#2b1210);box-shadow:0 24px 60px rgba(40,10,15,.35)}
+dialog#dlg::backdrop{background:rgba(35,6,10,.55)}
+.dlg-atas{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.dlg-pilih{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:6px 0 16px}
+.dlg-pilih .btn{white-space:normal;text-align:left;justify-content:flex-start}
+.dlg-pilih.semua{margin:0;padding-top:14px;border-top:1px solid #f0ebea}
+.dlg-galat{color:#a3161c;font-weight:700;margin:0}
+.pandu-teks{background:#fdf1e6;border-radius:12px;padding:10px 14px;margin:0 0 12px}
+dialog#dlg .isian{max-width:none}

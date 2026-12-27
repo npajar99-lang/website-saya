@@ -142,7 +142,7 @@ function berandaPanitia() {
   const masuk = (d.isian || []).filter(f => !f.harian).reduce((n, f) => n + f.jumlah, 0);
   const depan = agenda(t).find(a => a.status !== 'lewat');
   const lolos = d.kelola ? aktif().filter(p => d.putusan[p.id] === 'lulus').length : 0;
-  return `${kartuMaklumat()}${d.chat === 'balas' ? `${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari peserta</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka chat</button></div>` : ''}${S.push === 'aktif' ? '' : kartuNotif()}` : ''}${d.ekspor ? '<div class="baris ft-unduh"><span></span><button class="btn sm" data-xl="1">Unduh semua data (Excel)</button></div>' : ''}<div class="ds-dua">${kartuSambut(`<button class="btn fill sm" data-a="tab" data-v="${d.isian && d.isian.length ? 'isian">Lihat jawaban peserta' : 'jadwal">Lihat jadwal wawancara'}</button>`)}${kartuHitung()}</div>
+  return `${kartuMaklumat()}${d.chat === 'balas' ? `${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari peserta</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka chat</button></div>` : ''}${S.push === 'aktif' ? '' : kartuNotif()}` : ''}${d.ekspor ? '<div class="baris ft-unduh"><span></span><button class="btn sm" data-xl="pilih">Unduh Excel</button></div>' : ''}<div class="ds-dua">${kartuSambut(`<button class="btn fill sm" data-a="tab" data-v="${d.isian && d.isian.length ? 'isian">Lihat jawaban peserta' : 'jadwal">Lihat jadwal wawancara'}</button>`)}${kartuHitung()}</div>
   <div class="ds-baris4">
     ${kartuAngka('Peserta SLS', total, total ? 'akun aktif' : 'Belum dimasukkan', 'peserta', 'peserta')}
     ${kartuAngka('Jadwal wawancara', `${terjadwal}<span>/${total}</span>`, 'peserta terjadwal', 'jadwal', 'jadwal')}
@@ -168,6 +168,7 @@ function kerangka(menu, peran) {
   <div class="ds-isi">
     <div class="ds-atas"><div><small>SLS 2027 / ${m[1]}</small><h2>${m[1]}</h2></div>
       <div class="ds-alat"><div class="ds-jam"><b id="ds-jam">${jamTeks(Date.now())}</b><small>${tgl(new Date(Date.now() + WIB_MS).toISOString().slice(0, 10))} · WIB</small></div>
+        ${S.d.me.role === 'panitia' ? '<button class="ds-ikonbtn" data-pin="buka" title="Ganti PIN" aria-label="Ganti PIN"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15.5" r="4"/><path d="m11 12.5 8.5-8.5M16 7.5l3 3M13.5 10l2 2"/></svg></button>' : ''}
         ${typeof tombolSenyap === 'function' ? tombolSenyap() : ''}
         <button class="ds-ikonbtn" data-a="segarkan" title="Muat ulang data" aria-label="Muat ulang data">${ikon('muat')}</button>
         <button class="ds-ikonbtn" data-a="keluar" title="Keluar" aria-label="Keluar">${ikon('keluar')}</button></div></div>

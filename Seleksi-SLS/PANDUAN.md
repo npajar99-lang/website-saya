@@ -101,6 +101,12 @@ Notulensi diisi langsung di web, menggantikan pembacaan Google Sheet di ver 10.
 
 Tiap pewawancara mengisi jam yang ia bisa lewat tautan pribadinya; saat pertama dibuka halamannya langsung ke pengisian jam. Peserta hanya bisa memilih jam yang sudah diisi, jadi sebelum ada yang mengisi semua jam tertutup. Kapro/SC melihat siapa yang belum mengisi dan bisa mengisikan jam di kartu **Jam dan tautan pewawancara**. Jam yang sudah dipilih peserta tidak bisa dihapus dari sini; ubah dulu jadwal pesertanya. Pengaturan lama "Jam pewawancara tidak bisa" tidak dipakai lagi.
 
+### PIN panitia, isian MSDM, dan unduhan (server ver 13)
+
+- Tiap akun panitia mengganti PIN sendiri lewat ikon kunci di pojok atas (PIN lama, lalu PIN baru 6-20 huruf atau angka). Perangkat lain langsung keluar. Kalau lupa, Kapro/SC membuatkan PIN baru di menu Peserta, bagian **Akun panitia**. PIN di Sheet "PIN WEB SLS" tidak ikut berubah.
+- MSDM punya hak yang sama dengan Kapro/SC di menu **Isian peserta**: membaca, membuka/menutup, menyembunyikan, menghapus isian, dan mengunduh. Penilaian, putusan, dan pengaturan lain tetap Kapro/SC.
+- Excel bisa diunduh per tahap dari kartu tiap formulir, atau lewat tombol **Unduh Excel** di beranda.
+
 ### Demo untuk pewawancara
 
 `https://sls2027.web.id/demo/` memakai tampilan asli dengan server tiruan di dalam browser; semua datanya rekaan. Mulai dari halaman masuk; semua PIN di demo adalah `DEMO`. Sumbernya di folder `demo/`. Setelah mengubah `web/` atau `server/Code.tpl.gs`, jalankan `node demo/buat.js` sebelum `sinkron.sh`.
@@ -126,7 +132,7 @@ Setelah menempel kode, jalankan `siapkan` lagi dan setujui izin pemicu (dipakai 
 - **Unduh semua data (Excel)** di beranda: Kapro dan SC mendapat semuanya; MSDM dan Medik hanya data kesehatan dan amalan.
 - **Papan amalan**: skor harian 0-100 (poin dibagi poin maksimal), dijumlahkan. Nama lima teratas terlihat semua akun.
 - **Chat anonim**: peserta lain tidak menerima identitas pengirim. Kapro dan SC melihat pengirim hanya pada pesan yang dilaporkan. Tab `anonim` di Sheet tetap memuat kode akun, jadi pemegang Sheet bisa menelusurinya.
-- **Suara panduan**: taruh rekaman di `web/suara/<kode>.mp3`, lalu tambahkan kodenya ke `SUARA_ADA` di `web/suara.js`. 34 rekaman sudah terpasang. Pengguna bisa mematikan suara otomatis lewat tombol di pojok atas. Suara hanya berbunyi saat web terbuka; notifikasi memakai bunyi bawaan perangkat.
+- **Suara panduan**: suara perempuan di `web/suara/p/` untuk peserta akhwat, suara laki-laki di `web/suara/l/` untuk ikhwan, tanpa saling menggantikan. Menambah rekaman: taruh `<kode>.mp3` di foldernya, lalu tambahkan kodenya ke `SUARA_ADA` di `web/suara.js`. Panduan yang belum ada rekamannya tampil sebagai tulisan (12 panduan `pandu-*` belum ada versi perempuannya). Pengguna bisa mematikan suara otomatis dari tombol di pojok atas.
 
 ## Sumber
 

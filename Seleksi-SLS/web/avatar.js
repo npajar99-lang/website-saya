@@ -2,7 +2,7 @@
 /* Avatar peserta: suasananya mengikuti pengerjaan amalan, isian, wawancara, dan pengumuman. */
 const AV = { k: null, a: null, jk: '', gagal: false, memuat: false, kode: '' };
 const jamWib = () => new Date(Date.now() + 7 * 3600e3).getUTCHours();
-const jkAvatar = () => (S.d.slot && S.d.slot.jk) || simpan('sls_avatar') || 'L';
+const jkAvatar = () => S.d.me.jk || (S.d.slot && S.d.slot.jk) || simpan('sls_avatar') || 'L';
 const terlihat = m => !(S.d.sembunyi || []).includes(m);
 function suasanaKini() {
   const d = S.d, jam = jamWib(), isian = d.isian || [], h = isian.find(f => f.harian), p = d.papan && d.papan.saya;
@@ -26,7 +26,7 @@ function kartuAvatar() {
   const s = suasanaKini(), L = levelku();
   return `<section class="ds-card av-kartu"><div class="av-teks"><small>${salamKini()}</small><h3>${esc(S.d.me.nama)}</h3>
     <p class="av-balon">${esc(s.teks)}</p>${S.d.papan ? `<div class="av-level"><b>Level ${L.n}</b><span class="ds-bar"><i style="width:${L.isi / 3}%"></i></span><small>${L.isi}/300</small></div>` : ''}
-    ${S.d.slot && S.d.slot.jk ? '' : '<button class="btn sm" data-av="ganti">Ganti avatar</button>'}</div>
+    ${S.d.me.jk || (S.d.slot && S.d.slot.jk) ? '' : '<button class="btn sm" data-av="ganti">Ganti avatar</button>'}</div>
     <div class="av-panggung" id="av-panggung"><img src="house.png" alt=""></div></section>`;
 }
 // Kanvasnya satu dan dipindahkan ke kartu yang baru setiap halaman digambar ulang, supaya geraknya tidak terputus.

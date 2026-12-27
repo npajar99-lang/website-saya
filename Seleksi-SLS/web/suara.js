@@ -1,13 +1,21 @@
 "use strict";
 /* Suara panduan. Teks di sini adalah naskah rekamannya.
-   Taruh rekaman di folder suara/ dengan nama <kode>.mp3, lalu tambahkan kodenya ke SUARA_ADA. Yang belum ada tampil sebagai tulisan saja. */
-const SUARA_ADA = [
+   Suara perempuan (suara/p/) untuk peserta akhwat, suara laki-laki (suara/l/) untuk peserta ikhwan. Tidak saling menggantikan.
+   Menambah rekaman: taruh <kode>.mp3 di foldernya, lalu tambahkan kodenya di bawah. Yang belum ada tampil sebagai tulisan. */
+const UCAPAN = [
   'halo-pagi', 'halo-siang', 'halo-malam', 'semangat-amalan', 'semangat-isian', 'semangat-jadwal', 'semangat-ujian',
-  'senang-beres', 'senang-lima', 'sedih-kemarin', 'marah-malam', 'lolos', 'belum-lolos', 'pandu-beranda',
-  'pandu-amalan', 'pandu-isian', 'pandu-wawancara', 'pandu-chat', 'pandu-anonim', 'pandu-galeri', 'pandu-ibadah',
-  'pandu-bingkai', 'pandu-tahapan', 'pandu-ujian', 'pandu-fisik', 'ingat-pagi', 'ingat-siang', 'ingat-sore',
-  'ingat-malam', 'ingat-terakhir', 'notif-chat', 'notif-anonim', 'terkirim', 'pengumuman'
+  'senang-beres', 'senang-lima', 'sedih-kemarin', 'marah-malam', 'lolos', 'belum-lolos',
+  'ingat-pagi', 'ingat-siang', 'ingat-sore', 'ingat-malam', 'ingat-terakhir', 'notif-chat', 'notif-anonim', 'terkirim', 'pengumuman'
 ];
+const SUARA_ADA = {
+  P: UCAPAN,
+  L: UCAPAN.concat(['pandu-beranda', 'pandu-amalan', 'pandu-isian', 'pandu-wawancara', 'pandu-chat', 'pandu-anonim', 'pandu-galeri', 'pandu-ibadah', 'pandu-bingkai', 'pandu-tahapan', 'pandu-ujian', 'pandu-fisik'])
+};
+// panitia tidak dibedakan: memakai rekaman mana pun yang ada
+function berkasSuara(kode) {
+  const pilihan = S.d && S.d.me.role === 'peserta' ? [jkAvatar()] : ['P', 'L'], k = pilihan.find(x => SUARA_ADA[x].includes(kode));
+  return k ? `suara/${k.toLowerCase()}/${kode}.mp3` : '';
+}
 const NASKAH = {
   'halo-pagi': 'Assalamu\'alaikum, Sanak! Selamat pagi. Yuk mulai hari dengan amalan terbaikmu.',
   'halo-siang': 'Assalamu\'alaikum, Sanak! Semoga harimu lancar.',
@@ -49,9 +57,10 @@ let pemutarSuara = null;
 // "lalu" diputar sesudah kode pertama selesai
 function bunyikan(kode, lalu, sengaja) {
   if (!sengaja && !suaraAktif()) return;
-  if (!SUARA_ADA.includes(kode)) { if (lalu) bunyikan(lalu); return; }
+  const berkas = berkasSuara(kode);
+  if (!berkas) { if (lalu) bunyikan(lalu); return; }
   if (pemutarSuara) pemutarSuara.pause();
-  pemutarSuara = new Audio(`suara/${kode}.mp3`);
+  pemutarSuara = new Audio(berkas);
   const m = typeof MU !== 'undefined' && MU.a && !MU.a.paused ? MU.a : null;
   if (m) m.volume = 0.15;
   pemutarSuara.onended = () => { if (m) m.volume = 0.7; if (lalu) bunyikan(lalu); };
@@ -67,9 +76,12 @@ function suaraNotif(tab) {
   if (tab === 'amalan') { if (Date.now() - ingatW < 20 * 60000) return; ingatW = Date.now(); return bunyikan(ingatJam(new Date(Date.now() + 7 * 3600e3).getUTCHours())); }
   bunyikan({ chat: 'notif-chat', anonim: 'notif-anonim', beranda: 'pengumuman' }[tab]);
 }
-// tombol panduan hanya muncul kalau rekamannya sudah ada
-const tombolPandu = tab => SUARA_ADA.includes('pandu-' + tab) ? `<button class="btn sm" data-suara="pandu-${tab}">Dengarkan panduan</button>` : '';
-document.addEventListener('click', e => { const b = e.target.closest('[data-suara]'); if (b) bunyikan(b.dataset.suara, '', true); });
+// Tombol panduan: diputar kalau rekamannya ada, dibaca kalau belum.
+const tombolPandu = tab => !NASKAH['pandu-' + tab] ? '' : berkasSuara('pandu-' + tab) ? `<button class="btn sm" data-suara="pandu-${tab}">Dengarkan panduan</button>` : `<button class="btn sm" data-baca="pandu-${tab}">Baca panduan</button>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-suara]'); if (b) return bunyikan(b.dataset.suara, '', true);
+  const c = e.target.closest('[data-baca]'); if (c) c.outerHTML = `<p class="pandu-teks">${esc(NASKAH[c.dataset.baca])}</p>`;
+});
 // saklar suara di pojok atas, tersimpan di perangkat ini
 const gbrSuara = nyala => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>${nyala ? '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>' : '<path d="m16 9.5 5 5m0-5-5 5"/>'}</svg>`;
 const labelSuara = () => suaraAktif() ? 'Matikan suara' : 'Nyalakan suara';

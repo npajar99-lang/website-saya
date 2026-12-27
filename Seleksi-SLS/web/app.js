@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '32';
+const VERSI = '33';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -238,38 +238,30 @@ function detailIsian(id) {
   const r = S.rekap, x = r.data.isian.find(i => i.id === id);
   const P = r.form.harian && r.data.butir.some(q => q.t === 'hitung') ? poinHari(r.data.butir, x.data) : null;
   return catatanKeluar(x.data) + (P ? `<p><b>${P.p} dari ${P.mx} poin</b></p>` : '') + soalSaja(r.data.butir).filter(q => tampilSoal(q, x.data)).map(q => `<div class="jawab"><small>${esc(q.q)}</small><p>${isiJawaban(q, x.data[q.id], x.data)}</p></div>`).join('')
-    + (S.d.kelola ? `<button type="button" class="btn sm" data-a="hapusisian" data-id="${esc(id)}">Hapus isian (peserta bisa mengisi ulang)</button>` : '');
+    + (kelolaIsi() ? `<button type="button" class="btn sm" data-a="hapusisian" data-id="${esc(id)}">Hapus isian (peserta bisa mengisi ulang)</button>` : '');
 }
 function pRekap() {
   const r = S.rekap, d = r.data, sudah = d.isian.filter(i => i.waktu), jalan = d.isian.filter(i => !i.waktu);
   const belum = aktif().filter(p => !d.isian.some(i => i.id === p.id));
-  return `<div class="baris"><button class="btn sm" data-a="tutuprekap">Kembali</button><button class="btn sm fill" data-a="csv">Unduh CSV</button></div>
+  return `<div class="baris"><button class="btn sm" data-a="tutuprekap">Kembali</button><button class="btn sm fill" data-xl="f:${esc(r.form.id)}">Unduh Excel</button></div>
   <h3>${esc(r.form.nama)}</h3>
   ${r.form.harian ? `<div class="isian"><label>Tanggal<input type="date" id="tglrekap" value="${esc(d.kunci)}"></label></div>` : ''}
   <p class="hint">${sudah.length} dari ${aktif().length} peserta sudah mengirim</p>${kotakCari()}
   ${lipatDaftar('rekap', sudah.map(i => `<details class="kartu" data-id="${esc(i.id)}" data-nama="${esc(i.nama.toLowerCase())}"><summary><b>${esc(i.nama)}</b> <small>${esc(waktu(i.waktu))}${i.mulai ? ` · ${Math.round((new Date(i.waktu) - new Date(i.mulai)) / 60000)} menit` : ''}</small>${lencanaKeluar(i.data)}</summary><div class="isi"></div></details>`), '') || '<p class="lgnote">Belum ada yang mengirim.</p>'}
-  ${jalan.length ? `<div class="sec-t">Sedang atau belum selesai mengerjakan (${jalan.length})</div>${jalan.map(i => `<div class="kartu baris"><b>${esc(i.nama)}</b><small>mulai ${esc(waktu(i.mulai))}</small>${lencanaKeluar(i.data)}${S.d.kelola ? `<button class="btn sm" data-a="hapusisian" data-id="${esc(i.id)}">Ulang dari awal</button>` : ''}</div>`).join('')}` : ''}
+  ${jalan.length ? `<div class="sec-t">Sedang atau belum selesai mengerjakan (${jalan.length})</div>${jalan.map(i => `<div class="kartu baris"><b>${esc(i.nama)}</b><small>mulai ${esc(waktu(i.mulai))}</small>${lencanaKeluar(i.data)}${kelolaIsi() ? `<button class="btn sm" data-a="hapusisian" data-id="${esc(i.id)}">Ulang dari awal</button>` : ''}</div>`).join('')}` : ''}
   ${belum.length ? `<div class="sec-t">Belum mengisi (${belum.length})</div>${daftarNama('belumisi', belum.map(p => p.nama))}` : ''}`;
 }
+// Kapro, SC, dan MSDM mengatur isian peserta
+const kelolaIsi = () => !!(S.d.kelola || S.d.kelolaIsian);
 function pIsian() {
   if (S.rekap) return pRekap();
-  const d = S.d, tutup = d.aturSembunyi ? d.aturSembunyi.form : {};
+  const d = S.d, tutup = d.aturSembunyi ? d.aturSembunyi.form : d.sembunyiForm || {}, atur = d.aturSembunyi || d.sembunyiForm;
   return `${d.isian.map(f => `<div class="kartu"><h3>${esc(f.nama)}</h3><p>${f.jumlah} dari ${aktif().length} peserta sudah mengirim${f.harian ? ' hari ini' : ''} · ${f.buka ? '<b class="stat ok">Dibuka</b>' : '<b class="stat">Ditutup</b>'}${tutup[f.id] ? ' · <b class="stat">Disembunyikan</b>' : ''}</p>
-    <div class="baris" style="justify-content:flex-start"><button class="btn fill sm" data-a="rekap" data-id="${esc(f.id)}">Lihat jawaban</button>${d.kelola ? `<button class="btn sm" data-a="bukaform" data-id="${esc(f.id)}" data-v="${f.buka ? 0 : 1}">${f.buka ? 'Tutup untuk peserta' : 'Buka untuk peserta'}</button>${d.aturSembunyi ? `<button class="btn sm" data-ft="sembunyi" data-j="form" data-id="${esc(f.id)}" data-v="${tutup[f.id] ? 0 : 1}">${tutup[f.id] ? 'Tampilkan ke peserta' : 'Sembunyikan'}</button>` : ''}` : ''}</div></div>`).join('')}`;
+    <div class="baris" style="justify-content:flex-start"><button class="btn fill sm" data-a="rekap" data-id="${esc(f.id)}">Lihat jawaban</button><button class="btn sm" data-xl="f:${esc(f.id)}">Unduh Excel</button>${kelolaIsi() ? `<button class="btn sm" data-a="bukaform" data-id="${esc(f.id)}" data-v="${f.buka ? 0 : 1}">${f.buka ? 'Tutup untuk peserta' : 'Buka untuk peserta'}</button>${atur ? `<button class="btn sm" data-ft="sembunyi" data-j="form" data-id="${esc(f.id)}" data-v="${tutup[f.id] ? 0 : 1}">${tutup[f.id] ? 'Tampilkan ke peserta' : 'Sembunyikan'}</button>` : ''}` : ''}</div></div>`).join('')}`;
 }
 async function muatRekap(form, kunci) {
   const data = await api('rekap', { form: form.id, kunci: kunci || '' });
   S.rekap = { form, data }; render();
-}
-function unduhCsv() {
-  const { form, data } = S.rekap, soal = soalSaja(data.butir);
-  const sel = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-  const jaga = !!form.menit;
-  const baris = [['Nama', 'Dikirim', ...(jaga ? ['Keluar halaman', 'Dikirim otomatis'] : []), ...soal.map(q => q.q)]].concat(data.isian.filter(i => i.waktu).map(i => [i.nama, waktu(i.waktu), ...(jaga ? [(i.data._keluar || []).length, i.data._otomatis || ''] : []), ...soal.map(q => { const v = i.data[q.id]; return v && v.kode ? v.nama : v; })]));
-  const url = URL.createObjectURL(new Blob(['\ufeff' + baris.map(b => b.map(sel).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: `${form.id}${data.kunci ? '-' + data.kunci : ''}.csv` });
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 // Isi jawaban baru digambar saat namanya dibuka, supaya daftar panjang tetap ringan.
 document.addEventListener('toggle', e => {
@@ -338,6 +330,7 @@ function pPeserta() {
       ${pr.ganda.map(g => `<p><b>${esc(g.cari)}</b> cocok dengan: ${g.pilihan.map(esc).join(' / ')}. Ganti barisnya dengan kode (mis. m12) lalu periksa lagi.</p>`).join('')}` : ''}</details>
   <details class="kartu"${d.peserta.length ? '' : ' open'}><summary><b>Tambah peserta yang tidak ikut Forum Surau</b></summary><form class="isian" data-f="tambah"><label>Nama lengkap<input type="text" name="nama" required></label><button class="btn">Tambah dan buat PIN</button></form></details></div>` : ''}
   ${S.pin ? `<div class="peringatan">PIN baru untuk ${esc(S.pin.nama)}: <b>${esc(S.pin.pin)}</b>. Catat sekarang, tidak ditampilkan lagi. <button class="btn sm" data-a="tutuppin">Sudah dicatat</button></div>` : ''}
+  ${d.panitia && d.panitia.length ? `<details class="kartu"><summary><b>Akun panitia</b> <small>buat PIN baru untuk divisi yang lupa</small></summary><div class="nt-pw">${d.panitia.map(p => `<div><b>${esc(p.nama)}</b><button type="button" class="btn sm" data-pin="reset" data-id="${esc(p.id)}">Buat PIN baru</button></div>`).join('')}</div></details>` : ''}
   <div class="sec-t">Peserta SLS (${aktif().length})</div>${kotakCari()}
   ${!d.peserta.length ? '<p class="lgnote">Belum ada peserta.</p>' : !d.kelola ? daftarNama('peserta', d.peserta.filter(p => p.aktif).map(p => p.nama)) : `<div class="kartu">${lipatDaftar('peserta', d.peserta.map((p, i) => `<div data-nama="${esc(p.nama.toLowerCase())}"${p.aktif ? '' : ' class="mati"'}><small>${i + 1}</small><b>${esc(p.nama)}${p.aktif ? '' : ' <small>dikeluarkan</small>'}</b><select class="pilih-jk" data-id="${esc(p.id)}" aria-label="Ikhwan atau akhwat">${[['', 'Belum diisi'], ['L', 'Ikhwan'], ['P', 'Akhwat']].map(([v, n]) => `<option value="${v}"${(p.jk || '') === v ? ' selected' : ''}${v ? '' : ' disabled'}>${n}</option>`).join('')}</select> <button class="btn sm" data-a="reset" data-id="${esc(p.id)}">Reset PIN</button> <button class="btn sm" data-a="aktif" data-id="${esc(p.id)}" data-v="${p.aktif ? 0 : 1}">${p.aktif ? 'Keluarkan' : 'Masukkan lagi'}</button></div>`), 'dft dft-peserta')}</div>`}`;
 }
@@ -437,7 +430,7 @@ function vPanitia() {
     .concat(d.galeri ? [['galeri', 'Galeri', vGaleri]] : [])
     .concat(d.aturSembunyi ? [['tampilan', 'Atur tampilan', pTampilan, (d.laporanAnonim || []).length]] : [])
     .concat([['ibadah', 'Ibadah', vIbadah], ['bingkai', 'Bingkai foto', vBingkai]]);
-  return kerangka(menu, d.kelola ? 'Panitia pengelola' : d.isian && d.isian.length ? 'Panitia (boleh membaca data kesehatan)' : 'Panitia (hanya melihat)');
+  return kerangka(menu, d.kelola ? 'Panitia pengelola' : d.kelolaIsian ? 'Panitia (mengelola isian)' : d.isian && d.isian.length ? 'Panitia (boleh membaca data kesehatan)' : 'Panitia (hanya melihat)');
 }
 function saring() {
   const q = S.cari.trim().toLowerCase();
@@ -483,7 +476,6 @@ document.addEventListener('click', e => {
   if (a === 'tutupisian') { S.isi = null; return jalankan(async () => { render(); scrollTo(0, 0); await muat(); }); }
   if (a === 'rekap') return jalankan(async () => { S.cari = ''; await muatRekap(S.d.isian.find(f => f.id === id)); scrollTo(0, 0); });
   if (a === 'tutuprekap') { S.rekap = null; S.cari = ''; render(); return jalankan(muat); }
-  if (a === 'csv') return unduhCsv();
   if (a === 'bukaform') { if (v === '0' && !confirm('Tutup formulir ini untuk peserta?')) return; return jalankan(async () => { await api('buka', { form: id, buka: v === '1' }); await muat(); toast(v === '1' ? 'Formulir dibuka.' : 'Formulir ditutup.'); }); }
   if (a === 'hapusisian') {
     if (!confirm(`Hapus isian ${namaDari(id)}? Jawaban dan berkasnya hilang, lalu peserta bisa mengisi ulang.`)) return;
