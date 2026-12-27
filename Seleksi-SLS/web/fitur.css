@@ -192,5 +192,19 @@ details.kartu[open]>summary{margin-bottom:10px}
 .nt-pw b{flex:1 1 200px}
 .nt-ringkas{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .nt-ruang{margin:12px 0 4px}
-.nt-org+.baris{margin-top:16px}
+.nt-ruang a{display:inline-block}
+.nt-kaki{margin:16px 0 8px}
 @media(max-width:600px){.toast{width:max-content;max-width:calc(100vw - 32px);border-radius:14px}}
+
+/* jam yang bisa, diisi pewawancara */
+.jm-hari .baris{margin-bottom:10px}
+.jm-alat{display:flex;gap:4px 16px;flex-wrap:wrap}
+.jm-alat button{background:none;border:0;padding:4px 0;color:var(--merah);font:inherit;font-size:.88rem;font-weight:700;text-decoration:underline;cursor:pointer}
+.jm-jam{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:7px}
+.jm-jam .ww-pil{min-height:44px;padding:6px 4px}
+.jm-jam .ww-pil small{line-height:1}
+.jm-simpan{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;margin-top:14px;background:#fff;border:1px solid #ece5e3;border-radius:16px 16px 0 0;box-shadow:0 -6px 18px rgba(60,20,20,.1)}
+.jm-simpan span{display:flex;gap:8px}
+.nt-cukup{display:flex;flex-wrap:wrap;gap:6px 24px;margin-bottom:6px}
+.nt-pw .nt-nama{flex:1 1 210px;display:grid;gap:2px;justify-items:start}
+.nt-pw .nt-nama small{color:var(--abu)}

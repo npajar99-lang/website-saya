@@ -648,7 +648,7 @@ function pewawancara_() {
   });
   if (PEWAWANCARA_AWAL.length) return salinan_(PEWAWANCARA_AWAL);
   return Array.apply(null, Array(11)).map(function (_, i) {
-    return { id: 'pw' + (i + 1), nama: 'Pewawancara ' + (i + 1), jk: i < 7 ? 'P' : 'L', tautan: '', wa: '', aktif: true, libur: {} };
+    return { id: 'pw' + (i + 1), nama: 'Pewawancara ' + (i + 1), jk: i < 7 ? 'P' : 'L', tautan: '', wa: '', aktif: true, bisa: {} };
   });
 }
 // 0812..., +62 812..., atau wa.me/62812... menjadi 62812...; kosong tetap kosong, salah menjadi null
@@ -667,11 +667,13 @@ function tanggalWawancara_() {
   return out;
 }
 const lewat_ = function (tgl, jam) { return tgl < hariIni_() || (tgl === hariIni_() && dua_(jam) + ':00' <= jamKini_()); };
+// hanya jam yang sudah diisi pewawancara sendiri (atau Kapro/SC) yang ditawarkan ke peserta
+function bisa_(p, tgl, jam) { return !!p.siap && ((p.bisa || {})[tgl] || []).indexOf(jam) >= 0; }
 // pewawancara sejenis yang masih kosong pada satu slot; jadwal milik peserta "kecuali" tidak dihitung
 function kosong_(daftar, rows, tgl, jam, kecuali, jk) {
   const terpakai = {};
   rows.forEach(function (r) { if (r[0] !== kecuali && r[2] === tgl && String(r[3]).slice(0, 2) === dua_(jam)) terpakai[kunciNama_(r[4])] = 1; });
-  return daftar.filter(function (p) { return p.aktif && p.jk === jk && !terpakai[kunciNama_(p.nama)] && ((p.libur || {})[tgl] || []).indexOf(jam) < 0; });
+  return daftar.filter(function (p) { return p.aktif && p.jk === jk && !terpakai[kunciNama_(p.nama)] && bisa_(p, tgl, jam); });
 }
 // tautan ruang mengikuti daftar pewawancara, jadi tautan yang baru diisi ikut tampil di jadwal lama
 function ruangJadwal_(j, daftar) {
@@ -770,17 +772,32 @@ function pewawancaraSimpan_(b) {
     return { ok: true };
   });
 }
-function libur_(b) {
-  const tgl = String(b.tgl || '');
-  if (tanggalWawancara_().indexOf(tgl) < 0 || !Array.isArray(b.jam)) return gagal_('Tanggal tidak dikenali');
+// jam yang sudah dipilih peserta, per tanggal
+function terisi_(p) {
+  const o = {};
+  baca_('wawancara').forEach(function (r) { const j = Number(String(r[3]).slice(0, 2)); if (r[2] && r[3] && kunciNama_(r[4]) === kunciNama_(p.nama) && SLOT_JAM.indexOf(j) >= 0) (o[r[2]] = o[r[2]] || []).push(j); });
+  return o;
+}
+function jamPw_(p) { return { id: p.id, nama: p.nama, tanggal: tanggalWawancara_(), jam: SLOT_JAM, bisa: p.bisa || {}, siap: p.siap || '', terisi: terisi_(p) }; }
+// Diisi pewawancara lewat tautan pribadinya, atau oleh Kapro/SC. Tanpa b.bisa hanya membaca.
+function pwJam_(b) {
+  const u = pemakaiNotulensi_(b);
+  if (!u) return b.pw ? gagal_('Tautan ini sudah tidak berlaku. Minta tautan baru ke panitia.', 'pw') : gagal_('Hanya Kapro dan SC', 'izin');
   return kunci_(function () {
-    const daftar = pewawancara_(), p = daftar.filter(function (x) { return x.id === b.id; })[0];
+    const id = u.p ? u.p.id : String(b.id || ''), daftar = pewawancara_(), p = daftar.filter(function (x) { return x.id === id; })[0];
     if (!p) return gagal_('Pewawancara tidak ditemukan');
-    const jam = SLOT_JAM.filter(function (j) { return b.jam.indexOf(j) >= 0; });
-    p.libur = p.libur || {};
-    if (jam.length) p.libur[tgl] = jam; else delete p.libur[tgl];
-    simpanAtur_('pewawancara', daftar);
-    return { ok: true };
+    if (b.bisa && typeof b.bisa === 'object') {
+      const terisi = terisi_(p), baru = {};
+      tanggalWawancara_().forEach(function (t) {
+        const minta = Array.isArray(b.bisa[t]) ? b.bisa[t].map(Number) : [];
+        // jam yang sudah dipilih peserta tidak ikut terhapus
+        const jam = SLOT_JAM.filter(function (j) { return minta.indexOf(j) >= 0 || (terisi[t] || []).indexOf(j) >= 0; });
+        if (jam.length) baru[t] = jam;
+      });
+      p.bisa = baru; p.siap = new Date().toISOString(); delete p.libur;
+      simpanAtur_('pewawancara', daftar);
+    }
+    return Object.assign({ ok: true }, jamPw_(p));
   });
 }
 function simpanJadwal_(daftar) {
@@ -1018,7 +1035,7 @@ function pwData_(b) {
   const p = pewawancaraDari_(b.pw);
   if (!p) return gagal_('Tautan ini sudah tidak berlaku. Minta tautan baru ke panitia.', 'pw');
   const o = pesertaPw_(p);
-  return { ok: true, nama: p.nama, tautan: p.tautan || '', peserta: Object.keys(o).map(function (k) { return o[k]; }).sort(function (x, y) { return ((x.tgl || '9') + x.jam).localeCompare((y.tgl || '9') + y.jam); }) };
+  return { ok: true, nama: p.nama, tautan: p.tautan || '', jamku: jamPw_(p), peserta: Object.keys(o).map(function (k) { return o[k]; }).sort(function (x, y) { return ((x.tgl || '9') + x.jam).localeCompare((y.tgl || '9') + y.jam); }) };
 }
 function notulen_(b) {
   const u = pemakaiNotulensi_(b), id = String(b.id || '');
@@ -1756,7 +1773,7 @@ function ekspor_(a) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 11 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 12 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
@@ -1764,6 +1781,7 @@ function doPost(e) {
     if (act === 'login') return out_(masuk_(b));
     if (act === 'pushApa') return out_(pushApa_(b)); // alamat perangkat berlaku sebagai kuncinya
     if (act === 'pwData') return out_(pwData_(b));
+    if (act === 'pwJam') return out_(pwJam_(b)); // izin diperiksa di dalamnya
     if (act === 'notulen' || act === 'notulenKirim') return out_(notulen_(b)); // izin diperiksa di dalamnya
     const a = pemilik_(b.token);
     if (!a) return out_(gagal_('Sesi habis. Silakan masuk lagi.', 'auth'));
@@ -1797,7 +1815,6 @@ function doPost(e) {
     if (act === 'jadwal') return out_(jadwal_(b));
     if (act === 'pewawancara') return out_(pewawancaraSimpan_(b));
     if (act === 'jk') return out_(jkPeserta_(b));
-    if (act === 'libur') return out_(libur_(b));
     if (act === 'daftarWawancara') return out_(kunci_(function () { simpanAtur_('daftarWawancara', !!b.buka); return { ok: true }; }));
     if (act === 'notulenHapus') return out_(notulenHapus_(b));
     if (act === 'pwKunci') return out_(pwKunci_(b));

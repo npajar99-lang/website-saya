@@ -14,7 +14,7 @@ async function api(act, body) {
   return j;
 }
 async function muat() { S.d = await api('data'); render(); }
-function keluar() { S.tab = 'beranda'; S.token = ''; S.d = null; S.nt = null; S.pilih = null; S.pin = null; S.pratinjau = null; S.hasilTempel = null; S.isi = null; S.rekap = null; S.am = null; if (typeof chatBaru === 'function') { S.chat = chatBaru(); keluarFitur(); } simpan('sls_seleksi_token', null); render(); }
+function keluar() { S.tab = 'beranda'; S.token = ''; S.d = null; S.nt = null; S.jam = null; S.pilih = null; S.pin = null; S.pratinjau = null; S.hasilTempel = null; S.isi = null; S.rekap = null; S.am = null; if (typeof chatBaru === 'function') { S.chat = chatBaru(); keluarFitur(); } simpan('sls_seleksi_token', null); render(); }
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -367,7 +367,9 @@ function daftarJadwal() {
 function pJadwal() {
   const d = S.d, h = S.hasilTempel;
   if (!d.kelola) return daftarJadwal();
-  return `${aktif().length ? daftarJadwal() : '<p class="lgnote">Masukkan peserta dulu di menu Peserta.</p>'}<div class="sec-t">Pengaturan</div>${kartuNotulensi(d.notulensi)}${kelolaPewawancara()}<details class="kartu"${S.tempel || h ? ' open' : ''}><summary><b>Tempel jadwal dari spreadsheet</b></summary><p class="hint">Kolom: Nama, Tanggal (2/1/2027), Jam, Pewawancara, Tempat/tautan.</p>
+  // selama masih ada pewawancara yang belum mengisi jam, kartunya di atas
+  const kn = kartuNotulensi(d.notulensi), dulu = d.pewawancara.some(p => p.aktif && !p.siap);
+  return `${dulu ? kn : ''}${aktif().length ? daftarJadwal() : '<p class="lgnote">Masukkan peserta dulu di menu Peserta.</p>'}<div class="sec-t">Pengaturan</div>${dulu ? '' : kn}${kelolaPewawancara()}<details class="kartu"${S.tempel || h ? ' open' : ''}><summary><b>Tempel jadwal dari spreadsheet</b></summary><p class="hint">Kolom: Nama, Tanggal (2/1/2027), Jam, Pewawancara, Tempat/tautan.</p>
     <textarea id="tmp" rows="6">${esc(S.tempel || '')}</textarea>
     <div class="baris"><button class="btn" data-a="cektempel">Periksa dulu</button>${h && !h.disimpan && h.jumlah ? `<button class="btn fill" data-a="simpantempel">Simpan ${h.jumlah} jadwal</button>` : ''}</div>
     ${h ? `<div class="peringatan">${h.disimpan ? `${h.jumlah} jadwal disimpan.` : `${h.jumlah} baris siap disimpan.`} ${h.salah.length} baris bermasalah.</div>${h.salah.map(x => `<p>${esc(x)}</p>`).join('')}` : ''}
@@ -434,7 +436,7 @@ function saring() {
 function render() {
   const y = scrollY;
   document.documentElement.classList.toggle('dasbor', !!S.d || !!S.pw);
-  $('#app').innerHTML = S.nt ? vNotulensi() : S.pw ? vPewawancara() : !S.d ? vMasuk() : S.d.me.role === 'peserta' ? (S.isi ? `<div class="ds-form">${vIsi()}</div>` : vPeserta()) : vPanitia();
+  $('#app').innerHTML = S.jam ? vJam() : S.nt ? vNotulensi() : S.pw ? vPewawancara() : !S.d ? vMasuk() : S.d.me.role === 'peserta' ? (S.isi ? `<div class="ds-form">${vIsi()}</div>` : vPeserta()) : vPanitia();
   if (!S.d && !S.pw && !S.pilih && S.lg === 'panitia' && window.SELEKSI_API) cari('');
   saring(); aturBagian(); scrollTo(0, y);
   // di layar sempit daftar tab digeser supaya tab yang sedang dibuka tetap terlihat

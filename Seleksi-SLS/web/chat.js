@@ -212,7 +212,7 @@ setInterval(() => {
   if (!S.d || !S.d.chat) return;
   sinkronPush();
   if (mauChat) { mauChat = false; history.replaceState(null, '', location.pathname); return bukaChat(); }
-  if (document.visibilityState !== 'visible' || S.isi || S.nt) return;
+  if (document.visibilityState !== 'visible' || S.isi || S.nt || S.jam) return;
   const jeda = S.tab === 'chat' ? CHAT_JEDA : CHAT_JEDA_LATAR;
   if (Date.now() - S.chat.terakhir >= jeda) muatChat(S.tab === 'chat');
 }, 1000);

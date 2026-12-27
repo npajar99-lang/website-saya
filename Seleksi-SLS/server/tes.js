@@ -228,10 +228,10 @@ P({ act: 'pewawancara', token: sc, daftar: daftar.map(p => ({ ...p, aktif: p.id 
 cek('slot terisi jadi penuh', pilih(tA, '2027-01-03', 7).ok && DW().slot.penuh.P['2027-01-03'].includes(7) && pilih(tB, '2027-01-03', 7).err === 'penuh');
 cek('ganti jadwal membebaskan slot lama', pilih(tA, '2027-01-03', 8).ok && pilih(tB, '2027-01-03', 7).ok);
 P({ act: 'pewawancara', token: sc, daftar: daftar.map(p => ({ ...p, aktif: true })) });
-DS().pewawancara.forEach(p => P({ act: 'libur', token: sc, id: p.id, tgl: '2027-01-04', jam: [10] }));
+DS().pewawancara.forEach(p => P({ act: 'pwJam', token: sc, id: p.id, bisa: Object.fromEntries(DS().tanggalWawancara.map(t => [t, DS().slotJam.filter(j => t !== '2027-01-04' || j !== 10)])) }));
 cek('jam tidak bisa ikut dihitung penuh', DW().slot.penuh.P['2027-01-04'].join() === '10' && pilih(tB, '2027-01-04', 10).err === 'penuh');
 cek('pendaftaran bisa ditutup', P({ act: 'daftarWawancara', token: sc, buka: false }).ok && !pilih(tB, '2027-01-05', 9).ok && DW().slot.buka === false);
-cek('hanya Kapro dan SC mengatur pewawancara', P({ act: 'pewawancara', token: medik, daftar }).err === 'izin' && P({ act: 'libur', token: medik, id: 'pw1', tgl: '2027-01-04', jam: [] }).err === 'izin' && P({ act: 'jk', token: medik, id: 'm1', jk: 'L' }).err === 'izin');
+cek('hanya Kapro dan SC mengatur pewawancara', P({ act: 'pewawancara', token: medik, daftar }).err === 'izin' && P({ act: 'pwJam', token: medik, id: 'pw1', bisa: {} }).err === 'izin' && P({ act: 'jk', token: medik, id: 'm1', jk: 'L' }).err === 'izin');
 P({ act: 'daftarWawancara', token: sc, buka: true });
 env.clock.fix = Date.parse('2027-01-03T08:30:00+07:00');
 tA = login('peserta', 'm1').token; tB = login('peserta', 'm2').token;
@@ -489,6 +489,26 @@ cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }
   Q({ act: 'pewawancara', token: sc, daftar: [{ id: 'pw1', nama: nama[0], tautan: '', jk: 'P', aktif: true, email: 'pw@contoh.id' }] }); J('m3', 0, '14.00');
   e.clock.fix = Date.parse('2027-01-02T13:00:00+07:00'); e.api.ingatkanWawancara();
   const pwS = e.google.surat.filter(s => s.to === 'pw@contoh.id'); cek('tautan notulensi ikut di pengingat pewawancara saja', pwS.length === 1 && pwS[0].body.includes('/#pw=pw1.2.') && e.google.surat.every(s => s.to === 'pw@contoh.id' || !s.body.includes('#pw=')));
+}
+// ---------- jam yang bisa, diisi pewawancara (ver 12) ----------
+{
+  process.env.JAM_KOSONG = '1'; const e = envUji(path.join(__dirname, 'Code.tpl.gs')); delete process.env.JAM_KOSONG;
+  const Q = o => e.post(o), masuk = (r, i) => Q({ act: 'login', role: r, id: i, pin: 'UJICOBA1' }).token;
+  e.clock.fix = Date.parse('2026-12-27T10:00:00+07:00'); e.api.siapkan();
+  const sc = masuk('panitia', 'sc'); Q({ act: 'impor', token: sc, teks: 'm1\nm2', simpan: true });
+  const m1 = masuk('peserta', 'm1'), m2 = masuk('peserta', 'm2'), D = t => Q({ act: 'data', token: t }), pw = () => D(sc).pewawancara, pilih = (t, tgl, jam) => Q({ act: 'pilihJadwal', token: t, tgl, jam, jk: 'P' });
+  cek('belum ada yang mengisi: semua jam tertutup', D(m1).slot.penuh.P['2027-01-02'].length === D(m1).slot.jam.length && pilih(m1, '2027-01-02', 9).err === 'penuh');
+  const k = pw()[0].kunci, J = (o) => Q({ act: 'pwJam', pw: k, ...o });
+  cek('pewawancara baru melihat jamnya masih kosong', Q({ act: 'pwData', pw: k }).jamku.siap === '' && J({}).siap === '');
+  let r = J({ bisa: { '2027-01-02': [9, '10', 3, 99], '2027-02-20': [9], ngawur: 1 } });
+  cek('hanya tanggal dan jam yang sah disimpan', r.ok && JSON.stringify(r.bisa) === '{"2027-01-02":[9,10]}' && !!r.siap, r);
+  const sl = D(m1).slot; cek('peserta hanya bisa memilih jam itu', sl.jam.filter(j => !sl.penuh.P['2027-01-02'].includes(j)).join() === '9,10' && sl.penuh.P['2027-01-03'].length === sl.jam.length && sl.penuh.L['2027-01-02'].length === sl.jam.length);
+  cek('memilih di dalam dan di luar jam itu', pilih(m2, '2027-01-02', 11).err === 'penuh' && pilih(m1, '2027-01-02', 9).ok && D(m1).jadwal.pw === pw()[0].nama && pilih(m2, '2027-01-02', 9).err === 'penuh');
+  r = J({ bisa: { '2027-01-03': [8] } }); cek('jam yang sudah dipilih peserta tidak ikut terhapus', JSON.stringify(r.bisa) === '{"2027-01-02":[9],"2027-01-03":[8]}' && r.terisi['2027-01-02'].join() === '9' && D(m1).jadwal.jam === '09.00-10.00');
+  cek('tidak bisa mengisi jam orang lain', Q({ act: 'pwJam', pw: k, id: 'pw2', bisa: { '2027-01-05': [7] } }).id === 'pw1' && !pw()[1].siap);
+  cek('tautan palsu dan akun lain ditolak', Q({ act: 'pwJam', pw: 'pw1.1.x', bisa: {} }).err === 'pw' && [m1, masuk('panitia', 'logistik'), 'x'].every(token => Q({ act: 'pwJam', token, id: 'pw1', bisa: {} }).err === 'izin'));
+  cek('SC mengisikan jam', Q({ act: 'pwJam', token: sc, id: 'pw2', bisa: { '2027-01-04': [20] } }).ok && pw()[1].bisa['2027-01-04'][0] === 20);
+  const x = pw()[1]; Q({ act: 'pewawancara', token: sc, daftar: [{ ...x, nama: 'Nama Baru' }] }); cek('mengubah data pewawancara tidak menghapus jamnya', !!pw()[1].siap && pw()[1].bisa['2027-01-04'][0] === 20);
 }
 console.log(lulus + ' lulus, ' + gagal + ' gagal');
 process.exit(gagal ? 1 : 0);

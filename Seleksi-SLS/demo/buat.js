@@ -1,6 +1,6 @@
 // Menyusun web/demo/ dari web/index.html, server/Code.tpl.gs, dan berkas di folder ini. Pakai: node demo/buat.js
 const fs = require('fs'), path = require('path'), akar = path.join(__dirname, '..'), baca = f => fs.readFileSync(path.join(akar, f), 'utf8'), tuju = path.join(akar, 'web', 'demo');
-const pw = [['Nur Aini (contoh)', 'P'], ['Laila Sari (contoh)', 'P'], ['Arif Rahman (contoh)', 'L'], ['Bayu Putra (contoh)', 'L']].map(([nama, jk], i) => ({ id: 'pw' + (i + 1), nama, jk, tautan: 'https://meet.google.com/demo-contoh-' + (i + 1), wa: '62000000000' + (i + 1), email: `pewawancara${i + 1}@contoh.id`, aktif: true, libur: {} }));
+const pw = [['Nur Aini (contoh)', 'P'], ['Laila Sari (contoh)', 'P'], ['Arif Rahman (contoh)', 'L'], ['Bayu Putra (contoh)', 'L']].map(([nama, jk], i) => ({ id: 'pw' + (i + 1), nama, jk, tautan: 'https://meet.google.com/demo-contoh-' + (i + 1), wa: '62000000000' + (i + 1), email: `pewawancara${i + 1}@contoh.id`, aktif: true, bisa: {} }));
 const jk = {}, pt = {}; for (let i = 1; i <= 12; i++) { jk['d' + i] = i <= 7 ? 'P' : 'L'; pt['d' + i] = i % 2 ? 'Universitas Contoh' : 'Politeknik Contoh'; }
 let kode = baca('server/Code.tpl.gs').replace(/^\s*\/\/.*$/gm, '');
 for (const [a, b, isi] of [['PW', 'AKHIR_PW', pw], ['JK', 'AKHIR_JK', jk], ['NOT', 'AKHIR_NOT', JSON.parse(baca('demo/notulensi.json'))], ['PT', 'AKHIR_PT', pt]]) kode = kode.replace(new RegExp(`/\\*${a}\\*/[\\s\\S]*?/\\*${b}\\*/`), () => JSON.stringify(isi));

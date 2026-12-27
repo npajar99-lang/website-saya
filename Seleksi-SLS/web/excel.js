@@ -58,6 +58,7 @@ async function unduhExcel() {
   if (j.nilai) lembar.push({ nama: 'Nilai akhir', baris: [['Nama', ...kom.map(k => `${k.nama} (${k.b}%)`), 'Nilai akhir', 'Komponen terisi', 'Putusan']].concat(j.peserta.filter(p => p.aktif).map(p => ({ p, h: nilaiAkhir(p.id, kom, j.nilai, amalan) })).sort((a, b) => b.h.n - a.h.n).map(({ p, h }) => [p.nama, ...kom.map(k => h.skor[k.id]), h.n, `${h.ada} dari ${h.perlu}`, PUT[j.putusan[p.id]] || ''])) },
     { nama: 'Catatan penilaian', baris: [['Nama', 'Tahap', 'Skor', 'Catatan', 'Oleh']].concat(j.nilai.map(n => [n.nama, (S.d.tahap.find(t => t.id === n.tahap) || { nama: n.tahap }).nama, angkaSkor(n.skor), n.catatan, n.oleh])) },
     { nama: 'Jadwal wawancara', baris: [['Nama', 'Tanggal', 'Jam', 'Pewawancara', 'Tempat', 'Status']].concat(j.jadwal.map(x => [x.nama, tgl(x.tgl), x.jam, x.pw, x.tempat, x.status])) });
+  if (j.notulensi) lembar.push(lembarJam());
   if (j.notulensi) lembar.push(lembarNotulensi(j.notulensi, wkt));
   lembar.push({ nama: 'Papan amalan', baris: [['Posisi', 'Nama', 'Total poin', 'Hari terisi', 'Rata-rata']].concat(j.papan.map(p => [p.pos, p.n, p.t, p.h, p.r])) });
   j.form.forEach(f => { const jaga = f.isi.some(i => i.data._keluar || i.data._otomatis);

@@ -97,6 +97,10 @@ Notulensi diisi langsung di web, menggantikan pembacaan Google Sheet di ver 10.
 - Setelah terkirim: status menjadi sudah wawancara (atau tidak hadir), dan nilai tahap Wawancara terisi dari rata-rata Tahap 3 dalam skala 100, kecuali Kapro/SC sudah mengisinya sendiri.
 - Pertanyaan ada di berkas pribadi `notulensi.json` di samping `formulir.json`, ditanam oleh `buat_code.py`. Repo hanya memuat contoh rekaan.
 
+### Jam pewawancara (server ver 12)
+
+Tiap pewawancara mengisi jam yang ia bisa lewat tautan pribadinya; saat pertama dibuka halamannya langsung ke pengisian jam. Peserta hanya bisa memilih jam yang sudah diisi, jadi sebelum ada yang mengisi semua jam tertutup. Kapro/SC melihat siapa yang belum mengisi dan bisa mengisikan jam di kartu **Jam dan tautan pewawancara**. Jam yang sudah dipilih peserta tidak bisa dihapus dari sini; ubah dulu jadwal pesertanya. Pengaturan lama "Jam pewawancara tidak bisa" tidak dipakai lagi.
+
 ### Demo untuk pewawancara
 
 `https://sls2027.web.id/demo/` memakai tampilan asli dengan server tiruan di dalam browser; semua datanya rekaan. Sumbernya di folder `demo/`. Setelah mengubah `web/` atau `server/Code.tpl.gs`, jalankan `node demo/buat.js` sebelum `sinkron.sh`.

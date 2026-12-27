@@ -27,6 +27,7 @@ function pemilihJadwal(s) {
   const tanyaJk = s.jk ? '' : `<div class="sec-t">Kamu ikhwan atau akhwat?</div><div class="ww-tanggal">${[['L', 'Ikhwan'], ['P', 'Akhwat']].map(([v, n]) => `<button type="button" class="ww-pil${p.jk === v ? ' on' : ''}" data-ww="jk" data-v="${v}" aria-pressed="${p.jk === v}">${n}</button>`).join('')}</div><p class="hint">Setelah disimpan, hanya panitia yang bisa mengubah.</p>`;
   if (!p.jk) return tanyaJk;
   const peta = s.penuh[p.jk] || {};
+  if (s.tanggal.every(t => (peta[t] || []).length >= s.jam.length)) return `${tanyaJk}<p>Belum ada jam yang tersedia. Pewawancara masih mengisi jam yang mereka bisa. Cek lagi nanti.</p>`;
   if (!s.tanggal.includes(p.tgl)) p.tgl = s.tanggal.find(t => (peta[t] || []).length < s.jam.length) || s.tanggal[0];
   const penuh = peta[p.tgl] || [];
   if (penuh.includes(p.jam)) p.jam = 0;
@@ -59,8 +60,6 @@ function statusKalender(k, daftar) {
 function kelolaPewawancara() {
   const d = S.d, daftar = d.pewawancara;
   if (!daftar) return '';
-  const l = S.libur || (S.libur = { id: daftar[0].id, tgl: d.tanggalWawancara[0] });
-  const p = daftar.find(x => x.id === l.id) || daftar[0], tutup = (p.libur || {})[l.tgl] || [];
   return `<datalist id="daftar-pw">${daftar.map(x => `<option value="${esc(x.nama)}">`).join('')}</datalist>
   <div class="kartu baris"><b>Pendaftaran jadwal oleh peserta: ${d.daftarBuka ? 'dibuka' : 'ditutup'}</b><button type="button" class="btn sm" data-ww="buka" data-v="${d.daftarBuka ? 0 : 1}">${d.daftarBuka ? 'Tutup' : 'Buka'}</button></div>
   ${statusKalender(d.kalender, daftar)}
@@ -68,18 +67,7 @@ function kelolaPewawancara() {
     <p class="hint">Peserta ikhwan hanya dapat pewawancara ikhwan, akhwat dapat pewawancara akhwat.</p>
     <p class="hint">Tautan Google Meet langsung tampil di jadwal peserta.</p>
     <form data-ww-form="pw">${daftar.map((x, i) => `<div class="ww-orang" data-id="${esc(x.id)}"><input type="text" name="nama" value="${esc(x.nama)}" aria-label="Nama pewawancara ${i + 1}" maxlength="60"><input type="text" name="tautan" value="${esc(x.tautan)}" aria-label="Tautan Meet pewawancara ${i + 1}" placeholder="https://meet.google.com/..."><input type="tel" name="wa" value="${esc(x.wa || '')}" aria-label="Nomor WhatsApp pewawancara ${i + 1}" placeholder="Nomor WhatsApp">${d.kalender ? `<input type="email" name="email" value="${esc(x.email || '')}" aria-label="Email pewawancara ${i + 1}" placeholder="Email Google" maxlength="120">` : ''}<select name="jk" aria-label="Ikhwan atau akhwat">${[['L', 'Ikhwan'], ['P', 'Akhwat']].map(([v, n]) => `<option value="${v}"${x.jk === v ? ' selected' : ''}>${n}</option>`).join('')}</select><label><input type="checkbox" name="aktif"${x.aktif ? ' checked' : ''}> Aktif</label></div>`).join('')}
-    <button class="btn fill sm">Simpan pewawancara</button></form></details>
-  <details class="kartu"${S.bukaLibur ? ' open' : ''} id="kartu-libur"><summary><b>Jam pewawancara tidak bisa</b></summary>
-    <p class="hint">Ketuk jam yang tidak bisa.</p>
-    <div class="kol"><label>Pewawancara<select id="libur-pw">${daftar.map(x => `<option value="${esc(x.id)}"${x.id === p.id ? ' selected' : ''}>${esc(x.nama)}</option>`).join('')}</select></label>
-    <label>Tanggal<select id="libur-tgl">${d.tanggalWawancara.map(t => `<option value="${t}"${t === l.tgl ? ' selected' : ''}>${tgl(t)}</option>`).join('')}</select></label></div>
-    <div class="ww-jam">${d.slotJam.map(j => `<button type="button" class="ww-pil${tutup.includes(j) ? ' tutup' : ''}" data-ww="libur" data-v="${j}" aria-pressed="${tutup.includes(j)}">${jamSlot(j)}</button>`).join('')}</div>
-    <button type="button" class="btn sm" data-ww="seharian">${tutup.length === d.slotJam.length ? 'Bisa seharian' : 'Tidak bisa seharian'}</button></details>`;
-}
-async function simpanLibur(jam) {
-  const { id, tgl: t } = S.libur;
-  await api('libur', { id, tgl: t, jam });
-  await muat();
+    <button class="btn fill sm">Simpan pewawancara</button></form></details>`;
 }
 
 document.addEventListener('click', e => {
@@ -100,20 +88,10 @@ document.addEventListener('click', e => {
     });
   }
   if (a === 'buka') return jalankan(async () => { await api('daftarWawancara', { buka: v === '1' }); await muat(); toast(v === '1' ? 'Pendaftaran dibuka.' : 'Pendaftaran ditutup.'); });
-  if (a === 'libur' || a === 'seharian') {
-    const p = S.d.pewawancara.find(x => x.id === S.libur.id), lama = (p.libur || {})[S.libur.tgl] || [], j = Number(v);
-    const baru = a === 'seharian' ? (lama.length === S.d.slotJam.length ? [] : S.d.slotJam) : lama.includes(j) ? lama.filter(x => x !== j) : lama.concat(j);
-    return jalankan(() => simpanLibur(baru));
-  }
-});
-document.addEventListener('change', e => {
-  if (e.target.id !== 'libur-pw' && e.target.id !== 'libur-tgl') return;
-  S.libur = { id: $('#libur-pw').value, tgl: $('#libur-tgl').value }; render();
 });
 // ingat kartu mana yang sedang terbuka, supaya tidak menutup sendiri saat digambar ulang
 document.addEventListener('toggle', e => {
   if (e.target.id === 'kartu-pw') S.bukaPw = e.target.open;
-  if (e.target.id === 'kartu-libur') S.bukaLibur = e.target.open;
 }, true);
 document.addEventListener('submit', e => {
   const f = e.target; if (!f.dataset || !f.dataset.wwForm) return;

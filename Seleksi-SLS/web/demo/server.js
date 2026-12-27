@@ -103,7 +103,7 @@ const KOLOM = {
 
 const FORMULIR = /*FORMULIR*/[]/*AKHIR*/;
 
-const PEWAWANCARA_AWAL = [{"id":"pw1","nama":"Nur Aini (contoh)","jk":"P","tautan":"https://meet.google.com/demo-contoh-1","wa":"620000000001","email":"pewawancara1@contoh.id","aktif":true,"libur":{}},{"id":"pw2","nama":"Laila Sari (contoh)","jk":"P","tautan":"https://meet.google.com/demo-contoh-2","wa":"620000000002","email":"pewawancara2@contoh.id","aktif":true,"libur":{}},{"id":"pw3","nama":"Arif Rahman (contoh)","jk":"L","tautan":"https://meet.google.com/demo-contoh-3","wa":"620000000003","email":"pewawancara3@contoh.id","aktif":true,"libur":{}},{"id":"pw4","nama":"Bayu Putra (contoh)","jk":"L","tautan":"https://meet.google.com/demo-contoh-4","wa":"620000000004","email":"pewawancara4@contoh.id","aktif":true,"libur":{}}];
+const PEWAWANCARA_AWAL = [{"id":"pw1","nama":"Nur Aini (contoh)","jk":"P","tautan":"https://meet.google.com/demo-contoh-1","wa":"620000000001","email":"pewawancara1@contoh.id","aktif":true,"bisa":{}},{"id":"pw2","nama":"Laila Sari (contoh)","jk":"P","tautan":"https://meet.google.com/demo-contoh-2","wa":"620000000002","email":"pewawancara2@contoh.id","aktif":true,"bisa":{}},{"id":"pw3","nama":"Arif Rahman (contoh)","jk":"L","tautan":"https://meet.google.com/demo-contoh-3","wa":"620000000003","email":"pewawancara3@contoh.id","aktif":true,"bisa":{}},{"id":"pw4","nama":"Bayu Putra (contoh)","jk":"L","tautan":"https://meet.google.com/demo-contoh-4","wa":"620000000004","email":"pewawancara4@contoh.id","aktif":true,"bisa":{}}];
 const JK_AWAL = {"d1":"P","d2":"P","d3":"P","d4":"P","d5":"P","d6":"P","d7":"P","d8":"L","d9":"L","d10":"L","d11":"L","d12":"L"};
 
 const NOTULENSI = {"bagian":[{"id":"hadir","nama":"Kehadiran","butir":[{"t":"pilih","id":"hadir","q":"Kehadiran peserta","o":["Tepat waktu","Terlambat","Tidak hadir"],"w":true,"cat":true}]},{"id":"kenal","nama":"Tahap 1: Perkenalan","bila":"hadir","ket":["Arahan untuk pewawancara tampil di sini."],"butir":[{"t":"paragraf","id":"kenal","q":"Catatan perkenalan","w":true}]},{"id":"syarat","nama":"Tahap 2: Syarat utama","bila":"hadir","ket":["Semua syarat harus terpenuhi untuk lanjut ke Tahap 3."],"butir":[{"t":"skala","id":"s1","q":"Contoh syarat dengan skala","tanya":["Contoh pertanyaan untuk peserta."],"ind":"Minimal skala 3.","min":3,"o":["Sangat kurang","Kurang","Cukup","Baik","Sangat baik"],"w":true,"cat":true,"syarat":true},{"t":"pilih","id":"s2","q":"Contoh syarat","tanya":["Contoh pertanyaan untuk peserta."],"ind":"Penjelasan kapan syarat ini terpenuhi.","o":["Memenuhi","Tidak memenuhi"],"w":true,"cat":true,"syarat":true}]},{"id":"nilai","nama":"Tahap 3: Penilaian","bila":"syarat","ket":["Nilai 1 paling rendah, 5 paling tinggi."],"butir":[{"t":"skala","id":"n1","q":"Contoh penilaian A","tanya":["Contoh pertanyaan untuk peserta."],"o":["Penjelasan nilai 1","Penjelasan nilai 2","Penjelasan nilai 3","Penjelasan nilai 4","Penjelasan nilai 5"],"w":true,"cat":true},{"t":"skala","id":"n2","q":"Contoh penilaian B","tanya":["Contoh pertanyaan untuk peserta."],"o":["Penjelasan nilai 1","Penjelasan nilai 2","Penjelasan nilai 3","Penjelasan nilai 4","Penjelasan nilai 5"],"w":true,"cat":true}]},{"id":"akhir","nama":"Tahap 4: Penutup","bila":"hadir","ket":["Sampaikan jadwal pengumuman, lalu tutup wawancara."],"butir":[{"t":"paragraf","id":"akhir","q":"Catatan keseluruhan","w":true},{"t":"pilih","id":"saran","q":"Rekomendasi","o":["Lolos","Dipertimbangkan","Tidak lolos"],"w":true}]}]};
@@ -702,7 +702,7 @@ function pewawancara_() {
   });
   if (PEWAWANCARA_AWAL.length) return salinan_(PEWAWANCARA_AWAL);
   return Array.apply(null, Array(11)).map(function (_, i) {
-    return { id: 'pw' + (i + 1), nama: 'Pewawancara ' + (i + 1), jk: i < 7 ? 'P' : 'L', tautan: '', wa: '', aktif: true, libur: {} };
+    return { id: 'pw' + (i + 1), nama: 'Pewawancara ' + (i + 1), jk: i < 7 ? 'P' : 'L', tautan: '', wa: '', aktif: true, bisa: {} };
   });
 }
 
@@ -722,10 +722,12 @@ function tanggalWawancara_() {
 }
 const lewat_ = function (tgl, jam) { return tgl < hariIni_() || (tgl === hariIni_() && dua_(jam) + ':00' <= jamKini_()); };
 
+function bisa_(p, tgl, jam) { return !!p.siap && ((p.bisa || {})[tgl] || []).indexOf(jam) >= 0; }
+
 function kosong_(daftar, rows, tgl, jam, kecuali, jk) {
   const terpakai = {};
   rows.forEach(function (r) { if (r[0] !== kecuali && r[2] === tgl && String(r[3]).slice(0, 2) === dua_(jam)) terpakai[kunciNama_(r[4])] = 1; });
-  return daftar.filter(function (p) { return p.aktif && p.jk === jk && !terpakai[kunciNama_(p.nama)] && ((p.libur || {})[tgl] || []).indexOf(jam) < 0; });
+  return daftar.filter(function (p) { return p.aktif && p.jk === jk && !terpakai[kunciNama_(p.nama)] && bisa_(p, tgl, jam); });
 }
 
 function ruangJadwal_(j, daftar) {
@@ -824,17 +826,32 @@ function pewawancaraSimpan_(b) {
     return { ok: true };
   });
 }
-function libur_(b) {
-  const tgl = String(b.tgl || '');
-  if (tanggalWawancara_().indexOf(tgl) < 0 || !Array.isArray(b.jam)) return gagal_('Tanggal tidak dikenali');
+
+function terisi_(p) {
+  const o = {};
+  baca_('wawancara').forEach(function (r) { const j = Number(String(r[3]).slice(0, 2)); if (r[2] && r[3] && kunciNama_(r[4]) === kunciNama_(p.nama) && SLOT_JAM.indexOf(j) >= 0) (o[r[2]] = o[r[2]] || []).push(j); });
+  return o;
+}
+function jamPw_(p) { return { id: p.id, nama: p.nama, tanggal: tanggalWawancara_(), jam: SLOT_JAM, bisa: p.bisa || {}, siap: p.siap || '', terisi: terisi_(p) }; }
+
+function pwJam_(b) {
+  const u = pemakaiNotulensi_(b);
+  if (!u) return b.pw ? gagal_('Tautan ini sudah tidak berlaku. Minta tautan baru ke panitia.', 'pw') : gagal_('Hanya Kapro dan SC', 'izin');
   return kunci_(function () {
-    const daftar = pewawancara_(), p = daftar.filter(function (x) { return x.id === b.id; })[0];
+    const id = u.p ? u.p.id : String(b.id || ''), daftar = pewawancara_(), p = daftar.filter(function (x) { return x.id === id; })[0];
     if (!p) return gagal_('Pewawancara tidak ditemukan');
-    const jam = SLOT_JAM.filter(function (j) { return b.jam.indexOf(j) >= 0; });
-    p.libur = p.libur || {};
-    if (jam.length) p.libur[tgl] = jam; else delete p.libur[tgl];
-    simpanAtur_('pewawancara', daftar);
-    return { ok: true };
+    if (b.bisa && typeof b.bisa === 'object') {
+      const terisi = terisi_(p), baru = {};
+      tanggalWawancara_().forEach(function (t) {
+        const minta = Array.isArray(b.bisa[t]) ? b.bisa[t].map(Number) : [];
+
+        const jam = SLOT_JAM.filter(function (j) { return minta.indexOf(j) >= 0 || (terisi[t] || []).indexOf(j) >= 0; });
+        if (jam.length) baru[t] = jam;
+      });
+      p.bisa = baru; p.siap = new Date().toISOString(); delete p.libur;
+      simpanAtur_('pewawancara', daftar);
+    }
+    return Object.assign({ ok: true }, jamPw_(p));
   });
 }
 function simpanJadwal_(daftar) {
@@ -1070,7 +1087,7 @@ function pwData_(b) {
   const p = pewawancaraDari_(b.pw);
   if (!p) return gagal_('Tautan ini sudah tidak berlaku. Minta tautan baru ke panitia.', 'pw');
   const o = pesertaPw_(p);
-  return { ok: true, nama: p.nama, tautan: p.tautan || '', peserta: Object.keys(o).map(function (k) { return o[k]; }).sort(function (x, y) { return ((x.tgl || '9') + x.jam).localeCompare((y.tgl || '9') + y.jam); }) };
+  return { ok: true, nama: p.nama, tautan: p.tautan || '', jamku: jamPw_(p), peserta: Object.keys(o).map(function (k) { return o[k]; }).sort(function (x, y) { return ((x.tgl || '9') + x.jam).localeCompare((y.tgl || '9') + y.jam); }) };
 }
 function notulen_(b) {
   const u = pemakaiNotulensi_(b), id = String(b.id || '');
@@ -1795,7 +1812,7 @@ function ekspor_(a) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 11 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 12 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
@@ -1803,6 +1820,7 @@ function doPost(e) {
     if (act === 'login') return out_(masuk_(b));
     if (act === 'pushApa') return out_(pushApa_(b)); // alamat perangkat berlaku sebagai kuncinya
     if (act === 'pwData') return out_(pwData_(b));
+    if (act === 'pwJam') return out_(pwJam_(b)); // izin diperiksa di dalamnya
     if (act === 'notulen' || act === 'notulenKirim') return out_(notulen_(b)); // izin diperiksa di dalamnya
     const a = pemilik_(b.token);
     if (!a) return out_(gagal_('Sesi habis. Silakan masuk lagi.', 'auth'));
@@ -1836,7 +1854,6 @@ function doPost(e) {
     if (act === 'jadwal') return out_(jadwal_(b));
     if (act === 'pewawancara') return out_(pewawancaraSimpan_(b));
     if (act === 'jk') return out_(jkPeserta_(b));
-    if (act === 'libur') return out_(libur_(b));
     if (act === 'daftarWawancara') return out_(kunci_(function () { simpanAtur_('daftarWawancara', !!b.buka); return { ok: true }; }));
     if (act === 'notulenHapus') return out_(notulenHapus_(b));
     if (act === 'pwKunci') return out_(pwKunci_(b));

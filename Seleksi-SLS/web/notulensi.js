@@ -8,11 +8,15 @@ function ambilTautanPw() {
   if (m) { ses('sls_pw', m[1]); history.replaceState(null, '', location.pathname + location.search); }
   return m ? m[1] : '';
 }
-S.pw = ambilTautanPw() || ses('sls_pw'); S.pwd = null; S.nt = null;
+S.pw = ambilTautanPw() || ses('sls_pw'); S.pwd = null; S.nt = null; S.jam = null;
 const izinNt = () => S.pw ? { pw: S.pw } : {};
 const kunciNt = id => `sls_notulen_${id}`;
-async function muatPw() { S.pwd = await api('pwData', { pw: S.pw }); render(); }
-function keluarPw() { S.pw = ''; S.pwd = null; S.nt = null; ses('sls_pw', ''); render(); if (S.token) jalankan(muat); }
+async function muatPw() {
+  S.pwd = await api('pwData', { pw: S.pw });
+  if (S.pwd.jamku && !S.pwd.jamku.siap) aturJam(S.pwd.jamku); // pertama kali: langsung ke pengisian jam
+  render();
+}
+function keluarPw() { S.pw = ''; S.pwd = null; S.nt = null; S.jam = null; ses('sls_pw', ''); render(); if (S.token) jalankan(muat); }
 
 /* ---------- halaman pewawancara ---------- */
 function vPewawancara() {
@@ -22,9 +26,10 @@ function vPewawancara() {
   const beres = d.peserta.filter(p => p.isi).length;
   const baris = p => `<div class="kartu nt-org"><div><b>${esc(p.nama)}</b>${p.kampus ? `<small>${esc(p.kampus)}</small>` : ''}<span>${p.tgl ? tgl(p.tgl) : 'Tanggal menyusul'}${p.jam ? `, ${esc(p.jam)} WIB` : ''}</span>${p.isi ? `<b class="ww-tanda${p.hadir === 'Tidak hadir' ? '' : ' ok'}">${p.hadir === 'Tidak hadir' ? 'Tidak hadir' : 'Notulensi terkirim'}</b>` : ''}</div><button type="button" class="btn sm${p.isi ? '' : ' fill'}" data-nt="buka" data-id="${esc(p.id)}">${p.isi ? 'Lihat / ubah' : 'Isi notulensi'}</button></div>`;
   return `<div class="ds-form"><div class="ghead"><div><h2>Assalamu'alaikum, ${esc(d.nama)}</h2><p>${d.peserta.length ? `${beres} dari ${d.peserta.length} notulensi sudah terkirim.` : 'Belum ada peserta yang memilih jadwal denganmu.'}</p></div></div>
-  ${d.tautan ? `<div class="nt-ruang">${ruang(d.tautan)}</div>` : ''}
+  ${d.jamku ? `<div class="kartu baris"><div><b>Jam yang bisa: ${jumlahJam(d.jamku.bisa)} jam di ${Object.keys(d.jamku.bisa).length} hari</b></div><button type="button" class="btn sm" data-jm="buka">Ubah jam</button></div>` : ''}
+  ${d.tautan && d.peserta.length ? `<div class="nt-ruang">${ruang(d.tautan)}</div>` : ''}
   ${d.peserta.filter(p => !p.isi).map(baris).join('')}${beres ? `<div class="sec-t">Sudah terkirim</div>${d.peserta.filter(p => p.isi).map(baris).join('')}` : ''}
-  <div class="baris"><button type="button" class="btn" data-nt="segar">Muat ulang</button><button type="button" class="btn" data-nt="keluar">Keluar</button></div>
+  <div class="baris nt-kaki"><button type="button" class="btn" data-nt="segar">Muat ulang</button><button type="button" class="btn" data-nt="keluar">Keluar</button></div>
   <p class="hint">Tautan ini khusus untukmu, jangan diteruskan ke orang lain.</p></div>`;
 }
 
@@ -83,15 +88,53 @@ async function kirimNotulensi() {
 
 /* ---------- Kapro dan SC: membagikan tautan ---------- */
 const tautanPw = p => `${location.origin}${location.pathname}#pw=${p.kunci}`;
-function pesanPw(p) { return `Assalamu'alaikum, ${p.nama}.\n\nIni tautan pribadi untuk melihat jadwal wawancara SLS 2027 dan mengisi notulensinya:\n${tautanPw(p)}\n\nMohon tidak diteruskan ke orang lain. Terima kasih.`; }
+function pesanPw(p) {
+  const t = S.d.tanggalWawancara, isi = p.siap ? 'Ini tautan pribadi untuk melihat jadwal wawancara SLS 2027 dan mengisi notulensinya:' : `Mohon isi jam yang Kakak bisa untuk wawancara SLS 2027 (${tglPendek(t[0])} sampai ${tglPendek(t[t.length - 1])}) lewat tautan pribadi ini:`;
+  return `Assalamu'alaikum, ${p.nama}.\n\n${isi}\n${tautanPw(p)}\n\n${p.siap ? '' : 'Peserta hanya bisa memilih jam yang Kakak isi. Tautan yang sama nanti dipakai untuk melihat jadwal dan mengisi notulensi.\n\n'}Mohon tidak diteruskan ke orang lain. Terima kasih.`;
+}
 function kartuNotulensi(n) {
   const daftar = (S.d.pewawancara || []).filter(p => p.aktif && p.kunci);
   if (!n || !n.web) return '';
-  const jumlah = Object.keys(n.sudah).length;
-  return `<details class="kartu" id="kartu-not"${S.bukaNot ? ' open' : ''}><summary><b>Tautan notulensi untuk pewawancara</b> <small>${jumlah} notulensi terkirim</small></summary>
-  <p class="hint">Tiap tautan hanya membuka peserta yang dijadwalkan dengan pewawancara itu. Setelah notulensi dikirim, status peserta berubah sendiri.</p>
-  <div class="nt-pw">${daftar.map(p => `<div><b>${esc(p.nama)}</b>${p.wa ? `<a class="btn fill sm" href="https://wa.me/${esc(p.wa)}?text=${encodeURIComponent(pesanPw(p))}" target="_blank" rel="noopener">Kirim lewat WhatsApp</a>` : ''}<button type="button" class="btn sm" data-nt="salin" data-id="${esc(p.id)}">Salin tautan</button><button type="button" class="btn sm" data-nt="kunci" data-id="${esc(p.id)}">Ganti tautan</button></div>`).join('')}</div></details>`;
+  const siap = daftar.filter(p => p.siap), cukup = [['L', 'Ikhwan'], ['P', 'Akhwat']].map(([k, nama]) => ({ nama, jam: siap.filter(p => p.jk === k).reduce((t, p) => t + jumlahJam(p.bisa), 0), orang: aktif().filter(p => p.jk === k).length }));
+  return `<details class="kartu" id="kartu-not"${S.bukaNot === undefined ? (siap.length < daftar.length ? ' open' : '') : S.bukaNot ? ' open' : ''}><summary><b>Jam dan tautan pewawancara</b> <small>${siap.length} dari ${daftar.length} sudah mengisi jam</small></summary>
+  <p class="hint">Peserta hanya bisa memilih jam yang sudah diisi pewawancara. Kirim tautan pribadi ini ke tiap pewawancara; tautan yang sama dipakai untuk mengisi notulensi.</p>
+  <div class="nt-cukup">${cukup.map(c => `<span>${c.nama}: <b>${c.jam} jam</b> untuk ${c.orang} peserta${c.jam < c.orang ? ` <b class="ww-tanda">kurang ${c.orang - c.jam}</b>` : ''}</span>`).join('')}</div>
+  <div class="nt-pw">${daftar.map(p => `<div><span class="nt-nama"><b>${esc(p.nama)}</b>${p.siap ? `<small>${jumlahJam(p.bisa)} jam di ${Object.keys(p.bisa).length} hari</small>` : '<b class="ww-tanda">Belum mengisi jam</b>'}</span>${p.wa ? `<a class="btn fill sm" href="https://wa.me/${esc(p.wa)}?text=${encodeURIComponent(pesanPw(p))}" target="_blank" rel="noopener">Kirim lewat WhatsApp</a>` : ''}<button type="button" class="btn sm" data-jm="buka" data-id="${esc(p.id)}">${p.siap ? 'Lihat jam' : 'Isikan jam'}</button><button type="button" class="btn sm" data-nt="salin" data-id="${esc(p.id)}">Salin tautan</button><button type="button" class="btn sm" data-nt="kunci" data-id="${esc(p.id)}">Ganti tautan</button></div>`).join('')}</div></details>`;
 }
+
+/* ---------- jam yang bisa, diisi pewawancara ---------- */
+const jumlahJam = b => Object.values(b || {}).reduce((t, l) => t + l.length, 0);
+const jamAwal = j => `${String(j).padStart(2, '0')}.00`;
+function aturJam(j) { S.jam = { ...j, bisa: JSON.parse(JSON.stringify(j.bisa)) }; }
+const terisiJam = t => S.jam.terisi[t] || [];
+const hariJam = () => { const kini = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); return S.jam.tanggal.filter(t => t >= kini); };
+function vJam() {
+  const f = S.jam, hari = hariJam(), n = jumlahJam(f.bisa);
+  return `<div class="ds-form"><div class="ghead"><div><h2>${S.pw ? 'Jam yang kamu bisa' : 'Jam ' + esc(f.nama)}</h2><p>Ketuk jam yang bisa untuk mewawancarai. Satu kotak satu sesi, 07.00 berarti 07.00–08.00 WIB.</p></div></div>
+  ${hari.map((t, i) => { const l = f.bisa[t] || [], isi = terisiJam(t); return `<div class="kartu jm-hari"><div class="baris"><b>${tgl(t)}</b><span class="jm-alat">${i ? `<button type="button" data-jm="sama" data-t="${t}">Sama seperti hari sebelumnya</button>` : ''}<button type="button" data-jm="semua" data-t="${t}">${l.length === f.jam.length ? 'Kosongkan' : 'Semua jam'}</button></span></div>
+    <div class="jm-jam">${f.jam.map(j => `<button type="button" class="ww-pil${l.includes(j) ? ' on' : ''}" data-jm="jam" data-t="${t}" data-v="${j}" aria-pressed="${l.includes(j)}"${isi.includes(j) ? ' data-isi="1"' : ''}>${jamAwal(j)}${isi.includes(j) ? '<small>terisi</small>' : ''}</button>`).join('')}</div></div>`; }).join('')}
+  <div class="jm-simpan"><b>${n} jam dipilih</b><span>${S.pw && !f.siap ? '' : '<button type="button" class="btn" data-jm="tutup">Kembali</button>'}<button type="button" class="btn fill" data-jm="simpan">Simpan</button></span></div></div>`;
+}
+const setJam = (t, l) => { const a = S.jam.jam.filter(j => l.includes(j) || terisiJam(t).includes(j)); if (a.length) S.jam.bisa[t] = a; else delete S.jam.bisa[t]; };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-jm]'); if (!b) return;
+  const a = b.dataset.jm, t = b.dataset.t, f = S.jam, l = f && t ? f.bisa[t] || [] : [];
+  if (a === 'buka') return jalankan(async () => { aturJam(await api('pwJam', S.pw ? { pw: S.pw } : { id: b.dataset.id })); render(); scrollTo(0, 0); });
+  if (a === 'tutup') { S.jam = null; render(); return scrollTo(0, 0); }
+  if (a === 'jam') {
+    const j = Number(b.dataset.v);
+    if (terisiJam(t).includes(j)) return toast('Jam ini sudah dipilih peserta. Kalau berhalangan, hubungi panitia.');
+    setJam(t, l.includes(j) ? l.filter(x => x !== j) : l.concat(j)); return render();
+  }
+  if (a === 'semua') { setJam(t, l.length === f.jam.length ? [] : f.jam); return render(); }
+  if (a === 'sama') { const h = hariJam(); setJam(t, f.bisa[h[h.indexOf(t) - 1]] || []); return render(); }
+  if (a === 'simpan') {
+    if (!jumlahJam(f.bisa) && !confirm('Belum ada jam yang dipilih. Simpan sebagai tidak bisa sama sekali?')) return;
+    return jalankan(async () => { await api('pwJam', { ...(S.pw ? { pw: S.pw } : { id: f.id }), bisa: f.bisa }); S.jam = null; await (S.pw ? muatPw() : muat()); scrollTo(0, 0); toast('Jam tersimpan. Peserta sekarang bisa memilih jam itu.'); });
+  }
+});
+function lembarJam() { return { nama: 'Jam pewawancara', baris: [['Pewawancara', 'Tanggal', 'Jam yang bisa']].concat((S.d.pewawancara || []).flatMap(p => p.siap ? S.d.tanggalWawancara.filter(t => (p.bisa || {})[t]).map(t => [p.nama, tgl(t), p.bisa[t].map(jamAwal).join(', ')]) : [[p.nama, '', 'Belum mengisi']])) }; }
+
 // tombol dan ringkasan notulensi di baris peserta, hanya untuk Kapro dan SC
 function tombolNt(id) {
   const n = S.d.notulensi; if (!S.d.kelola || !n || !n.web) return '';
@@ -122,5 +165,5 @@ document.addEventListener('input', e => {
   if (t.type === 'radio') aturBagian();
 });
 document.addEventListener('submit', e => { if (e.target.dataset.ntForm === undefined) return; e.preventDefault(); jalankan(kirimNotulensi); });
-addEventListener('hashchange', () => { const t = ambilTautanPw(); if (t) { S.pw = t; S.pwd = null; S.nt = null; mulaiPw(); } });
+addEventListener('hashchange', () => { const t = ambilTautanPw(); if (t) { S.pw = t; S.pwd = null; S.nt = null; S.jam = null; mulaiPw(); } });
 function mulaiPw() { S.pwGalat = ''; render(); return jalankan(async () => { try { await muatPw(); } catch (e) { S.pwGalat = e.message; ses('sls_pw', ''); render(); } }); }

@@ -76,8 +76,9 @@ function buatEnv(kode, lama) {
   const formulir = fs.readFileSync(process.env.FORMULIR_UJI || path.join(__dirname, 'formulir.contoh.json'), 'utf8');
   const sumber = fs.readFileSync(kode, 'utf8').replace(/\/\*FORMULIR\*\/[\s\S]*?\/\*AKHIR\*\//, () => formulir)
     .replace(/\/\*NOT\*\/[\s\S]*?\/\*AKHIR_NOT\*\//, () => fs.readFileSync(process.env.NOTULENSI_UJI || path.join(__dirname, 'notulensi.contoh.json'), 'utf8'))
+    .replace('aktif: true, bisa: {} }', process.env.JAM_KOSONG ? 'aktif: true, bisa: {} }' : "aktif: true, siap: 'uji', bisa: semuaJamUji_() }") // bawaan uji: semua jam bisa
     .replace('/*PT*/{}', '{"m1":"Universitas Contoh"}');
-  vm.runInContext(sumber + '\n;this.api={doPost,doGet,siapkan,hashPin_,ingatkanAmalan,ingatkanWawancara};', ctx);
+  vm.runInContext(sumber + '\nfunction semuaJamUji_() { const o = {}; for (let d = Date.UTC(2026, 11, 20); d < Date.UTC(2027, 1, 1); d += 864e5) o[new Date(d).toISOString().slice(0, 10)] = SLOT_JAM; return o; }\n;this.api={doPost,doGet,siapkan,hashPin_,ingatkanAmalan,ingatkanWawancara};', ctx);
   return { google, ss, drive, clock, cache, prop, push, pemicu, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
 }
 // Data rekaan: semua PIN uji = UJICOBA1
