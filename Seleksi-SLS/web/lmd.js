@@ -2,16 +2,16 @@
 /* Gulir foto LMD chapter lain di puncak beranda. Fotonya di folder lmd/ (nama.webp untuk laptop, nama-k.webp untuk HP).
    Menambah atau membuang foto cukup lewat daftar LMD_FOTO; y = titik tinggi foto yang dipertahankan saat terpotong. */
 const LMD_FOTO = [
-  { f: 'bandung-hujan', c: 'Bandung', y: 50, j: 'Hujan Bukan Alasan Berhenti', t: 'Selangkah demi selangkah, yang penting sampai bersama.' },
-  { f: 'jogja-angkatan', c: 'Jogja', y: 90, j: 'Pulang dengan Keluarga Baru', t: 'Datang sendiri-sendiri, pulang sebagai satu angkatan.' },
-  { f: 'aceh-sungai', c: 'Aceh', y: 100, j: 'Satu Genggam, Satu Barisan', t: 'Di tepi sungai, semua saling menyapa.' },
-  { f: 'bandung-pinus', c: 'Bandung', y: 85, j: 'Masuk Hutan, Keluar Lebih Kuat', t: 'Jalur tanah, ransel penuh, dan teman seperjalanan.' },
-  { f: 'aceh-lingkar', c: 'Aceh', y: 90, j: 'Kelasnya Beratap Langit', t: 'Duduk, menyimak, dan mencatat di kaki bukit.' },
-  { f: 'jogja-kabut', c: 'Jogja', y: 95, j: 'Menembus Kabut', t: 'Ujung jalannya belum kelihatan, barisannya tetap maju.' },
-  { f: 'bandung-jejak', c: 'Bandung', y: 35, j: 'Jejak yang Panjang', t: 'Satu barisan, satu tujuan.' },
-  { f: 'aceh-bersama', c: 'Aceh', y: 100, j: 'Basah, Lelah, Tetap Senyum', t: 'Foto bersama di tengah sungai.' },
-  { f: 'jogja-barisan', c: 'Jogja', y: 80, j: 'Siap di Segala Cuaca', t: 'Jas hujan terpasang, ransel di punggung.' },
-  { f: 'bandung-angkatan', c: 'Bandung', y: 100, j: 'Berikutnya, Ceritamu', t: 'Setelah Bandung, Aceh, dan Jogja, giliran Chapter Padang.' },
+  { f: 'bandung-hujan', c: 'Bandung', y: 12, j: 'Hujan Bukan Alasan Berhenti', t: 'Selangkah demi selangkah, yang penting sampai bersama.' },
+  { f: 'jogja-angkatan', c: 'Jogja', y: 58, j: 'Pulang dengan Keluarga Baru', t: 'Datang sendiri-sendiri, pulang sebagai satu angkatan.' },
+  { f: 'aceh-sungai', c: 'Aceh', y: 72, j: 'Satu Genggam, Satu Barisan', t: 'Di tepi sungai, semua saling menyapa.' },
+  { f: 'bandung-pinus', c: 'Bandung', y: 52, j: 'Masuk Hutan, Keluar Lebih Kuat', t: 'Jalur tanah, ransel penuh, dan teman seperjalanan.' },
+  { f: 'aceh-lingkar', c: 'Aceh', y: 62, j: 'Kelasnya Beratap Langit', t: 'Duduk, menyimak, dan mencatat di kaki bukit.' },
+  { f: 'jogja-kabut', c: 'Jogja', y: 52, j: 'Menembus Kabut', t: 'Ujung jalannya belum kelihatan, barisannya tetap maju.' },
+  { f: 'bandung-jejak', c: 'Bandung', y: 22, j: 'Jejak yang Panjang', t: 'Satu barisan, satu tujuan.' },
+  { f: 'aceh-bersama', c: 'Aceh', y: 84, j: 'Basah, Lelah, Tetap Senyum', t: 'Foto bersama di tengah sungai.' },
+  { f: 'jogja-barisan', c: 'Jogja', y: 66, j: 'Siap di Segala Cuaca', t: 'Jas hujan terpasang, ransel di punggung.' },
+  { f: 'bandung-angkatan', c: 'Bandung', y: 88, j: 'Berikutnya, Ceritamu', t: 'Setelah Bandung, Aceh, dan Jogja, giliran Chapter Padang.' },
 ];
 const LM = { e: null, i: 0, lama: 7000, mulai: 0, lewat: 0, henti: false, diam: false, x: null, lahir: 0 };
 const lmTempat = (tab, teks, unduh) => `<div id="lm-tempat" class="lm-tempat"${tab ? ` data-aksi="${tab}" data-teks="${teks}"` : ''}${unduh ? ' data-unduh="1"' : ''}></div>`;
