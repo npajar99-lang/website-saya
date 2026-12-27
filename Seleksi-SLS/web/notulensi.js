@@ -90,20 +90,17 @@ async function kirimNotulensi() {
 
 /* ---------- Kapro dan SC: membagikan tautan ---------- */
 const tautanPw = p => `${location.origin}${location.pathname}#pw=${p.kunci}`;
-function pesanPw(p) {
-  const t = S.d.tanggalWawancara, isi = p.siap ? 'Ini tautan pribadi untuk melihat jadwal wawancara SLS 2027 dan mengisi notulensinya:' : `Mohon isi jam yang Kakak bisa untuk wawancara SLS 2027 (${tglPendek(t[0])} sampai ${tglPendek(t[t.length - 1])}) lewat tautan pribadi ini:`;
-  return `Assalamu'alaikum, ${p.nama}.\n\n${isi}\n${tautanPw(p)}\n\n${p.tautan ? `Ruang Google Meet Kakak:\n${p.tautan}\n\n` : ''}${p.siap ? '' : 'Peserta hanya bisa memilih jam yang Kakak isi. Tautan yang sama nanti dipakai untuk melihat jadwal dan mengisi notulensi.\n\n'}Mohon tidak diteruskan ke orang lain. Terima kasih.`;
-}
+const barisPw = p => `<div class="br" data-pw="${esc(p.id)}"><div class="br-isi"><b>${esc(p.nama)}</b><small>${p.siap ? `<span>${jumlahJam(p.bisa)} jam di ${Object.keys(p.bisa).length} hari</span>` : ''}${p.tautan ? `<span class="utuh">${esc(p.tautan.replace(/^https:\/\//, '').replace(/\?.*$/, ''))}</span>` : '<em>link Gmeet belum ada</em>'}</small></div>
+    <button type="button" class="btn sm" data-nt="salin" data-id="${esc(p.id)}">Salin Tautan</button>${p.tautan ? `<a class="btn sm" href="${esc(p.tautan)}" target="_blank" rel="noopener">Link Gmeet</a>` : '<span></span>'}
+    ${menuLain(`<button type="button" data-jm="buka" data-id="${esc(p.id)}">${p.siap ? 'Lihat Jam' : 'Isikan Jam'}</button><button type="button" data-nt="kunci" data-id="${esc(p.id)}">Buat Tautan Pribadi Baru</button>`, p.nama)}</div>`;
 function kartuNotulensi(n) {
   const daftar = (S.d.pewawancara || []).filter(p => p.aktif && p.kunci);
   if (!n || !n.web) return '';
   const siap = daftar.filter(p => p.siap), cukup = [['L', 'Ikhwan'], ['P', 'Akhwat']].map(([k, nama]) => ({ nama, jam: siap.filter(p => p.jk === k).reduce((t, p) => t + jumlahJam(p.bisa), 0), orang: aktif().filter(p => p.jk === k).length }));
   return `<details class="kartu" id="kartu-not"${S.bukaNot === undefined ? (siap.length < daftar.length ? ' open' : '') : S.bukaNot ? ' open' : ''}><summary><b>Jam dan Link Gmeet Pewawancara</b> <small>${siap.length} dari ${daftar.length} sudah mengisi jam</small></summary>
-  <p class="hint">Peserta hanya bisa memilih jam yang sudah diisi pewawancara. Kirim tautan pribadi ini ke tiap pewawancara; tautan yang sama dipakai untuk mengisi notulensi. Link Gmeet tiap pewawancara otomatis dipakai juga oleh pesertanya.</p>
-  <div class="nt-cukup">${cukup.map(c => `<span>${c.nama}: <b>${c.jam} jam</b> untuk ${c.orang} peserta${c.jam < c.orang ? ` <b class="ww-tanda">kurang ${c.orang - c.jam}</b>` : ''}</span>`).join('')}</div>
-  <div class="br-daftar">${daftar.map(p => `<div class="br" data-pw="${esc(p.id)}"><div class="br-isi"><b>${esc(p.nama)}</b><small>${p.siap ? `${jumlahJam(p.bisa)} jam di ${Object.keys(p.bisa).length} hari ` : '<em>belum mengisi jam</em>'}${p.tautan ? `<span class="utuh">${esc(p.tautan.replace(/^https:\/\//, '').replace(/\?.*$/, ''))}</span>` : '<em>link Gmeet belum ada</em>'}</small></div>
-    ${p.wa ? `<a class="btn sm" href="https://wa.me/${esc(p.wa)}?text=${encodeURIComponent(pesanPw(p))}" target="_blank" rel="noopener">Kirim lewat WhatsApp</a>` : ''}${p.tautan ? `<a class="btn sm" href="${esc(p.tautan)}" target="_blank" rel="noopener">Link Gmeet</a>` : ''}
-    ${menuLain(`<button type="button" data-jm="buka" data-id="${esc(p.id)}">${p.siap ? 'Lihat Jam' : 'Isikan Jam'}</button><button type="button" data-nt="salin" data-id="${esc(p.id)}">Salin Tautan Pribadi</button><button type="button" data-nt="kunci" data-id="${esc(p.id)}">Buat Tautan Pribadi Baru</button>`, p.nama)}</div>`).join('')}</div></details>`;
+  <p class="hint">Peserta hanya bisa memilih jam yang sudah diisi pewawancara. Salin tautan pribadi tiap pewawancara, lalu kirim ke orangnya. Tautan itu untuk mengisi jam dan notulensi.</p>
+  <div class="nt-cukup">${cukup.map(c => `<div><p><b>${c.nama}</b><span>${c.jam} jam untuk ${c.orang} peserta</span></p><span class="ds-bar"><i style="width:${c.orang ? Math.min(100, c.jam / c.orang * 100) : 100}%"></i></span><small>${c.jam < c.orang ? `Kurang ${c.orang - c.jam} jam` : 'Jam sudah cukup'}</small></div>`).join('')}</div>
+  ${[['Belum Mengisi Jam', daftar.filter(p => !p.siap)], ['Sudah Mengisi Jam', siap]].filter(([, l]) => l.length).map(([judul, l]) => `<div class="br-judul">${judul} <span>${l.length}</span></div><div class="br-daftar">${l.map(barisPw).join('')}</div>`).join('')}</details>`;
 }
 
 /* ---------- jam yang bisa, diisi pewawancara ---------- */

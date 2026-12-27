@@ -93,7 +93,7 @@ Daftar nama pewawancara dan jenis kelamin peserta ikut tertanam di berkas server
 
 Notulensi diisi langsung di web, menggantikan pembacaan Google Sheet di ver 10.
 
-- **Pewawancara** membuka tautan pribadi `#pw=...` (tanpa akun). Ia hanya melihat peserta yang dijadwalkan dengannya. Kapro/SC mengirim tautannya dari kartu **Jam dan link Gmeet pewawancara**; **Buat tautan pribadi baru** (di menu tiga titik) mematikan tautan lama. Tautan juga ikut di email pengingat pewawancara.
+- **Pewawancara** membuka tautan pribadi `#pw=...` (tanpa akun). Ia hanya melihat peserta yang dijadwalkan dengannya. Kapro/SC menyalin tautannya dari kartu **Jam dan link Gmeet pewawancara**; **Buat tautan pribadi baru** (di menu tiga titik) mematikan tautan lama. Tautan juga ikut di email pengingat pewawancara.
 - **Kapro/SC** membuka, membetulkan, atau menghapus notulensi dari baris peserta di Jadwal wawancara. Divisi lain hanya melihat statusnya.
 - Setelah terkirim: status menjadi sudah wawancara (atau tidak hadir), dan nilai tahap Wawancara terisi dari rata-rata Tahap 3 dalam skala 100, kecuali Kapro/SC sudah mengisinya sendiri.
 - Pertanyaan ada di berkas pribadi `notulensi.json` di samping `formulir.json`, ditanam oleh `buat_code.py`. Repo hanya memuat contoh rekaan.
