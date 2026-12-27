@@ -9,7 +9,7 @@ const hariPendek = s => HARI[new Date(s + 'T00:00:00Z').getUTCDay()].slice(0, 3)
 function tombolKonfirmasi(j) {
   if (!j.pw) return '';
   if (!j.wa) return '<p class="hint">Nomor pewawancara belum ada, tanyakan ke panitia.</p>';
-  const pesan = `Assalamu'alaikum, Kak ${j.pw}. Saya ${S.d.me.nama}, peserta SLS 2027 Chapter Padang.\n\nSaya sudah memilih jadwal wawancara:\nHari/tanggal: ${tgl(j.tgl)}\nJam: ${j.jam || 'menyusul'} WIB\n\nApakah Kakak bersedia pada jadwal tersebut? Mohon konfirmasinya. Terima kasih.`;
+  const pesan = `Assalamu'alaikum, Kak ${j.pw}. Saya ${S.d.me.nama}, peserta SLS 2027 Chapter Padang.\n\nSaya sudah memilih jadwal wawancara:\nHari/tanggal: ${tgl(j.tgl)}\nJam: ${j.jam || 'menyusul'} WIB${j.tempat ? `\nGoogle Meet: ${j.tempat}` : ''}\n\nApakah Kakak bersedia pada jadwal tersebut? Mohon konfirmasinya. Terima kasih.`;
   return `<a class="btn fill ww-kirim" href="https://wa.me/${esc(j.wa)}?text=${encodeURIComponent(pesan)}" target="_blank" rel="noopener">Kirim konfirmasi ke pewawancara</a>`;
 }
 // jadwal masuk ke Google Kalender lewat undangan ke email ini (server ver 9 ke atas)
@@ -41,7 +41,7 @@ function pemilihJadwal(s) {
 }
 function sWawancara() {
   const j = S.d.jadwal, s = S.d.slot, ada = j && j.tgl;
-  const kartu = ada ? `<div class="kartu utama"><h3>Jadwal wawancaramu</h3><div class="pdata"><div><small>Tanggal</small><b>${tgl(j.tgl)}</b></div><div><small>Jam (WIB)</small><b>${esc(j.jam) || 'menyusul'}</b></div><div><small>Pewawancara</small><b>${esc(j.pw) || 'menyusul'}</b></div><div><small>Google Meet</small>${j.tempat ? ruang(j.tempat) : '<b>tautan menyusul</b>'}</div></div>${tombolKonfirmasi(j)}${kartuKalender(j, s)}</div>` : '';
+  const kartu = ada ? `<div class="kartu utama"><h3>Jadwal wawancaramu</h3><div class="pdata"><div><small>Tanggal</small><b>${tgl(j.tgl)}</b></div><div><small>Jam (WIB)</small><b>${esc(j.jam) || 'menyusul'}</b></div><div><small>Pewawancara</small><b>${esc(j.pw) || 'menyusul'}</b></div><div><small>Google Meet</small>${j.tempat ? ruang(j.tempat) + (/^https:\/\/meet\.google\.com\//.test(j.tempat) ? linkMeet(j.tempat) : '') : '<b>tautan menyusul</b>'}</div></div>${tombolKonfirmasi(j)}${kartuKalender(j, s)}</div>` : '';
   if (!s) return kartu || '<div class="kartu"><p>Belum ada jadwal.</p></div>';
   if (!s.buka || !s.ganti) return kartu || '<div class="kartu"><p>Pendaftaran jadwal wawancara sedang ditutup.</p></div>';
   if (ada && !S.gantiJadwal) return kartu + '<button type="button" class="btn" data-ww="ganti">Ganti jadwal</button>';
@@ -65,7 +65,7 @@ function kelolaPewawancara() {
   ${statusKalender(d.kalender, daftar)}
   <details class="kartu"${S.bukaPw ? ' open' : ''} id="kartu-pw"><summary><b>Pewawancara, tautan Google Meet, WhatsApp${d.kalender ? ', dan email' : ''}</b> <small>${daftar.filter(x => x.aktif && x.jk === 'L').length} ikhwan dan ${daftar.filter(x => x.aktif && x.jk === 'P').length} akhwat aktif, ${daftar.filter(x => x.tautan).length} sudah ada tautan</small></summary>
     <p class="hint">Peserta ikhwan hanya dapat pewawancara ikhwan, akhwat dapat pewawancara akhwat.</p>
-    <p class="hint">Tautan Google Meet langsung tampil di jadwal peserta.</p>
+    <p class="hint">Satu pewawancara satu link Google Meet. Link di sini yang dipakai pewawancara, pesertanya, kalender, dan pengingat.</p>
     <form data-ww-form="pw">${daftar.map((x, i) => `<div class="ww-orang" data-id="${esc(x.id)}"><input type="text" name="nama" value="${esc(x.nama)}" aria-label="Nama pewawancara ${i + 1}" maxlength="60"><input type="text" name="tautan" value="${esc(x.tautan)}" aria-label="Tautan Meet pewawancara ${i + 1}" placeholder="https://meet.google.com/..."><input type="tel" name="wa" value="${esc(x.wa || '')}" aria-label="Nomor WhatsApp pewawancara ${i + 1}" placeholder="Nomor WhatsApp">${d.kalender ? `<input type="email" name="email" value="${esc(x.email || '')}" aria-label="Email pewawancara ${i + 1}" placeholder="Email Google" maxlength="120">` : ''}<select name="jk" aria-label="Ikhwan atau akhwat">${[['L', 'Ikhwan'], ['P', 'Akhwat']].map(([v, n]) => `<option value="${v}"${x.jk === v ? ' selected' : ''}>${n}</option>`).join('')}</select><label><input type="checkbox" name="aktif"${x.aktif ? ' checked' : ''}> Aktif</label></div>`).join('')}
     <button class="btn fill sm">Simpan pewawancara</button></form></details>`;
 }

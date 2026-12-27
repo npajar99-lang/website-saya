@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '35';
+const VERSI = '36';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -346,11 +346,13 @@ function pPeserta() {
   <div class="sec-t">Peserta SLS (${aktif().length})</div>${kotakCari()}
   ${!d.peserta.length ? '<p class="lgnote">Belum ada peserta.</p>' : !d.kelola ? daftarNama('peserta', d.peserta.filter(p => p.aktif).map(p => p.nama)) : `<div class="kartu">${lipatDaftar('peserta', d.peserta.map((p, i) => `<div data-nama="${esc(p.nama.toLowerCase())}"${p.aktif ? '' : ' class="mati"'}><small>${i + 1}</small><b>${esc(p.nama)}${p.aktif ? '' : ' <small>dikeluarkan</small>'}</b><select class="pilih-jk" data-id="${esc(p.id)}" aria-label="Ikhwan atau akhwat">${[['', 'Belum diisi'], ['L', 'Ikhwan'], ['P', 'Akhwat']].map(([v, n]) => `<option value="${v}"${(p.jk || '') === v ? ' selected' : ''}${v ? '' : ' disabled'}>${n}</option>`).join('')}</select> <button class="btn sm" data-a="reset" data-id="${esc(p.id)}">Reset PIN</button> <button class="btn sm" data-a="aktif" data-id="${esc(p.id)}" data-v="${p.aktif ? 0 : 1}">${p.aktif ? 'Keluarkan' : 'Masukkan lagi'}</button></div>`), 'dft dft-peserta')}</div>`}`;
 }
+// link Meet selalu milik pewawancaranya, jadi tidak diketik lagi di jadwal
+const meetPw = nama => ((S.d.pewawancara || []).find(x => x.nama === nama) || {}).tautan || '';
 function formJadwal(p, i) {
   const j = jadwalDari(p.id);
   return `<details data-nama="${esc(p.nama.toLowerCase())}"><summary><small>${i + 1}</small><b>${esc(p.nama)}</b><span class="dft-info">${ringkasJadwal(p.id)}</span></summary><form data-f="jadwal" data-id="${esc(p.id)}">${tombolNt(p.id)}<div class="kol">
   <label>Tanggal<input type="date" name="tgl" value="${esc(j.tgl)}"></label><label>Jam (WIB)<input type="text" name="jam" value="${esc(j.jam)}" placeholder="09.00-09.30"></label>
-  <label>Pewawancara<input type="text" name="pw" list="daftar-pw" value="${esc(j.pw)}"></label><label>Tempat / tautan<input type="text" name="tempat" value="${esc(j.tempat)}"></label>
+  <label>Pewawancara<input type="text" name="pw" list="daftar-pw" value="${esc(j.pw)}"></label><label>Google Meet${meetPw(j.pw) ? `<span class="dft-ruang meet-ikut">${linkMeet(meetPw(j.pw))}</span>` : `<input type="text" name="tempat" value="${esc(j.tempat)}" placeholder="Mengikuti pewawancara">`}</label>
   <label>Status<select name="status">${['', 'selesai', 'tidak hadir'].map(s => `<option value="${s}" ${j.status === s ? 'selected' : ''}>${s || 'terjadwal'}</option>`).join('')}</select></label>
   <div class="baris" style="justify-content:flex-start"><button class="btn fill sm">Simpan</button>${j.tgl || j.jam || j.pw ? `<button type="button" class="btn sm" data-a="hapusjadwal" data-id="${esc(p.id)}">Hapus jadwal</button>` : ''}</div></div></form></details>`;
 }

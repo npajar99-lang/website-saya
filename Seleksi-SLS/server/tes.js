@@ -223,6 +223,13 @@ cek('ganti nama dan tautan ikut ke jadwal lama', j3.pw === 'Kak Satu' && j3.temp
 P({ act: 'jadwal', token: sc, id: 'm1', tgl: j3.tgl, jam: j3.jam, pw: j3.pw, tempat: j3.tempat });
 P({ act: 'pewawancara', token: sc, daftar: daftar.map(p => p.nama === 'Kak Satu' ? { ...p, tautan: 'https://meet.google.com/zzz-zzzz-zzz' } : p) });
 cek('disimpan ulang panitia, tautan tetap mengikuti', DA().jadwal.tempat === 'https://meet.google.com/zzz-zzzz-zzz');
+// satu pewawancara satu link: link lain yang diketik di jadwal tidak pernah sampai ke peserta
+P({ act: 'jadwal', token: sc, id: 'm1', tgl: j3.tgl, jam: j3.jam, pw: j3.pw, tempat: 'https://meet.google.com/lain-lain-lain' });
+cek('link lain di jadwal kalah oleh link pewawancara', DA().jadwal.tempat === 'https://meet.google.com/zzz-zzzz-zzz');
+{ const l = P({ act: 'data', token: sc }).pewawancara, p = l.find(x => x.nama === 'Kak Satu'), lain = l.find(x => x.id !== p.id), kunci = P({ act: 'pwData', pw: p.kunci });
+  cek('peserta dan pewawancara membuka link yang sama', kunci.tautan === DA().jadwal.tempat && kunci.peserta.some(x => x.id === 'm1'));
+  const dobel = P({ act: 'pewawancara', token: sc, daftar: l.map(x => x.id === lain.id ? { ...x, tautan: 'meet.google.com/zzz-zzzz-zzz?authuser=1' } : x) });
+  cek('dua pewawancara tidak boleh satu link', !dobel.ok && /sama dengan milik/.test(dobel.error || dobel.err || JSON.stringify(dobel)), dobel); }
 const akhwat = daftar.filter(p => p.jk === 'P')[0].id;
 P({ act: 'pewawancara', token: sc, daftar: daftar.map(p => ({ ...p, aktif: p.id === akhwat || p.jk === 'L' })) });
 cek('slot terisi jadi penuh', pilih(tA, '2027-01-03', 7).ok && DW().slot.penuh.P['2027-01-03'].includes(7) && pilih(tB, '2027-01-03', 7).err === 'penuh');

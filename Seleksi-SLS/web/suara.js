@@ -7,10 +7,8 @@ const UCAPAN = [
   'senang-beres', 'senang-lima', 'sedih-kemarin', 'marah-malam', 'lolos', 'belum-lolos',
   'ingat-pagi', 'ingat-siang', 'ingat-sore', 'ingat-malam', 'ingat-terakhir', 'notif-chat', 'notif-anonim', 'terkirim', 'pengumuman'
 ];
-const SUARA_ADA = {
-  P: UCAPAN,
-  L: UCAPAN.concat(['pandu-beranda', 'pandu-amalan', 'pandu-isian', 'pandu-wawancara', 'pandu-chat', 'pandu-anonim', 'pandu-galeri', 'pandu-ibadah', 'pandu-bingkai', 'pandu-tahapan', 'pandu-ujian', 'pandu-fisik'])
-};
+const PANDU = ['pandu-beranda', 'pandu-amalan', 'pandu-isian', 'pandu-wawancara', 'pandu-chat', 'pandu-anonim', 'pandu-galeri', 'pandu-ibadah', 'pandu-bingkai', 'pandu-tahapan', 'pandu-ujian', 'pandu-fisik'];
+const SUARA_ADA = { P: UCAPAN.concat(PANDU), L: UCAPAN.concat(PANDU) };
 // panitia tidak dibedakan: memakai rekaman mana pun yang ada
 function berkasSuara(kode) {
   const pilihan = S.d && S.d.me.role === 'peserta' ? [jkAvatar()] : ['P', 'L'], k = pilihan.find(x => SUARA_ADA[x].includes(kode));

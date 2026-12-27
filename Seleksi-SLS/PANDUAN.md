@@ -74,7 +74,7 @@ Peserta memilih sendiri di halaman Wawancara: tanggal 1–11 Januari 2027, sesi 
 
 Kapro dan SC, di halaman Jadwal wawancara:
 
-1. Isi tautan Google Meet tiap pewawancara. Di meet.google.com pilih "Rapat baru", lalu "Buat rapat untuk nanti", salin tautannya.
+1. Isi tautan Google Meet tiap pewawancara. Satu pewawancara satu link: link ini yang dipakai pewawancara, pesertanya, kalender, dan pengingat, dan server menolak link yang sama untuk dua orang. Di meet.google.com pilih "Rapat baru", lalu "Buat rapat untuk nanti", salin tautannya.
 2. Tandai jam pewawancara yang tidak bisa (semua jam dianggap bisa), sebaiknya sebelum peserta mulai memilih.
 3. Pendaftaran bisa ditutup atau dibuka kapan saja. Jadwal juga tetap bisa diisi manual atau ditempel dari spreadsheet.
 
@@ -92,7 +92,7 @@ Daftar nama pewawancara dan jenis kelamin peserta ikut tertanam di berkas server
 
 Notulensi diisi langsung di web, menggantikan pembacaan Google Sheet di ver 10.
 
-- **Pewawancara** membuka tautan pribadi `#pw=...` (tanpa akun). Ia hanya melihat peserta yang dijadwalkan dengannya. Kapro/SC mengirim tautannya dari kartu **Tautan notulensi untuk pewawancara**; tombol **Ganti tautan** mematikan tautan lama. Tautan juga ikut di email pengingat pewawancara.
+- **Pewawancara** membuka tautan pribadi `#pw=...` (tanpa akun). Ia hanya melihat peserta yang dijadwalkan dengannya. Kapro/SC mengirim tautannya dari kartu **Jam dan link Gmeet pewawancara**; **Buat tautan pribadi baru** (di bawah halaman Lihat jam) mematikan tautan lama. Tautan juga ikut di email pengingat pewawancara.
 - **Kapro/SC** membuka, membetulkan, atau menghapus notulensi dari baris peserta di Jadwal wawancara. Divisi lain hanya melihat statusnya.
 - Setelah terkirim: status menjadi sudah wawancara (atau tidak hadir), dan nilai tahap Wawancara terisi dari rata-rata Tahap 3 dalam skala 100, kecuali Kapro/SC sudah mengisinya sendiri.
 - Pertanyaan ada di berkas pribadi `notulensi.json` di samping `formulir.json`, ditanam oleh `buat_code.py`. Repo hanya memuat contoh rekaan.
@@ -132,7 +132,7 @@ Setelah menempel kode, jalankan `siapkan` lagi dan setujui izin pemicu (dipakai 
 - **Unduh semua data (Excel)** di beranda: Kapro dan SC mendapat semuanya; MSDM dan Medik hanya data kesehatan dan amalan.
 - **Papan amalan**: skor harian 0-100 (poin dibagi poin maksimal), dijumlahkan. Nama lima teratas terlihat semua akun.
 - **Chat anonim**: peserta lain tidak menerima identitas pengirim. Kapro dan SC melihat pengirim hanya pada pesan yang dilaporkan. Tab `anonim` di Sheet tetap memuat kode akun, jadi pemegang Sheet bisa menelusurinya.
-- **Suara panduan**: suara perempuan di `web/suara/p/` untuk peserta akhwat, suara laki-laki di `web/suara/l/` untuk ikhwan, tanpa saling menggantikan. Menambah rekaman: taruh `<kode>.mp3` di foldernya, lalu tambahkan kodenya ke `SUARA_ADA` di `web/suara.js`. Panduan yang belum ada rekamannya tampil sebagai tulisan (12 panduan `pandu-*` belum ada versi perempuannya). Pengguna bisa mematikan suara otomatis dari tombol di pojok atas.
+- **Suara panduan**: suara perempuan di `web/suara/p/` untuk peserta akhwat, suara laki-laki di `web/suara/l/` untuk ikhwan, tanpa saling menggantikan. Menambah rekaman: taruh `<kode>.mp3` di foldernya, lalu tambahkan kodenya ke `UCAPAN` atau `PANDU` di `web/suara.js`. Panduan yang belum ada rekamannya tampil sebagai tulisan. Pengguna bisa mematikan suara otomatis dari tombol di pojok atas.
 
 ## Sumber
 

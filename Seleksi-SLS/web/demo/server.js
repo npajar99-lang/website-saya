@@ -732,7 +732,9 @@ function pewawancara_() {
   const tersimpan = atur_('pewawancara', null);
 
   if (tersimpan) return tersimpan.map(function (p) {
-    if (p.wa === undefined) p.wa = (PEWAWANCARA_AWAL.filter(function (x) { return x.id === p.id && kunciNama_(x.nama) === kunciNama_(p.nama); })[0] || {}).wa || '';
+    const awal = PEWAWANCARA_AWAL.filter(function (x) { return x.id === p.id && kunciNama_(x.nama) === kunciNama_(p.nama); })[0] || {};
+    if (p.wa === undefined) p.wa = awal.wa || '';
+    if (!p.tautan) p.tautan = awal.tautan || '';
     return p;
   });
   if (PEWAWANCARA_AWAL.length) return salinan_(PEWAWANCARA_AWAL);
@@ -765,10 +767,11 @@ function kosong_(daftar, rows, tgl, jam, kecuali, jk) {
   return daftar.filter(function (p) { return p.aktif && p.jk === jk && !terpakai[kunciNama_(p.nama)] && bisa_(p, tgl, jam); });
 }
 
+
 function ruangJadwal_(j, daftar) {
-  if (!j || j.tempat) return j;
+  if (!j) return j;
   const p = daftar.filter(function (x) { return kunciNama_(x.nama) === kunciNama_(j.pw); })[0];
-  if (p) j.tempat = p.tautan;
+  if (p && p.tautan) j.tempat = p.tautan;
   return j;
 }
 const bisaGanti_ = function (r) { return !r || !r[2] || (!r[6] && !(r[3] && lewat_(r[2], Number(String(r[3]).slice(0, 2))))); };
@@ -823,10 +826,12 @@ function jkPeserta_(b) {
   if (JK.indexOf(jk) < 0) return gagal_('Pilih ikhwan atau akhwat');
   return kunci_(function () { simpanJk_(id, jk); return { ok: true }; });
 }
+
+function kodeMeet_(t) { return String(t || '').toLowerCase().replace(/^https:\/\/meet\.google\.com\//, '').split(/[?\/]/)[0]; }
 function pewawancaraSimpan_(b) {
   return kunci_(function () {
     const daftar = pewawancara_(), masuk = Array.isArray(b.daftar) ? b.daftar : [];
-    const ganti = {}, nama = {};
+    const ganti = {}, nama = {}, ruang = {};
     for (let i = 0; i < daftar.length; i++) {
       const p = daftar[i], x = masuk.filter(function (m) { return m && m.id === p.id; })[0];
       if (x) {
@@ -850,6 +855,9 @@ function pewawancaraSimpan_(b) {
       }
       if (nama[kunciNama_(p.nama)]) return gagal_('Nama pewawancara tidak boleh sama: ' + p.nama);
       nama[kunciNama_(p.nama)] = 1;
+      const kode = kodeMeet_(p.tautan);
+      if (kode && ruang[kode]) return gagal_('Link Google Meet ' + p.nama + ' sama dengan milik ' + ruang[kode] + '. Tiap pewawancara harus punya link sendiri.');
+      if (kode) ruang[kode] = p.nama;
     }
     simpanAtur_('pewawancara', daftar);
 
@@ -913,7 +921,7 @@ function jadwal_(b) {
   const pw = teks_(b.pw, 80);
   let tempat = teks_(b.tempat, 300);
 
-  if (pewawancara_().some(function (p) { return kunciNama_(p.nama) === kunciNama_(pw) && p.tautan === tempat; })) tempat = '';
+  if (pewawancara_().some(function (p) { return kunciNama_(p.nama) === kunciNama_(pw) && p.tautan; })) tempat = '';
   const hasil = kunci_(function () { return { ok: true, bentrok: simpanJadwal_([{ id: id, tgl: tgl, jam: jam, pw: pw, tempat: tempat, status: status }]) }; });
   selaraskan_([id]);
   return hasil;
@@ -1848,7 +1856,7 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 13 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 14 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
