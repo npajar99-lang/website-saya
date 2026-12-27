@@ -3,15 +3,12 @@
 
 // Agenda seleksi. Tanggal tahap yang diubah panitia di menu Tahapan menggantikan tanggal bawaan di sini.
 const AGENDA = [
-  ['fs', 'Finalisasi dan pengumuman akhir Forum Surau', '2026-12-27', '2026-12-28'],
-  ['jadwal', 'Pengisian jadwal wawancara oleh SC', '2026-12-27', '2026-12-29'],
   ['sosialisasi', 'Sosialisasi seleksi LMD', '2026-12-29', '2026-12-29'],
   ['asesmen', 'Assessment test', '2026-12-30', '2026-12-31'],
   ['wawancara', 'Wawancara', '2027-01-01', '2027-01-11'],
   ['final', 'Finalisasi dan pengumuman akhir SLS', '2027-01-12', '2027-01-12'],
   ['akhir', 'Pengumuman tahap akhir', '2027-01-13', '2027-01-13'],
-  ['tm', 'Technical meeting LMD', '2027-01-15', '2027-01-15'],
-  ['fisik', 'Tes fisik', '2027-01-18', '2027-01-23']
+  ['tm', 'Technical meeting LMD', '2027-01-15', '2027-01-15']
 ];
 const HARI_MS = 864e5, WIB_MS = 7 * 3600e3;
 const BLN3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];

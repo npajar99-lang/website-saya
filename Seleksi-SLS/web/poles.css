@@ -88,3 +88,9 @@ button.ds-angka:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(45,
   .av-balon::after{border-left-color:transparent;border-bottom-color:rgba(255,250,240,.96)}
 }
 .ds-dua+.ch-notif{margin:0 0 16px}
+/* timeline dan hitung mundur mengisi tinggi kartunya, tidak menyisakan ruang kosong di bawah */
+.ds-card:has(>.ds-tl){display:flex;flex-direction:column}
+.ds-card>.ds-tl{flex:1;display:flex;flex-direction:column}
+.ds-card>.ds-tl li{flex:1 0 auto;align-content:start}
+.ds-card>.ds-tl li:last-child{flex:0 0 auto}
+.ds-dua>.ds-gelap{display:flex;flex-direction:column;justify-content:center}
