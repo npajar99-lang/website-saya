@@ -1818,7 +1818,7 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 14 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 15 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');

@@ -42,7 +42,8 @@ Formulir diisi langsung di web, jawabannya masuk ke tab `jawaban` di Sheet, berk
 | Medical check-up (MCU) | dibuka | Kapro, SC, MSDM, Medik |
 | Pengumpulan tes fisik | dibuka | Kapro, SC, MSDM, Medik |
 | Amalan yaumi & pembiasaan fisik (harian, halaman Amalan harian, batas pukul 22.00 WIB) | dibuka | Kapro, SC, MSDM, Medik |
-| Presensi awal dan akhir TM | ditutup | Kapro, SC |
+| Presensi awal dan akhir Sosialisasi Seleksi LMD (29 Des) | ditutup, dibuka saat acara | Kapro, SC, MSDM |
+| Presensi awal dan akhir TM | ditutup | Kapro, SC, MSDM |
 | Assessment test (120 menit, sekali) | ditutup | Kapro, SC |
 
 - Kapro/SC membuka dan menutup formulir di tab **Isian peserta**. Buka assessment tepat saat jadwalnya.
