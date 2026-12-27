@@ -170,3 +170,27 @@ details.kartu[open]>summary{margin-bottom:10px}
   .dft-nilai>form>button{grid-column:2/-1;order:4}
 }
 .utuh{white-space:nowrap}
+
+/* notulensi wawancara */
+.nt-org{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.nt-org>div{display:grid;gap:2px;justify-items:start;min-width:0;flex:1 1 220px}
+.nt-org small{color:var(--abu)}
+.nt-tanya,.nt-ket{margin:0 0 8px;padding-left:20px}
+.nt-tanya li,.nt-ket li{padding:2px 0}
+.nt-ket{margin-top:6px;color:var(--abu)}
+.nt-opsi{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.nt-opsi label{display:flex;gap:8px;align-items:center;padding:9px 14px;border:1.5px solid #e6dedc;border-radius:12px;background:#fff;cursor:pointer}
+.nt-opsi.skala{display:grid;gap:6px}
+.nt-opsi.skala b{min-width:14px;color:var(--merah);font-size:1.05rem}
+.nt-opsi input{margin:0;flex:none;accent-color:#a3161c}
+.nt-opsi label:has(:checked){border-color:var(--merah);background:#fdf1f0}
+.nt-cat{margin-top:10px}
+.nt-cat summary{cursor:pointer;font-weight:600;color:var(--abu);width:fit-content}
+.nt-cat textarea{margin-top:6px}
+.nt-pw>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #f0ebea}
+.nt-pw>div:last-child{border-bottom:0}
+.nt-pw b{flex:1 1 200px}
+.nt-ringkas{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.nt-ruang{margin:12px 0 4px}
+.nt-org+.baris{margin-top:16px}
+@media(max-width:600px){.toast{width:max-content;max-width:calc(100vw - 32px);border-radius:14px}}

@@ -88,9 +88,18 @@ Daftar nama pewawancara dan jenis kelamin peserta ikut tertanam di berkas server
 - Pemicu tiap 5 menit mengirim pengingat 1 jam sebelumnya: email ke keduanya, dan notifikasi ke peserta yang mengaktifkannya. Pengingat bawaan Google Kalender mengikuti setelan tiap orang dan tidak bisa diatur dari sini.
 - Batas akun Gmail biasa: sekitar 100 penerima email per hari. Masalah izin atau batas tampil di kartu "Google Kalender" milik Kapro/SC.
 
-### Status wawancara otomatis (server ver 10)
+### Notulensi wawancara (server ver 11)
 
-Halaman Jadwal wawancara mengelompokkan peserta sendiri: belum pilih jadwal, belum wawancara, sudah wawancara. Kapro/SC menempel tautan Google Sheet jawaban form notulensi di kartu **Notulensi wawancara**; peserta yang namanya ada di kolom nama dihitung sudah wawancara (dibaca ulang tiap 2 menit). Form perlu pertanyaan berjudul "Nama peserta", sebaiknya berupa pilihan dropdown. Hanya kolom nama dan waktu yang dibaca. Akun pemilik skrip harus punya akses ke Sheet itu.
+Notulensi diisi langsung di web, menggantikan pembacaan Google Sheet di ver 10.
+
+- **Pewawancara** membuka tautan pribadi `#pw=...` (tanpa akun). Ia hanya melihat peserta yang dijadwalkan dengannya. Kapro/SC mengirim tautannya dari kartu **Tautan notulensi untuk pewawancara**; tombol **Ganti tautan** mematikan tautan lama. Tautan juga ikut di email pengingat pewawancara.
+- **Kapro/SC** membuka, membetulkan, atau menghapus notulensi dari baris peserta di Jadwal wawancara. Divisi lain hanya melihat statusnya.
+- Setelah terkirim: status menjadi sudah wawancara (atau tidak hadir), dan nilai tahap Wawancara terisi dari rata-rata Tahap 3 dalam skala 100, kecuali Kapro/SC sudah mengisinya sendiri.
+- Pertanyaan ada di berkas pribadi `notulensi.json` di samping `formulir.json`, ditanam oleh `buat_code.py`. Repo hanya memuat contoh rekaan.
+
+### Demo untuk pewawancara
+
+`https://sls2027.web.id/demo/` memakai tampilan asli dengan server tiruan di dalam browser; semua datanya rekaan. Sumbernya di folder `demo/`. Setelah mengubah `web/` atau `server/Code.tpl.gs`, jalankan `node demo/buat.js` sebelum `sinkron.sh`.
 
 Sesudah memilih jadwal, peserta melihat tombol **Kirim konfirmasi ke pewawancara** yang membuka WhatsApp pewawancara dengan pesan berisi hari dan jam. Nomor WhatsApp diatur Kapro/SC di kartu pewawancara, ikut tertanam di berkas server (bukan di repo), dan hanya dikirim ke peserta yang dijadwalkan dengan pewawancara itu. Butuh server versi 6.
 

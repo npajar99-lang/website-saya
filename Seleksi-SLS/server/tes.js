@@ -453,26 +453,42 @@ cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }
   e.clock.fix += 3600000; cek('pemicu mati terlihat SC', D(sc).kalender.jalan === false);
 }
 
-// ---------- status wawancara dari Sheet notulensi (ver 10) ----------
+// ---------- notulensi wawancara (ver 11) ----------
 {
   const e = envUji(path.join(__dirname, 'Code.tpl.gs')), Q = o => e.post(o), masuk = (r, i) => Q({ act: 'login', role: r, id: i, pin: 'UJICOBA1' }).token;
-  e.clock.fix = Date.parse('2027-01-01T10:00:00+07:00'); e.api.siapkan();
-  const sc = masuk('panitia', 'sc'), log = masuk('panitia', 'logistik'); Q({ act: 'impor', token: sc, teks: 'm1\nm2\nm3\nm4\nm5', simpan: true }); const m1 = masuk('peserta', 'm1');
-  const N = () => { e.cache.delete('notulensi'); return Q({ act: 'data', token: sc }).notulensi; }, sambung = t => Q({ act: 'notulensi', token: sc, tautan: t }), url = 'https://docs.google.com/spreadsheets/d/NOTULENSI-UJI-1234567890/edit?gid=0#gid=0';
-  cek('belum dihubungkan', N().ada === false && !Object.keys(N().sudah).length);
-  cek('tautan form dan tautan lain ditolak dengan petunjuk', /formulirnya/.test(sambung('https://docs.google.com/forms/d/abc/edit').error) && !sambung('https://contoh.id').ok && /izin/.test(sambung('https://docs.google.com/spreadsheets/d/TERKUNCI-1234567890123/edit').error));
-  const s = e.ssNotulensi.insertSheet('Form Responses 1');
-  cek('sheet kosong ditolak', !sambung(url).ok);
-  s.rows = [['Timestamp', 'Nama Pewawancara', 'Kampus', 'Catatan']]; cek('tanpa kolom nama peserta ditolak', /Kolom nama peserta/.test(sambung(url).error));
-  s.rows = [['Timestamp', 'Nama Pewawancara', 'Nama Calon Peserta', 'Catatan'], ['1/1/2027 8:00', 'Budi Contoh', 'ani  CONTOH', 'rahasia-isi']];
-  let r = sambung(url); cek('terhubung', r.ok && r.jumlah === 1 && r.tak === 0, r);
-  let n = N(); cek('hanya peserta, bukan pewawancara', Object.keys(n.sudah).join() === 'm1' && !JSON.stringify(n).includes('rahasia-isi'), n);
-  s.rows.push(['1/1/2027 9:00', 'X', 'Contoh Citra binti Ahmad', ''], ['1/1/2027 9:30', 'X', 'Contoh', ''], ['1/1/2027 9:40', 'X', 'Dodi Kembar', ''], ['', '', '', '']);
-  n = N(); cek('nama mirip dicocokkan bila hanya satu, yang meragukan dilaporkan', Object.keys(n.sudah).sort().join() === 'm1,m3' && n.tak.join() === 'Contoh,Dodi Kembar', n);
-  cek('divisi lain melihat status, tidak melihat nama yang tidak cocok; peserta tidak menerima', (d => d.sudah.m1 && !d.tak.length)(Q({ act: 'data', token: log }).notulensi) && Q({ act: 'data', token: m1 }).notulensi === undefined);
-  cek('hanya Kapro/SC yang menghubungkan', Q({ act: 'notulensi', token: log, tautan: '' }).err === 'izin' && !Q({ act: 'notulensi', token: m1, tautan: '' }).ok);
-  s.rows[0][2] = 'Apa saja'; n = N(); cek('sheet berubah: galat terlihat, halaman tetap jalan', /Kolom nama/.test(n.galat) && Q({ act: 'data', token: sc }).ok);
-  cek('diputus', sambung('').ok && N().ada === false);
+  e.clock.fix = Date.parse('2026-12-30T10:00:00+07:00'); e.api.siapkan();
+  const sc = masuk('panitia', 'sc'), log = masuk('panitia', 'logistik'), medik = masuk('panitia', 'medik'); Q({ act: 'impor', token: sc, teks: 'm1\nm2\nm3', simpan: true });
+  const m1 = masuk('peserta', 'm1'), D = t => Q({ act: 'data', token: t }), nama = D(sc).pewawancara.map(p => p.nama), kunci = i => D(sc).pewawancara[i].kunci;
+  const J = (id, i, jam) => Q({ act: 'jadwal', token: sc, id, tgl: '2/1/2027', jam, pw: nama[i], tempat: '', status: '' });
+  J('m1', 0, '09.00'); J('m2', 1, '10.00');
+  cek('kunci tautan hanya untuk Kapro/SC', /^pw1\.1\..{32}$/.test(kunci(0)) && !JSON.stringify(D(log)).includes('"kunci"') && !JSON.stringify(D(m1)).includes(kunci(0)));
+  let r = Q({ act: 'pwData', pw: kunci(0) });
+  cek('pewawancara hanya melihat pesertanya', r.ok && r.peserta.map(p => p.id).join() === 'm1' && r.peserta[0].kampus === 'Universitas Contoh', r);
+  cek('tautan palsu ditolak', ['', 'pw1', 'pw1.1.', kunci(0).slice(0, -1) + (kunci(0).endsWith('A') ? 'B' : 'A'), kunci(0).replace('pw1', 'pw2')].every(k => Q({ act: 'pwData', pw: k }).err === 'pw'));
+  const B = (o, id) => Q({ act: 'notulen', id, ...o }), K = (o, id, data) => Q({ act: 'notulenKirim', id, data, ...o }), p0 = { pw: kunci(0) }, p1 = { pw: kunci(1) };
+  cek('peserta orang lain tidak bisa dibuka atau diisi', B(p0, 'm2').err === 'izin' && K(p0, 'm2', {}).err === 'izin' && B(p0, 'm3').err === 'izin');
+  cek('akun selain Kapro/SC ditolak', [log, medik, m1, 'x'].every(token => B({ token }, 'm1').err === 'izin' && K({ token }, 'm1', {}).err === 'izin') && !Q({ act: 'notulenHapus', token: log, id: 'm1' }).ok && !Q({ act: 'pwKunci', token: log, id: 'pw1' }).ok);
+  r = B(p0, 'm1'); cek('membuka notulensi kosong', r.ok && r.data === null && r.mcu === false && r.form.bagian.length === 4 && r.peserta.nama === 'Ani Contoh');
+  const ok = { hadir: 'Tepat waktu', baca: '4', janji: 'Memenuhi', a: '4', minat: ['Dua', 'Dua', 'Ngawur'], b: 5, b_c: 'bagus', akhir: 'Baik', saran: 'Lolos', asing: 'x' };
+  cek('wajib dan isian aneh', K(p0, 'm1', {}).soal === 'hadir' && K(p0, 'm1', { ...ok, b: '' }).soal === 'b' && K(p0, 'm1', { ...ok, a: '9' }).soal === 'a' && K(p0, 'm1', { ...ok, saran: 'Pasti' }).soal === 'saran' && !D(sc).notulensi.sudah.m1);
+  r = K(p0, 'm1', ok); cek('terkirim dengan skor', r.ok && r.skor === '90', r);
+  let d = D(sc); cek('status dan nilai terisi sendiri', d.notulensi.sudah.m1.saran === 'Lolos' && d.jadwal.find(j => j.id === 'm1').status === 'selesai' && d.nilai.some(n => n.id === 'm1' && n.tahap === 'wawancara' && n.skor === '90' && n.catatan === 'Rekomendasi: Lolos'));
+  cek('isi tidak bocor ke divisi lain dan peserta', D(log).notulensi.sudah.m1 === 1 && !/bagus|Rekomendasi/.test(JSON.stringify(D(log))) && D(m1).notulensi === undefined && !/bagus|Rekomendasi/.test(JSON.stringify(D(m1))));
+  r = B({ token: sc }, 'm1'); cek('SC membaca isinya', r.data.b_c === 'bagus' && r.data.minat.join() === 'Dua' && r.data.asing === undefined && r.oleh === nama[0]);
+  cek('SC membetulkan, nama pewawancara tetap', K({ token: sc }, 'm1', { ...ok, a: '5' }).skor === '100' && B({ token: sc }, 'm1').oleh === nama[0]);
+  Q({ act: 'nilai', token: sc, id: 'm1', tahap: 'wawancara', skor: '70', catatan: 'manual' }); K(p0, 'm1', ok);
+  cek('nilai yang diisi SC tidak ditimpa', D(sc).nilai.find(n => n.id === 'm1' && n.tahap === 'wawancara').skor === '70');
+  r = K(p1, 'm2', { ...ok, baca: '2', janji: 'Tidak memenuhi', a: '', b: '', minat: [], saran: 'Tidak lolos' });
+  cek('syarat tidak terpenuhi: tahap penilaian dilewati', r.ok && r.skor === '' && D(sc).notulensi.sudah.m2.syarat === 'Contoh syarat skala, Contoh syarat' && B(p1, 'm2').data.a === undefined, r);
+  r = K(p1, 'm2', { hadir: 'Tidak hadir', hadir_c: 'sakit' }); d = D(sc);
+  cek('tidak hadir belum dihitung wawancara', r.ok && !d.notulensi.sudah.m2 && d.jadwal.find(j => j.id === 'm2').status === 'tidak hadir');
+  cek('hapus mengembalikan status', Q({ act: 'notulenHapus', token: sc, id: 'm2' }).ok && D(sc).jadwal.find(j => j.id === 'm2').status === '' && !D(sc).nilai.some(n => n.id === 'm2') && D(sc).nilai.some(n => n.id === 'm1'));
+  const lama = kunci(0); cek('ganti tautan mematikan yang lama', Q({ act: 'pwKunci', token: sc, id: 'pw1' }).ok && Q({ act: 'pwData', pw: lama }).err === 'pw' && Q({ act: 'pwData', pw: kunci(0) }).ok);
+  Q({ act: 'pewawancara', token: sc, daftar: [{ id: 'pw2', nama: nama[1], tautan: '', jk: 'P', aktif: false }] }); cek('pewawancara nonaktif kehilangan akses', Q({ act: 'pwData', pw: kunci(1) }).err === 'pw');
+  cek('ekspor memuat notulensi hanya untuk Kapro/SC', Q({ act: 'ekspor', token: sc }).notulensi.isi.length === 1 && Q({ act: 'ekspor', token: medik }).notulensi === undefined);
+  Q({ act: 'pewawancara', token: sc, daftar: [{ id: 'pw1', nama: nama[0], tautan: '', jk: 'P', aktif: true, email: 'pw@contoh.id' }] }); J('m3', 0, '14.00');
+  e.clock.fix = Date.parse('2027-01-02T13:00:00+07:00'); e.api.ingatkanWawancara();
+  const pwS = e.google.surat.filter(s => s.to === 'pw@contoh.id'); cek('tautan notulensi ikut di pengingat pewawancara saja', pwS.length === 1 && pwS[0].body.includes('/#pw=pw1.2.') && e.google.surat.every(s => s.to === 'pw@contoh.id' || !s.body.includes('#pw=')));
 }
 console.log(lulus + ' lulus, ' + gagal + ' gagal');
 process.exit(gagal ? 1 : 0);

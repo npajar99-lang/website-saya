@@ -1,0 +1,126 @@
+"use strict";
+/* Notulensi wawancara. Pewawancara masuk lewat tautan pribadi (#pw=...), Kapro dan SC lewat akunnya. */
+
+const ses = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k) || ''; if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) { /* tanpa penyimpanan */ } return ''; };
+// tautan pribadi langsung dihapus dari bilah alamat supaya tidak terbaca saat berbagi layar
+function ambilTautanPw() {
+  const m = /^#pw=([\w.-]+)$/.exec(location.hash);
+  if (m) { ses('sls_pw', m[1]); history.replaceState(null, '', location.pathname + location.search); }
+  return m ? m[1] : '';
+}
+S.pw = ambilTautanPw() || ses('sls_pw'); S.pwd = null; S.nt = null;
+const izinNt = () => S.pw ? { pw: S.pw } : {};
+const kunciNt = id => `sls_notulen_${id}`;
+async function muatPw() { S.pwd = await api('pwData', { pw: S.pw }); render(); }
+function keluarPw() { S.pw = ''; S.pwd = null; S.nt = null; ses('sls_pw', ''); render(); if (S.token) jalankan(muat); }
+
+/* ---------- halaman pewawancara ---------- */
+function vPewawancara() {
+  const d = S.pwd;
+  if (S.pwGalat) return `<div class="kartu"><h3>Tautan tidak bisa dibuka</h3><p>${esc(S.pwGalat)}</p><button type="button" class="btn" data-nt="keluar">Ke halaman masuk</button></div>`;
+  if (!d) return '<p class="lgnote">Memuat jadwalmu...</p>';
+  const beres = d.peserta.filter(p => p.isi).length;
+  const baris = p => `<div class="kartu nt-org"><div><b>${esc(p.nama)}</b>${p.kampus ? `<small>${esc(p.kampus)}</small>` : ''}<span>${p.tgl ? tgl(p.tgl) : 'Tanggal menyusul'}${p.jam ? `, ${esc(p.jam)} WIB` : ''}</span>${p.isi ? `<b class="ww-tanda${p.hadir === 'Tidak hadir' ? '' : ' ok'}">${p.hadir === 'Tidak hadir' ? 'Tidak hadir' : 'Notulensi terkirim'}</b>` : ''}</div><button type="button" class="btn sm${p.isi ? '' : ' fill'}" data-nt="buka" data-id="${esc(p.id)}">${p.isi ? 'Lihat / ubah' : 'Isi notulensi'}</button></div>`;
+  return `<div class="ds-form"><div class="ghead"><div><h2>Assalamu'alaikum, ${esc(d.nama)}</h2><p>${d.peserta.length ? `${beres} dari ${d.peserta.length} notulensi sudah terkirim.` : 'Belum ada peserta yang memilih jadwal denganmu.'}</p></div></div>
+  ${d.tautan ? `<div class="nt-ruang">${ruang(d.tautan)}</div>` : ''}
+  ${d.peserta.filter(p => !p.isi).map(baris).join('')}${beres ? `<div class="sec-t">Sudah terkirim</div>${d.peserta.filter(p => p.isi).map(baris).join('')}` : ''}
+  <div class="baris"><button type="button" class="btn" data-nt="segar">Muat ulang</button><button type="button" class="btn" data-nt="keluar">Keluar</button></div>
+  <p class="hint">Tautan ini khusus untukmu, jangan diteruskan ke orang lain.</p></div>`;
+}
+
+/* ---------- formulir ---------- */
+async function bukaNotulensi(id) {
+  const j = await api('notulen', { id, ...izinNt() });
+  let draf = null;
+  try { draf = JSON.parse(simpan(kunciNt(id)) || 'null'); } catch (e) { /* draf rusak diabaikan */ }
+  S.nt = { id, form: j.form, p: j.peserta, mcu: j.mcu, waktu: j.waktu, oleh: j.oleh, isi: Object.assign({}, j.data, draf), draf: !!draf };
+  render(); scrollTo(0, 0);
+}
+const butirNt = () => S.nt.form.bagian.reduce((o, b) => o.concat(b.butir), []);
+const kurangNt = () => butirNt().filter(q => q.syarat && S.nt.isi[q.id] && (q.t === 'skala' ? Number(S.nt.isi[q.id]) < q.min : S.nt.isi[q.id] === q.o[1])).map(q => q.q);
+const tampilNt = b => !b.bila || (S.nt.isi.hadir && S.nt.isi.hadir !== 'Tidak hadir' && (b.bila !== 'syarat' || !kurangNt().length));
+function pilihanNt(q) {
+  const v = S.nt.isi[q.id], n = esc(q.id);
+  if (q.t === 'paragraf') return `<textarea name="${n}" rows="3" maxlength="1500" aria-label="${esc(q.q)}">${esc(v || '')}</textarea>`;
+  const jenis = q.t === 'banyak' ? 'checkbox' : 'radio';
+  return `<div class="nt-opsi${q.t === 'skala' ? ' skala' : ''}">${q.o.map((o, i) => { const nilai = q.t === 'skala' ? String(i + 1) : o, on = q.t === 'banyak' ? (v || []).includes(o) : String(v || '') === nilai; return `<label><input type="${jenis}" name="${n}" value="${esc(nilai)}"${on ? ' checked' : ''}>${q.t === 'skala' ? `<b>${i + 1}</b>` : ''}<span>${esc(o)}</span></label>`; }).join('')}</div>`;
+}
+function soalNt(q) {
+  const c = S.nt.isi[q.id + '_c'] || '';
+  return `<div class="kartu soal nt-soal" data-q="${esc(q.id)}"><p class="tanya">${esc(q.q)}${q.w ? ' <i title="wajib">*</i>' : ''}</p>
+  ${(q.tanya || []).length ? `<ul class="nt-tanya">${q.tanya.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${q.ind ? `<p class="hint">${esc(q.ind)}</p>` : ''}
+  ${pilihanNt(q)}${q.cat ? `<details class="nt-cat"${c ? ' open' : ''}><summary>Catatan</summary><textarea name="${esc(q.id)}_c" rows="2" maxlength="1000" aria-label="Catatan ${esc(q.q)}">${esc(c)}</textarea></details>` : ''}</div>`;
+}
+function vNotulensi() {
+  const f = S.nt, p = f.p;
+  return `<div class="ds-form"><div class="ghead"><div><h2>Notulensi wawancara</h2></div></div>
+  <div class="kartu utama"><h3>${esc(p.nama)}</h3><div class="pdata">${[['Kampus', p.kampus], ['Jadwal', [p.tgl && tgl(p.tgl), p.jam && p.jam + ' WIB'].filter(Boolean).join(', ')], ['Pewawancara', p.pw || f.oleh], ['Formulir MCU', f.mcu ? 'Sudah dikirim' : 'Belum dikirim']].filter(x => x[1]).map(([a, b]) => `<div><small>${a}</small><b>${esc(b)}</b></div>`).join('')}</div>
+  ${f.waktu ? `<p class="hint">Terkirim ${esc(waktu(f.waktu))}${f.oleh ? ` oleh ${esc(f.oleh)}` : ''}. Kirim lagi kalau ada yang diubah.</p>` : ''}</div>
+  <form data-nt-form novalidate>${f.form.bagian.map(b => `<section data-bag="${esc(b.id)}"${tampilNt(b) ? '' : ' hidden'}><div class="sec-t">${esc(b.nama)}</div>${(b.ket || []).length ? `<ul class="nt-ket">${b.ket.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}${b.butir.map(soalNt).join('')}</section>`).join('')}
+  <div class="peringatan" id="nt-lewat" hidden></div>
+  <p class="hint">Isian tersimpan sementara di perangkat ini sampai dikirim.</p>
+  <div class="baris"><button type="button" class="btn" data-nt="tutup">Kembali</button>${f.waktu && !S.pw ? '<button type="button" class="btn" data-nt="hapus">Hapus notulensi</button>' : ''}<button class="btn fill">${f.waktu ? 'Kirim perubahan' : 'Kirim notulensi'}</button></div></form></div>`;
+}
+function aturBagian() {
+  if (!S.nt) return;
+  const kurang = kurangNt(), lewat = $('#nt-lewat');
+  S.nt.form.bagian.forEach(b => { const s = document.querySelector(`[data-bag="${b.id}"]`); if (s) s.hidden = !tampilNt(b); });
+  if (lewat) {
+    lewat.hidden = !kurang.length || !S.nt.isi.hadir || S.nt.isi.hadir === 'Tidak hadir';
+    lewat.textContent = `Tahap 3 dilewati karena tidak memenuhi: ${kurang.join(', ')}.`;
+    const akhir = document.querySelector('[data-bag="akhir"]'); if (akhir) akhir.before(lewat);
+  }
+}
+async function kirimNotulensi() {
+  const f = S.nt, kurang = [];
+  f.form.bagian.filter(tampilNt).forEach(b => b.butir.forEach(q => { const v = f.isi[q.id]; if (q.w && !(Array.isArray(v) ? v.length : String(v || '').trim())) kurang.push(q.id); }));
+  if (kurang.length) { kurang.forEach(k => document.querySelector(`[data-q="${k}"]`).classList.add('kurang')); tandai(kurang[0]); return toast(`${kurang.length} bagian wajib belum diisi.`); }
+  toast('Mengirim...');
+  try { await api('notulenKirim', { id: f.id, data: f.isi, ...izinNt() }); } catch (e) { if (e.soal) tandai(e.soal); throw e; }
+  simpan(kunciNt(f.id), null); S.nt = null;
+  await (S.pw ? muatPw() : muat()); scrollTo(0, 0); toast(f.isi.hadir === 'Tidak hadir' ? 'Tersimpan: peserta tidak hadir.' : 'Notulensi terkirim. Status peserta sudah berubah.');
+}
+
+/* ---------- Kapro dan SC: membagikan tautan ---------- */
+const tautanPw = p => `${location.origin}${location.pathname}#pw=${p.kunci}`;
+function pesanPw(p) { return `Assalamu'alaikum, ${p.nama}.\n\nIni tautan pribadi untuk melihat jadwal wawancara SLS 2027 dan mengisi notulensinya:\n${tautanPw(p)}\n\nMohon tidak diteruskan ke orang lain. Terima kasih.`; }
+function kartuNotulensi(n) {
+  const daftar = (S.d.pewawancara || []).filter(p => p.aktif && p.kunci);
+  if (!n || !n.web) return '';
+  const jumlah = Object.keys(n.sudah).length;
+  return `<details class="kartu" id="kartu-not"${S.bukaNot ? ' open' : ''}><summary><b>Tautan notulensi untuk pewawancara</b> <small>${jumlah} notulensi terkirim</small></summary>
+  <p class="hint">Tiap tautan hanya membuka peserta yang dijadwalkan dengan pewawancara itu. Setelah notulensi dikirim, status peserta berubah sendiri.</p>
+  <div class="nt-pw">${daftar.map(p => `<div><b>${esc(p.nama)}</b>${p.wa ? `<a class="btn fill sm" href="https://wa.me/${esc(p.wa)}?text=${encodeURIComponent(pesanPw(p))}" target="_blank" rel="noopener">Kirim lewat WhatsApp</a>` : ''}<button type="button" class="btn sm" data-nt="salin" data-id="${esc(p.id)}">Salin tautan</button><button type="button" class="btn sm" data-nt="kunci" data-id="${esc(p.id)}">Ganti tautan</button></div>`).join('')}</div></details>`;
+}
+// tombol dan ringkasan notulensi di baris peserta, hanya untuk Kapro dan SC
+function tombolNt(id) {
+  const n = S.d.notulensi; if (!S.d.kelola || !n || !n.web) return '';
+  const x = n.sudah[id], ada = x || jadwalDari(id).status === 'tidak hadir';
+  return `<div class="nt-ringkas">${x ? `<span>Rekomendasi: <b>${esc(x.saran) || '-'}</b>${x.skor ? `, skor <b>${esc(x.skor)}</b>` : ''}${x.syarat ? `. Tidak memenuhi: <b>${esc(x.syarat)}</b>` : ''}</span>` : ''}<button type="button" class="btn sm" data-nt="buka" data-id="${esc(id)}">${ada ? 'Lihat notulensi' : 'Isi notulensi'}</button></div>`;
+}
+function lembarNotulensi(n, wkt) {
+  const butir = n.form.bagian.reduce((o, b) => o.concat(b.butir), []);
+  return { nama: 'Notulensi wawancara', baris: [['Nama', 'Pewawancara', 'Dikirim', 'Skor', 'Rekomendasi', 'Tidak memenuhi', ...butir.flatMap(q => q.cat ? [q.q, 'Catatan: ' + q.q] : [q.q])]].concat(n.isi.map(i => [i.nama, i.pw, wkt(i.waktu), i.skor === '' ? '' : Number(i.skor), i.saran, i.syarat, ...butir.flatMap(q => { const v = i.data[q.id], t = Array.isArray(v) ? v.join(', ') : q.t === 'skala' && v ? Number(v) : v || ''; return q.cat ? [t, i.data[q.id + '_c'] || ''] : [t]; })])) };
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-nt]'); if (!b) return;
+  const a = b.dataset.nt, id = b.dataset.id, p = ((S.d || {}).pewawancara || []).find(x => x.id === id);
+  if (a === 'buka') return jalankan(() => bukaNotulensi(id));
+  if (a === 'tutup') { S.nt = null; render(); return scrollTo(0, 0); }
+  if (a === 'segar') return jalankan(async () => { await muatPw(); toast('Jadwal diperbarui.'); });
+  if (a === 'keluar') { S.pwGalat = ''; return keluarPw(); }
+  if (a === 'salin') return navigator.clipboard.writeText(tautanPw(p)).then(() => toast(`Tautan ${p.nama} disalin.`), () => toast('Peramban tidak mengizinkan menyalin.'));
+  if (a === 'kunci') { if (!confirm(`Buat tautan baru untuk ${p.nama}? Tautan lamanya langsung tidak berlaku.`)) return; return jalankan(async () => { await api('pwKunci', { id }); await muat(); toast('Tautan diganti. Kirim yang baru ke pewawancaranya.'); }); }
+  if (a === 'hapus') { if (!confirm(`Hapus notulensi ${S.nt.p.nama}? Statusnya kembali belum wawancara.`)) return; const h = S.nt.id; return jalankan(async () => { await api('notulenHapus', { id: h }); simpan(kunciNt(h), null); S.nt = null; await muat(); toast('Notulensi dihapus.'); }); }
+});
+document.addEventListener('input', e => {
+  const t = e.target, f = S.nt; if (!f || !t.form || t.form.dataset.ntForm === undefined) return;
+  f.isi[t.name] = t.type === 'checkbox' ? [...t.form.querySelectorAll(`[name="${t.name}"]:checked`)].map(x => x.value) : t.value;
+  simpan(kunciNt(f.id), JSON.stringify(f.isi));
+  const k = t.closest('.kurang'); if (k) k.classList.remove('kurang');
+  if (t.type === 'radio') aturBagian();
+});
+document.addEventListener('submit', e => { if (e.target.dataset.ntForm === undefined) return; e.preventDefault(); jalankan(kirimNotulensi); });
+addEventListener('hashchange', () => { const t = ambilTautanPw(); if (t) { S.pw = t; S.pwd = null; S.nt = null; mulaiPw(); } });
+function mulaiPw() { S.pwGalat = ''; render(); return jalankan(async () => { try { await muatPw(); } catch (e) { S.pwGalat = e.message; ses('sls_pw', ''); render(); } }); }

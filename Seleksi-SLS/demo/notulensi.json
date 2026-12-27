@@ -1,0 +1,10 @@
+{"bagian":[
+{"id":"hadir","nama":"Kehadiran","butir":[{"t":"pilih","id":"hadir","q":"Kehadiran peserta","o":["Tepat waktu","Terlambat","Tidak hadir"],"w":true,"cat":true}]},
+{"id":"kenal","nama":"Tahap 1: Perkenalan","bila":"hadir","ket":["Arahan untuk pewawancara tampil di sini."],"butir":[{"t":"paragraf","id":"kenal","q":"Catatan perkenalan","w":true}]},
+{"id":"syarat","nama":"Tahap 2: Syarat utama","bila":"hadir","ket":["Semua syarat harus terpenuhi untuk lanjut ke Tahap 3."],"butir":[
+{"t":"skala","id":"s1","q":"Contoh syarat dengan skala","tanya":["Contoh pertanyaan untuk peserta."],"ind":"Minimal skala 3.","min":3,"o":["Sangat kurang","Kurang","Cukup","Baik","Sangat baik"],"w":true,"cat":true,"syarat":true},
+{"t":"pilih","id":"s2","q":"Contoh syarat","tanya":["Contoh pertanyaan untuk peserta."],"ind":"Penjelasan kapan syarat ini terpenuhi.","o":["Memenuhi","Tidak memenuhi"],"w":true,"cat":true,"syarat":true}]},
+{"id":"nilai","nama":"Tahap 3: Penilaian","bila":"syarat","ket":["Nilai 1 paling rendah, 5 paling tinggi."],"butir":[
+{"t":"skala","id":"n1","q":"Contoh penilaian A","tanya":["Contoh pertanyaan untuk peserta."],"o":["Penjelasan nilai 1","Penjelasan nilai 2","Penjelasan nilai 3","Penjelasan nilai 4","Penjelasan nilai 5"],"w":true,"cat":true},
+{"t":"skala","id":"n2","q":"Contoh penilaian B","tanya":["Contoh pertanyaan untuk peserta."],"o":["Penjelasan nilai 1","Penjelasan nilai 2","Penjelasan nilai 3","Penjelasan nilai 4","Penjelasan nilai 5"],"w":true,"cat":true}]},
+{"id":"akhir","nama":"Tahap 4: Penutup","bila":"hadir","ket":["Sampaikan jadwal pengumuman, lalu tutup wawancara."],"butir":[{"t":"paragraf","id":"akhir","q":"Catatan keseluruhan","w":true},{"t":"pilih","id":"saran","q":"Rekomendasi","o":["Lolos","Dipertimbangkan","Tidak lolos"],"w":true}]}]}

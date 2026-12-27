@@ -1,0 +1,145 @@
+{
+ "bagian": [
+  {
+   "id": "hadir",
+   "nama": "Kehadiran",
+   "butir": [
+    {
+     "t": "pilih",
+     "id": "hadir",
+     "q": "Kehadiran peserta",
+     "o": [
+      "Tepat waktu",
+      "Terlambat",
+      "Tidak hadir"
+     ],
+     "w": true,
+     "cat": true
+    }
+   ]
+  },
+  {
+   "id": "syarat",
+   "nama": "Syarat",
+   "bila": "hadir",
+   "ket": [
+    "Contoh arahan."
+   ],
+   "butir": [
+    {
+     "t": "skala",
+     "id": "baca",
+     "q": "Contoh syarat skala",
+     "tanya": [
+      "Pertanyaan contoh?"
+     ],
+     "ind": "",
+     "o": [
+      "Sangat kurang",
+      "Kurang",
+      "Cukup",
+      "Baik",
+      "Sangat baik"
+     ],
+     "w": true,
+     "cat": true,
+     "min": 3,
+     "syarat": true
+    },
+    {
+     "t": "pilih",
+     "id": "janji",
+     "q": "Contoh syarat",
+     "tanya": [
+      "Bersedia?"
+     ],
+     "ind": "Contoh.",
+     "o": [
+      "Memenuhi",
+      "Tidak memenuhi"
+     ],
+     "w": true,
+     "cat": true,
+     "syarat": true
+    }
+   ]
+  },
+  {
+   "id": "nilai",
+   "nama": "Penilaian",
+   "bila": "syarat",
+   "butir": [
+    {
+     "t": "skala",
+     "id": "a",
+     "q": "Contoh nilai A",
+     "tanya": [
+      "Pertanyaan contoh?"
+     ],
+     "ind": "",
+     "o": [
+      "Sangat kurang",
+      "Kurang",
+      "Cukup",
+      "Baik",
+      "Sangat baik"
+     ],
+     "w": true,
+     "cat": true
+    },
+    {
+     "t": "banyak",
+     "id": "minat",
+     "q": "Minat",
+     "o": [
+      "Satu",
+      "Dua"
+     ],
+     "w": true
+    },
+    {
+     "t": "skala",
+     "id": "b",
+     "q": "Contoh nilai B",
+     "tanya": [
+      "Pertanyaan contoh?"
+     ],
+     "ind": "",
+     "o": [
+      "Sangat kurang",
+      "Kurang",
+      "Cukup",
+      "Baik",
+      "Sangat baik"
+     ],
+     "w": true,
+     "cat": true
+    }
+   ]
+  },
+  {
+   "id": "akhir",
+   "nama": "Penutup",
+   "bila": "hadir",
+   "butir": [
+    {
+     "t": "paragraf",
+     "id": "akhir",
+     "q": "Catatan",
+     "w": true
+    },
+    {
+     "t": "pilih",
+     "id": "saran",
+     "q": "Rekomendasi",
+     "o": [
+      "Lolos",
+      "Dipertimbangkan",
+      "Tidak lolos"
+     ],
+     "w": true
+    }
+   ]
+  }
+ ]
+}

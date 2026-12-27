@@ -14,7 +14,7 @@ async function api(act, body) {
   return j;
 }
 async function muat() { S.d = await api('data'); render(); }
-function keluar() { S.tab = 'beranda'; S.token = ''; S.d = null; S.pilih = null; S.pin = null; S.pratinjau = null; S.hasilTempel = null; S.isi = null; S.rekap = null; S.am = null; if (typeof chatBaru === 'function') { S.chat = chatBaru(); keluarFitur(); } simpan('sls_seleksi_token', null); render(); }
+function keluar() { S.tab = 'beranda'; S.token = ''; S.d = null; S.nt = null; S.pilih = null; S.pin = null; S.pratinjau = null; S.hasilTempel = null; S.isi = null; S.rekap = null; S.am = null; if (typeof chatBaru === 'function') { S.chat = chatBaru(); keluarFitur(); } simpan('sls_seleksi_token', null); render(); }
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -332,13 +332,13 @@ function pPeserta() {
 }
 function formJadwal(p, i) {
   const j = jadwalDari(p.id);
-  return `<details data-nama="${esc(p.nama.toLowerCase())}"><summary><small>${i + 1}</small><b>${esc(p.nama)}</b><span class="dft-info">${ringkasJadwal(p.id)}</span></summary><form data-f="jadwal" data-id="${esc(p.id)}"><div class="kol">
+  return `<details data-nama="${esc(p.nama.toLowerCase())}"><summary><small>${i + 1}</small><b>${esc(p.nama)}</b><span class="dft-info">${ringkasJadwal(p.id)}</span></summary><form data-f="jadwal" data-id="${esc(p.id)}">${tombolNt(p.id)}<div class="kol">
   <label>Tanggal<input type="date" name="tgl" value="${esc(j.tgl)}"></label><label>Jam (WIB)<input type="text" name="jam" value="${esc(j.jam)}" placeholder="09.00-09.30"></label>
   <label>Pewawancara<input type="text" name="pw" list="daftar-pw" value="${esc(j.pw)}"></label><label>Tempat / tautan<input type="text" name="tempat" value="${esc(j.tempat)}"></label>
   <label>Status<select name="status">${['', 'selesai', 'tidak hadir'].map(s => `<option value="${s}" ${j.status === s ? 'selected' : ''}>${s || 'terjadwal'}</option>`).join('')}</select></label>
   <div class="baris" style="justify-content:flex-start"><button class="btn fill sm">Simpan</button>${j.tgl || j.jam || j.pw ? `<button type="button" class="btn sm" data-a="hapusjadwal" data-id="${esc(p.id)}">Hapus jadwal</button>` : ''}</div></div></form></details>`;
 }
-// Status wawancara dihitung sendiri: ada jadwal atau belum, dan namanya sudah ada di Sheet notulensi atau belum.
+// Status wawancara dihitung sendiri: ada jadwal atau belum, dan notulensinya sudah terkirim atau belum.
 const KELOMPOK_WW = [['belum', 'Belum pilih jadwal'], ['akan', 'Belum wawancara'], ['sudah', 'Sudah wawancara'], ['semua', 'Semua']];
 function statusWw(id) {
   const j = jadwalDari(id), n = S.d.notulensi || { sudah: {} };
@@ -352,15 +352,6 @@ function ringkasJadwal(id) {
   const j = jadwalDari(id), s = statusWw(id), tanda = s.t ? `<b class="ww-tanda ${s.c}">${s.t}</b>` : '';
   if (!j.tgl && !j.jam && !j.pw) return `<span class="kosong">Belum ada jadwal</span><span>${tanda}</span>`;
   return `<span>${[j.tgl && tgl(j.tgl), j.jam].filter(Boolean).map(x => `<span class="utuh">${esc(x)}</span>`).join(', ')}</span><span>${esc(j.pw) || 'pewawancara menyusul'} ${tanda}</span>`;
-}
-function kartuNotulensi(n) {
-  if (!n) return '';
-  const jumlah = Object.keys(n.sudah).length;
-  return `<details class="kartu" id="kartu-not"${S.bukaNot || n.galat ? ' open' : ''}><summary><b>Notulensi wawancara</b> <small>${n.ada ? (n.galat ? 'bermasalah' : `terhubung, ${jumlah} peserta sudah ada notulensinya`) : 'belum dihubungkan'}</small></summary>
-    ${n.galat ? `<div class="peringatan">${esc(n.galat)}</div>` : ''}
-    ${n.ada ? `<p>${n.judul ? `Membaca <b>${esc(n.judul)}</b>. ` : ''}Status peserta berubah sendiri begitu notulensinya terkirim.</p>` : '<p class="hint">Tempel tautan Google Sheet jawaban form notulensi. Peserta yang namanya ada di situ otomatis dihitung sudah wawancara.</p>'}
-    ${n.tak.length ? `<p><b>Nama yang tidak cocok dengan peserta mana pun</b>, betulkan di Sheet notulensinya:</p><ul class="dft-poin">${n.tak.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-    ${n.ada ? '<button type="button" class="btn sm" data-a="putusnot">Ganti atau putuskan Sheet</button>' : '<form data-f="notulensi" class="ww-email"><input type="url" name="tautan" placeholder="https://docs.google.com/spreadsheets/..." aria-label="Tautan Sheet notulensi" required><button class="btn fill sm">Hubungkan</button></form>'}</details>`;
 }
 function daftarJadwal() {
   const d = S.d, grup = { belum: [], akan: [], sudah: [], semua: aktif() };
@@ -442,10 +433,10 @@ function saring() {
 }
 function render() {
   const y = scrollY;
-  document.documentElement.classList.toggle('dasbor', !!S.d);
-  $('#app').innerHTML = !S.d ? vMasuk() : S.d.me.role === 'peserta' ? (S.isi ? `<div class="ds-form">${vIsi()}</div>` : vPeserta()) : vPanitia();
-  if (!S.d && !S.pilih && S.lg === 'panitia' && window.SELEKSI_API) cari('');
-  saring(); scrollTo(0, y);
+  document.documentElement.classList.toggle('dasbor', !!S.d || !!S.pw);
+  $('#app').innerHTML = S.nt ? vNotulensi() : S.pw ? vPewawancara() : !S.d ? vMasuk() : S.d.me.role === 'peserta' ? (S.isi ? `<div class="ds-form">${vIsi()}</div>` : vPeserta()) : vPanitia();
+  if (!S.d && !S.pw && !S.pilih && S.lg === 'panitia' && window.SELEKSI_API) cari('');
+  saring(); aturBagian(); scrollTo(0, y);
   // di layar sempit daftar tab digeser supaya tab yang sedang dibuka tetap terlihat
   const tab = document.querySelector('.ds-nav [aria-selected="true"]');
   if (tab) tab.parentNode.scrollLeft = tab.offsetLeft - 40;
@@ -503,7 +494,6 @@ document.addEventListener('click', e => {
     const k = S.jw || 'belum', nama = aktif().filter(p => k === 'semua' || statusWw(p.id).k === k).map(p => p.nama).join('\n');
     return navigator.clipboard.writeText(nama).then(() => toast('Nama disalin. Tinggal ditempel di WhatsApp.'), () => toast('Peramban tidak mengizinkan menyalin.'));
   }
-  if (a === 'putusnot') { if (!confirm('Lepas Sheet notulensi ini? Status wawancara kembali kosong sampai Sheet baru dihubungkan. Isi Sheet tidak berubah.')) return; return jalankan(async () => { await api('notulensi', { tautan: '' }); S.bukaNot = true; await muat(); }); }
   if (a === 'tutuppin') { S.pin = null; return render(); }
   if (a === 'periksa' || a === 'impor') return jalankan(async () => { S.pratinjau = await api('impor', { teks: S.impTeks || '', simpan: a === 'impor' }); await muat(); });
   if (a === 'cektempel' || a === 'simpantempel') return jalankan(async () => { S.hasilTempel = await api('jadwalTempel', { teks: S.tempel || '', simpan: a === 'simpantempel' }); S.bentrok = S.hasilTempel.bentrok; await muat(); });
@@ -557,7 +547,6 @@ document.addEventListener('submit', e => {
       render(); // peserta bisa pindah kelompok
       toast(j.bentrok.length ? 'Tersimpan, tetapi ada pewawancara bentrok: ' + j.bentrok[0] : 'Jadwal disimpan.');
     }
-    if (jenis === 'notulensi') { const j = await api('notulensi', { tautan: x.tautan }); await muat(); toast(`Terhubung ke ${j.judul}. ${j.jumlah} peserta sudah ada notulensinya.`); }
     if (jenis === 'nilai') {
       await api('nilai', { id, tahap: S.tahap, ...x });
       S.d.nilai = S.d.nilai.filter(n => !(n.id === id && n.tahap === S.tahap)).concat({ id, tahap: S.tahap, skor: x.skor, catatan: x.catatan });
@@ -575,5 +564,5 @@ document.addEventListener('submit', e => {
   });
 });
 // menunggu semua berkas skrip lain siap
-document.addEventListener('DOMContentLoaded', () => { render(); if (S.token) jalankan(muat); });
+document.addEventListener('DOMContentLoaded', () => { render(); if (S.pw) mulaiPw(); else if (S.token) jalankan(muat); });
 document.addEventListener('toggle', e => { if (e.target.id === 'kartu-not') S.bukaNot = e.target.open; }, true);

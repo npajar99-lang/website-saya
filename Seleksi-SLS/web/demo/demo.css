@@ -1,0 +1,32 @@
+#demo-bar{position:sticky;top:0;z-index:60;background:#2b0b0e;color:#fff;padding:10px 16px 12px;font-size:.95rem}
+#demo-bar>*{max-width:1180px;margin-inline:auto}
+.dm-atas{display:flex;gap:10px;align-items:center;font-size:.86rem}
+.dm-atas>b{background:#ffd978;color:#2b0b0e;padding:1px 9px;border-radius:6px}
+.dm-atas>span{flex:1;opacity:.85}
+.dm-atas button{background:none;border:0;color:#ffd978;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:6px 0}
+.dm-langkah{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
+.dm-langkah button{display:flex;gap:9px;align-items:center;text-align:left;border:1px solid rgba(255,255,255,.28);border-radius:10px;background:none;color:#fff;font:inherit;font-weight:700;padding:9px 11px;cursor:pointer;min-width:0}
+.dm-langkah i{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);font-size:.85rem}
+.dm-langkah [aria-current=step]{background:#fff;color:#8a1015}
+.dm-langkah [aria-current=step] i{background:#8a1015;color:#fff}
+#demo-bar>p{margin-top:8px;margin-bottom:0}
+#demo-isi{padding:24px 16px 48px}
+#demo-isi[hidden],main.paper[hidden]{display:none!important}
+.dm-terima{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.dm-terima h3{color:#8a1015;margin-bottom:10px;font-size:1.05rem}
+.dm-terima p{white-space:pre-line;overflow-wrap:anywhere}
+.dm-wa{background:#e2f7d5;border-radius:14px 14px 4px 14px;padding:12px 14px;color:#1f2a1a}
+.dm-wa small{display:block;text-align:right;color:#4d6440;margin-top:6px}
+.dm-kal{display:flex;gap:14px;background:#fff;border:1px solid #ddd6d4;border-radius:14px;padding:14px}
+.dm-kal>div{flex:none;width:58px;text-align:center}
+.dm-kal>div b{display:block;font-size:1.9rem;line-height:1.1}
+.dm-kal p{margin:0;min-width:0}.dm-kal p b{display:block}.dm-kal span{color:#5f5552}
+.dm-surat{background:#fff;border:1px solid #ddd6d4;border-radius:14px;padding:14px;margin-bottom:12px;font-size:.93rem}
+.dm-surat p{margin:8px 0 0}
+@media(max-width:860px){
+  .dm-terima{grid-template-columns:1fr}
+  .dm-langkah button{justify-content:center;padding:7px}
+  .dm-langkah span{display:none}
+  #demo-bar{padding:8px 12px 10px;font-size:.9rem}
+}
+.dm-terima .hint{margin-top:10px}
