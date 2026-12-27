@@ -128,7 +128,8 @@ Sesudah memilih jadwal, peserta melihat tombol **Kirim konfirmasi ke pewawancara
 Setelah menempel kode, jalankan `siapkan` lagi dan setujui izin pemicu (dipakai pengingat amalan tiap jam).
 
 - **Atur tampilan** (Kapro, SC): sembunyikan atau tampilkan formulir dan menu peserta, jam pengingat amalan, dan laporan chat anonim.
-- **Gulir foto LMD** di puncak beranda (Bandung, Aceh, Jogja) diatur di `web/lmd.js` (daftar `LMD_FOTO`: nama berkas, chapter, judul, kalimat). Fotonya di `web/lmd/`: `nama.webp` lebar 1600 dan `nama-k.webp` lebar 840 untuk HP, tanpa metadata. Folder ini publik, jadi jangan taruh foto anak-anak, foto dekat satu orang, atau nama. Membuang foto: hapus barisnya dan kedua berkasnya.
+- Lebar halaman setelah masuk (menu di tepi kiri, isi selebar layar) diatur di `web/penuh.css`.
+- **Gulir foto LMD** di puncak beranda (Bandung, Aceh, Jogja) diatur di `web/lmd.js` (daftar `LMD_FOTO`: nama berkas, chapter, judul, kalimat). Fotonya di `web/lmd/`: `nama.webp` lebar 1920 dan `nama-k.webp` lebar 840 untuk HP, tanpa metadata. Folder ini publik, jadi jangan taruh foto anak-anak, foto dekat satu orang, atau nama. Membuang foto: hapus barisnya dan kedua berkasnya.
 - **Pengumuman** dan **Galeri** (Kapro, SC, Media Marketing): pengumuman mengirim notifikasi ke semua perangkat terdaftar. Berkas maksimal 10 MB; video besar lewat tautan YouTube atau Drive. Slide beranda paling banyak 10 foto.
 - **Penilaian**: bobot tiap seleksi harus berjumlah 100%. Komponen "Amalan harian" terisi otomatis dari rata-rata poin harian. Komponen yang belum diisi dihitung 0.
 - **Unduh semua data (Excel)** di beranda: Kapro dan SC mendapat semuanya; MSDM dan Medik hanya data kesehatan dan amalan.

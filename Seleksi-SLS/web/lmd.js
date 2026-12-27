@@ -14,7 +14,7 @@ const LMD_FOTO = [
   { f: 'bandung-angkatan', c: 'Bandung', y: 100, j: 'Berikutnya, Ceritamu', t: 'Setelah Bandung, Aceh, dan Jogja, giliran Chapter Padang.' },
 ];
 const LM = { e: null, i: 0, lama: 7000, mulai: 0, lewat: 0, henti: false, diam: false, x: null, lahir: 0 };
-const lmTempat = (tab, teks) => `<div id="lm-tempat" class="lm-tempat"${tab ? ` data-aksi="${tab}" data-teks="${teks}"` : ''}></div>`;
+const lmTempat = (tab, teks, unduh) => `<div id="lm-tempat" class="lm-tempat"${tab ? ` data-aksi="${tab}" data-teks="${teks}"` : ''}${unduh ? ' data-unduh="1"' : ''}></div>`;
 const lmWaktu = () => LM.henti || LM.diam ? LM.lewat : Date.now() - LM.mulai;
 function lmBuat() {
   const e = document.createElement('section'); e.className = 'lm'; e.setAttribute('aria-label', 'Foto LMD dari chapter lain'); e.setAttribute('aria-roledescription', 'gulir foto');
@@ -58,7 +58,7 @@ function pasangLmd() {
   const baru = !LM.e; if (baru) { LM.e = lmBuat(); LM.lahir = Date.now(); }
   const salam = LM.e.querySelector('.lm-salam'), aksi = LM.e.querySelector('.lm-aksi'), panitia = S.d.me.role !== 'peserta';
   salam.textContent = panitia ? `${salamKini()}, ${S.d.me.nama}` : '';
-  aksi.innerHTML = w.dataset.aksi ? `<button type="button" class="btn fill" data-a="tab" data-v="${w.dataset.aksi}">${w.dataset.teks}</button>` : '';
+  aksi.innerHTML = w.dataset.aksi ? `<button type="button" class="btn fill" data-a="tab" data-v="${w.dataset.aksi}">${w.dataset.teks}</button>${w.dataset.unduh ? '<button type="button" class="btn kaca" data-xl="pilih">Unduh Data</button>' : ''}` : '';
   w.replaceWith(LM.e); LM.e.id = 'lm';
   if (baru) return lmKe(0);
   const t = lmWaktu(), hidup = Date.now() - LM.lahir;
