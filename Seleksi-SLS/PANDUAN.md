@@ -103,7 +103,7 @@ Tiap pewawancara mengisi jam yang ia bisa lewat tautan pribadinya; saat pertama 
 
 ### Demo untuk pewawancara
 
-`https://sls2027.web.id/demo/` memakai tampilan asli dengan server tiruan di dalam browser; semua datanya rekaan. Sumbernya di folder `demo/`. Setelah mengubah `web/` atau `server/Code.tpl.gs`, jalankan `node demo/buat.js` sebelum `sinkron.sh`.
+`https://sls2027.web.id/demo/` memakai tampilan asli dengan server tiruan di dalam browser; semua datanya rekaan. Mulai dari halaman masuk; semua PIN di demo adalah `DEMO`. Sumbernya di folder `demo/`. Setelah mengubah `web/` atau `server/Code.tpl.gs`, jalankan `node demo/buat.js` sebelum `sinkron.sh`.
 
 Sesudah memilih jadwal, peserta melihat tombol **Kirim konfirmasi ke pewawancara** yang membuka WhatsApp pewawancara dengan pesan berisi hari dan jam. Nomor WhatsApp diatur Kapro/SC di kartu pewawancara, ikut tertanam di berkas server (bukan di repo), dan hanya dikirim ke peserta yang dijadwalkan dengan pewawancara itu. Butuh server versi 6.
 

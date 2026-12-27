@@ -4,12 +4,20 @@
 .dm-atas>b{background:#ffd978;color:#2b0b0e;padding:1px 9px;border-radius:6px}
 .dm-atas>span{flex:1;opacity:.85}
 .dm-atas button{background:none;border:0;color:#ffd978;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:6px 0}
-.dm-langkah{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
-.dm-langkah button{display:flex;gap:9px;align-items:center;text-align:left;border:1px solid rgba(255,255,255,.28);border-radius:10px;background:none;color:#fff;font:inherit;font-weight:700;padding:9px 11px;cursor:pointer;min-width:0}
+.dm-langkah{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:6px}
+.dm-langkah button{display:flex;font-size:.87rem;line-height:1.25;gap:9px;align-items:center;text-align:left;border:1px solid rgba(255,255,255,.28);border-radius:10px;background:none;color:#fff;font:inherit;font-weight:700;padding:9px 11px;cursor:pointer;min-width:0}
 .dm-langkah i{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);font-size:.85rem}
 .dm-langkah [aria-current=step]{background:#fff;color:#8a1015}
 .dm-langkah [aria-current=step] i{background:#8a1015;color:#fff}
-#demo-bar>p{margin-top:8px;margin-bottom:0}
+.dm-petunjuk{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-top:9px}
+.dm-petunjuk p{margin:0;font-size:1.02rem}
+.dm-petunjuk button{flex:none;border:0;border-radius:9px;background:#ffd978;color:#2b0b0e;font:inherit;font-weight:800;padding:9px 18px;cursor:pointer}
+.dm-pin{background:#fff;color:#8a1015;padding:1px 8px;border-radius:6px}
+.dm-satu{max-width:520px;margin:0 auto}
+.dm-satu h3{color:#8a1015;margin-bottom:10px}
+.dm-satu p{white-space:pre-line;overflow-wrap:anywhere}
+.dm-tautan{background:none;border:0;padding:0;color:#0b57a4;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;text-align:left}
+html.dm-isi header.top,html.dm-isi .songket,html.dm-isi .foot{display:none}
 #demo-isi{padding:24px 16px 48px}
 #demo-isi[hidden],main.paper[hidden]{display:none!important}
 .dm-terima{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
@@ -30,3 +38,4 @@
   #demo-bar{padding:8px 12px 10px;font-size:.9rem}
 }
 .dm-terima .hint{margin-top:10px}
+.ch-notif{display:none}

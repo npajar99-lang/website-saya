@@ -17,31 +17,54 @@ window.SELEKSI_API = 'demo:';
 const fetchAsli = window.fetch.bind(window);
 window.fetch = (u, o) => u === 'demo:' ? new Promise(ok => setTimeout(() => ok({ ok: true, json: async () => M.post(JSON.parse(o.body)) }), 120)) : fetchAsli(u, o);
 
-const LANGKAH = [
-  ['Pewawancara mengisi jam', 'Pewawancara membuka tautan pribadinya, tanpa akun dan PIN. Ketuk jam yang bisa di tiap hari, lalu tekan Simpan.'],
-  ['Peserta memilih jadwal', 'Yang bisa dipilih peserta hanya jam yang tadi diisi. Isi email, tekan Ambil, lalu "Kirim konfirmasi ke pewawancara".'],
-  ['Pewawancara dihubungi', 'Yang sampai ke pewawancara: pesan WhatsApp, undangan Google Kalender, dan email pengingat 1 jam sebelumnya.'],
-  ['Kapro/SC memantau', 'Terlihat siapa yang belum mengisi jam dan siapa yang belum memilih jadwal.']
-];
+const LANGKAH = ['SC masuk, kirim tautan', 'Pewawancara isi jam', 'Peserta masuk, pilih jadwal', 'Pewawancara dihubungi', 'Pewawancara isi notulensi', 'SC memantau'];
 const jadwalSaya = () => M.post({ act: 'data', token: M.masuk('peserta', DEMO.saya) }).jadwal;
+const tautanDemo = () => M.post({ act: 'data', token: M.masuk('panitia', 'sc') }).pewawancara[0].kunci;
+// petunjuk mengikuti apa yang sedang tampil di layar
+function petunjukDemo() {
+  const n = DEMO.langkah, d = S.d, pin = 'masukkan PIN <b class="dm-pin">DEMO</b>, lalu tekan Masuk.';
+  if (n === 0) return DEMO.pesan ? 'Pesan ini yang diterima pewawancara. Tekan tautannya.' : !d ? (S.pilih ? `Sekarang ${pin}` : S.lg === 'panitia' ? `Pilih SC, ${pin}` : `Pilih tab Panitia, lalu SC, ${pin}`) : S.tab !== 'jadwal' ? 'Buka menu Jadwal wawancara.' : 'Di baris Nur Aini, tekan "Kirim lewat WhatsApp".';
+  if (n === 1) return S.jam ? 'Ketuk jam yang bisa di tiap hari, lalu tekan Simpan. Pewawancara tidak perlu PIN.' : 'Jam sudah tersimpan dan masih bisa diubah. Tekan Lanjut.';
+  if (n === 2) return !d ? (S.pilih ? `Sekarang ${pin}` : S.lg !== 'peserta' ? 'Pilih tab Peserta.' : `Ketik <b class="dm-pin">Aisyah</b>, pilih namanya, ${pin}`) : S.tab !== 'wawancara' ? 'Buka menu Wawancara.' : d.jadwal && d.jadwal.tgl && !S.gantiJadwal ? 'Jadwal tersimpan. Tekan "Kirim konfirmasi ke pewawancara".' : 'Yang terbuka hanya jam yang tadi diisi. Pilih tanggal dan jam, isi email, lalu tekan Ambil.';
+  if (n === 3) return 'Yang sampai ke pewawancara: WhatsApp, undangan Google Kalender, dan email pengingat 1 jam sebelumnya.';
+  if (n === 4) return S.nt ? 'Isi sambil mewawancarai, lalu tekan Kirim. Pertanyaan di demo ini hanya contoh.' : !S.pwd || !S.pwd.peserta.length ? 'Belum ada peserta. Pilih jadwal dulu di langkah 3.' : S.pwd.peserta.some(p => p.isi) ? 'Notulensi terkirim. Tekan Lanjut.' : 'Pewawancara membuka tautan yang sama. Tekan "Isi notulensi".';
+  return 'Status peserta berubah sendiri. Terlihat juga siapa yang belum mengisi jam dan belum memilih jadwal.';
+}
 function gambarBar() {
   $('#demo-bar').innerHTML = `<div class="dm-atas"><b>DEMO</b><span>Data contoh, tidak masuk ke web asli</span><button type="button" data-dm="ulang">Ulangi dari awal</button></div>
-  <div class="dm-langkah">${LANGKAH.map(([n], i) => `<button type="button" data-dm="${i}" aria-current="${i === DEMO.langkah ? 'step' : 'false'}"><i>${i + 1}</i><span>${n}</span></button>`).join('')}</div><p>${LANGKAH[DEMO.langkah][1]}</p>`;
+  <div class="dm-langkah">${LANGKAH.map((n, i) => `<button type="button" data-dm="${i}" aria-label="Langkah ${i + 1}: ${n}" aria-current="${i === DEMO.langkah ? 'step' : 'false'}"><i>${i + 1}</i><span>${n}</span></button>`).join('')}</div>
+  <div class="dm-petunjuk"><p id="dm-teks" role="status"></p>${DEMO.langkah < LANGKAH.length - 1 ? `<button type="button" data-dm="${DEMO.langkah + 1}">Lanjut</button>` : ''}</div>`;
+  DEMO.teks = ''; segarkanPetunjuk();
 }
+function segarkanPetunjuk() { const t = petunjukDemo(); if (t !== DEMO.teks) { DEMO.teks = t; $('#dm-teks').innerHTML = t; } }
+setInterval(() => {
+  if ($('#dm-teks')) segarkanPetunjuk();
+  // kolom PIN langsung terlihat setelah nama dipilih, termasuk di layar laptop yang pendek
+  const p = document.querySelector('[data-f=login] [name=pin]');
+  if (!p) DEMO.pinTampil = false; else if (!DEMO.pinTampil) { DEMO.pinTampil = true; p.focus({ preventScroll: true }); p.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+}, 250);
+function halamanMasuk(peran) { S.token = ''; S.d = null; S.lg = peran; S.pilih = null; S.tab = 'beranda'; S.chat = chatBaru(); keluarFitur(); render(); }
 async function sebagai(role, id, tab) { S.token = M.masuk(role, id); S.d = null; S.chat = chatBaru(); S.tab = tab; await muat(); }
+function tampilIsi(html) { $('#demo-isi').innerHTML = html || ''; $('#demo-isi').hidden = !html; document.querySelector('main.paper').hidden = !!html; document.documentElement.classList.toggle('dm-isi', !!html); }
 async function ke(n) {
-  DEMO.langkah = n; S.nt = null; S.jam = null; S.pw = ''; S.pwd = null; S.pwGalat = ''; S.isi = null;
-  gambarBar(); $('#toast').hidden = true;
-  $('#demo-isi').hidden = n !== 2; document.querySelector('main.paper').hidden = n === 2;
-  if (n === 0) { S.pw = M.post({ act: 'data', token: M.masuk('panitia', 'sc') }).pewawancara[0].kunci; await muatPw(); }
-  if (n === 1) await sebagai('peserta', DEMO.saya, 'wawancara');
-  if (n === 2) $('#demo-isi').innerHTML = halamanTerima();
-  if (n === 3) { const j = jadwalSaya(); S.jw = j && j.tgl ? 'akan' : 'belum'; S.bukaNot = true; await sebagai('panitia', 'sc', 'jadwal'); }
-  scrollTo(0, 0);
+  Object.assign(DEMO, { langkah: n, pesan: '' });
+  Object.assign(S, { nt: null, jam: null, pw: '', pwd: null, pwGalat: '', isi: null, gantiJadwal: false, bukaNot: true });
+  $('#toast').hidden = true; tampilIsi('');
+  if (n === 0) halamanMasuk('peserta');
+  if (n === 2) halamanMasuk('peserta');
+  if (n === 1 || n === 4) { S.pw = tautanDemo(); await muatPw(); }
+  if (n === 3) tampilIsi(halamanTerima());
+  if (n === 5) { const j = jadwalSaya(); S.jw = !j || !j.tgl ? 'belum' : j.status === 'selesai' ? 'sudah' : 'akan'; await sebagai('panitia', 'sc', 'jadwal'); }
+  gambarBar(); scrollTo(0, 0);
+}
+// pesan WhatsApp yang diterima pewawancara; tautannya membuka langkah berikutnya
+function halamanPesan(teks) {
+  const isi = esc(teks).replace(/https?:\/\/\S+/, '<button type="button" class="dm-tautan" data-dm="1">https://sls2027.web.id/#pw=...</button>');
+  return `<div class="dm-satu"><h3>WhatsApp di HP pewawancara</h3><div class="dm-wa"><p>${isi}</p><small>Panitia SLS 2027</small></div></div>`;
 }
 function halamanTerima() {
   const j = jadwalSaya();
-  if (!j || !j.tgl) return '<div class="kartu"><h3>Belum ada jadwal</h3><p>Pilih jadwal dulu sebagai peserta di langkah 2.</p><button type="button" class="btn fill" data-dm="1">Ke langkah 2</button></div>';
+  if (!j || !j.tgl) return '<div class="kartu"><h3>Belum ada jadwal</h3><p>Pilih jadwal dulu sebagai peserta di langkah 3.</p><button type="button" class="btn fill" data-dm="2">Ke langkah 3</button></div>';
   const jam = j.jam.split('-'), ev = M.acara.find(e => e.judul.includes(NAMA_DEMO[0])), kunci = j.tgl + j.jam;
   // jam server tiruan dimajukan sebentar ke 1 jam sebelum wawancara supaya email pengingatnya terbit
   if (DEMO.ingat !== kunci) { const lama = M.jam.fix; M.surat.length = 0; M.jam.fix = Date.parse(`${j.tgl}T${jam[0].replace('.', ':')}:00+07:00`) - 3600e3; M.api.ingatkanWawancara(); M.jam.fix = lama; DEMO.ingat = kunci; DEMO.surat = M.surat.find(s => s.to.startsWith('pewawancara') && s.body.includes(NAMA_DEMO[0])); }
@@ -55,7 +78,12 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-dm]');
   if (b) { if (b.dataset.dm === 'ulang') return location.reload(); return jalankan(() => ke(Number(b.dataset.dm))); }
   const a = e.target.closest('a[href]'); if (!a) return;
-  if (/^https:\/\/wa\.me\//.test(a.href)) { e.preventDefault(); if (DEMO.langkah === 1) return jalankan(() => ke(2)); return toast('Di web asli, WhatsApp terbuka dengan pesan berisi tautan pribadi.'); }
+  if (/^https:\/\/wa\.me\//.test(a.href)) {
+    e.preventDefault();
+    if (S.d && S.d.me.role === 'peserta') return jalankan(() => ke(3));
+    if (!a.href.includes('wa.me/620000000001')) return toast('Di demo ini pakai Nur Aini. Di web asli, semua nama bisa dikirimi.');
+    DEMO.pesan = '1'; tampilIsi(halamanPesan(new URL(a.href).searchParams.get('text'))); return scrollTo(0, 0);
+  }
   if (/^https:\/\/meet\.google\.com\//.test(a.href)) { e.preventDefault(); toast('Di web asli, tombol ini membuka ruang Google Meet.'); }
 }, true);
 document.addEventListener('DOMContentLoaded', () => { document.querySelector('header.top').insertAdjacentHTML('beforebegin', '<div id="demo-bar"></div>'); document.querySelector('main.paper').insertAdjacentHTML('beforebegin', '<div class="wrap" id="demo-isi" hidden></div>'); jalankan(() => ke(0)); });

@@ -52,9 +52,9 @@ const Mesin = (() => {
       ContentService: { MimeType: {}, createTextOutput: s => ({ s, setMimeType() { return this; } }) }
     };
     const api = kodeServer(g), post = o => JSON.parse(api.doPost({ postData: { contents: JSON.stringify(o) } }).s);
-    lama.insertSheet('akun').rows = [['peran', 'id', 'nama', 'nagari', 'nama nagari', 'hash', 'versi', 'masuk', 'jumlah', 'aktif']].concat(akun.map(([r, i, n]) => [r, i, n, 0, '', api.hashPin_(r, i, 'DEMO2027'), 1, '', 0, 1]));
+    lama.insertSheet('akun').rows = [['peran', 'id', 'nama', 'nagari', 'nama nagari', 'hash', 'versi', 'masuk', 'jumlah', 'aktif']].concat(akun.map(([r, i, n]) => [r, i, n, 0, '', api.hashPin_(r, i, 'DEMO'), 1, '', 0, 1]));
     api.siapkan();
-    return { api, post, jam, acara, surat, masuk: (role, id) => post({ act: 'login', role, id, pin: 'DEMO2027' }).token };
+    return { api, post, jam, acara, surat, masuk: (role, id) => post({ act: 'login', role, id, pin: 'DEMO' }).token };
   };
 })();
 
