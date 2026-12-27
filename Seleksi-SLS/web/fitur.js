@@ -264,7 +264,7 @@ document.addEventListener('click', e => {
 let ingatTerakhir = '';
 function sesudahRender() {
   if (!S.d) { tutupTampil(); gambarMusik(); return; }
-  pasangAvatar(); pasangSlide();
+  pasangLmd(); pasangAvatar(); pasangSlide();
   if ($('#gl-isi')) { if (GL.isi && GL.versi === versiGaleri()) gambarGaleri(); else muatGaleri().catch(() => {}); }
 }
 function keluarFitur() { AN = anonBaru(); GL.isi = null; BK.img = null; lupakanMedia(); hentiMusik(); AV.kode = ''; }

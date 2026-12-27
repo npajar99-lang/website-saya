@@ -125,7 +125,7 @@ function berandaPeserta() {
   const depan = agenda(t).find(a => a.status !== 'lewat');
   const b = salatBerikut();
   return `${kartuMaklumat()}${d.belumAnonim ? `<div class="ds-card ds-tugas"><span>${d.belumAnonim} pesan anonim baru</span><button class="btn fill sm" data-a="tab" data-v="anonim">Buka</button></div>` : ''}${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari Nakes</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka Chat</button></div>` : ''}${d.hasil ? `<div class="ds-card ds-hasil"><h3>${d.hasil.putusan === 'lulus' ? 'Kamu Dinyatakan LOLOS' : 'Pengumuman: Belum Lolos'}</h3><p>${esc(d.hasil.pesan)}</p></div>` : ''}
-  <div class="ds-dua">${terlihat('avatar') ? kartuAvatar() : kartuSambut(d.isian ? '<button class="btn fill sm" data-a="tab" data-v="isian">Buka Isian</button>' : '')}<div class="ds-tumpuk">${kartuHitung()}${terlihat('ibadah') ? `<button class="ds-card ib-chip" data-ib="buka"><span><small>${esc(b.k.n)}</small><b>${b.nama} ${b.jam}</b></span><em id="ib-sisa">${sisaTeksSalat(b.ms)}</em></button>` : ''}</div></div>
+  ${lmTempat('tahapan', 'Lihat Tahapan Seleksi')}<div class="ds-dua">${terlihat('avatar') ? kartuAvatar() : kartuSambut(d.isian ? '<button class="btn fill sm" data-a="tab" data-v="isian">Buka Isian</button>' : '')}<div class="ds-tumpuk">${kartuHitung()}${terlihat('ibadah') ? `<button class="ds-card ib-chip" data-ib="buka"><span><small>${esc(b.k.n)}</small><b>${b.nama} ${b.jam}</b></span><em id="ib-sisa">${sisaTeksSalat(b.ms)}</em></button>` : ''}</div></div>
   ${S.push === 'aktif' ? '' : kartuNotif()}
   <div class="ds-baris4">
     ${d.isian ? kartuAngka('Isian Terkirim', `${terkirim}<span>/${sekali.length}</span>`, perlu.length ? `${perlu.length} menunggu diisi` : 'Tidak ada yang menunggu', 'isian', 'isian') : ''}
@@ -177,7 +177,7 @@ function berandaPanitia() {
   const masuk = (d.isian || []).filter(f => !f.harian).reduce((n, f) => n + f.jumlah, 0);
   const depan = agenda(t).find(a => a.status !== 'lewat');
   const lolos = d.kelola ? aktif().filter(p => d.putusan[p.id] === 'lulus').length : 0;
-  return `${kartuMaklumat()}${d.chat === 'balas' ? `${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari peserta</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka Chat</button></div>` : ''}${S.push === 'aktif' ? '' : kartuNotif()}` : ''}${d.ekspor ? '<div class="baris ft-unduh"><span></span><button class="btn sm" data-xl="pilih">Unduh Data</button></div>' : ''}<div class="ds-dua">${kartuSambut(`<button class="btn fill sm" data-a="tab" data-v="${d.isian && d.isian.length ? 'isian">Lihat Jawaban Peserta' : 'jadwal">Lihat Jadwal Wawancara'}</button>`)}${kartuHitung()}</div>
+  return `${kartuMaklumat()}${d.chat === 'balas' ? `${d.belum ? `<div class="ds-card ds-tugas"><span>${d.belum} pesan baru dari peserta</span><button class="btn fill sm" data-a="tab" data-v="chat">Buka Chat</button></div>` : ''}${S.push === 'aktif' ? '' : kartuNotif()}` : ''}${d.ekspor ? '<div class="baris ft-unduh"><span></span><button class="btn sm" data-xl="pilih">Unduh Data</button></div>' : ''}${d.isian && d.isian.length ? lmTempat('isian', 'Lihat Jawaban Peserta') : lmTempat('jadwal', 'Lihat Jadwal Wawancara')}
   <div class="ds-baris4">
     ${kartuAngka('Peserta SLS', total, total ? 'akun aktif' : 'Belum dimasukkan', 'peserta', 'peserta')}
     ${kartuAngka('Jadwal Wawancara', `${terjadwal}<span>/${total}</span>`, 'peserta terjadwal', 'jadwal', 'jadwal')}
@@ -186,10 +186,10 @@ function berandaPanitia() {
       : kartuAngka('Agenda Terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'tahapan')}
   </div>
   ${kartuPapan()}${kartuSlide()}
-  <div class="ds-dua">${kartuTimeline()}<div class="ds-tumpuk">${d.isian && d.isian.length && total ? grafikFormulir() : ''}${grafikWawancara()}</div></div>${kartuGaleri()}`;
+  <div class="ds-dua"><div class="ds-tumpuk">${kartuHitung()}${kartuTimeline()}</div><div class="ds-tumpuk">${d.isian && d.isian.length && total ? grafikFormulir() : ''}${grafikWawancara()}</div></div>${kartuGaleri()}`;
 }
 function berandaNakes() {
-  return `${kartuMaklumat()}<div class="ds-dua">${kartuTimeline()}${kartuHitung()}</div>${kartuPapan()}${kartuSlide()}${kartuGaleri()}`;
+  return `${kartuMaklumat()}${lmTempat()}<div class="ds-dua">${kartuTimeline()}${kartuHitung()}</div>${kartuPapan()}${kartuSlide()}${kartuGaleri()}`;
 }
 
 /* ---------- kerangka ---------- */
