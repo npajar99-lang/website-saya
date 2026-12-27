@@ -129,7 +129,7 @@ Setelah menempel kode, jalankan `siapkan` lagi dan setujui izin pemicu (dipakai 
 
 - **Atur tampilan** (Kapro, SC): sembunyikan atau tampilkan formulir dan menu peserta, jam pengingat amalan, dan laporan chat anonim.
 - Lebar halaman setelah masuk (menu di tepi kiri, isi selebar layar) diatur di `web/penuh.css`.
-- **Gulir foto LMD** di puncak beranda (Bandung, Aceh, Jogja) diatur di `web/lmd.js` (daftar `LMD_FOTO`: nama berkas, chapter, judul, kalimat). Fotonya di `web/lmd/`: `nama.webp` lebar 1920 dan `nama-k.webp` lebar 840 untuk HP, tanpa metadata. Folder ini publik, jadi jangan taruh foto anak-anak, foto dekat satu orang, atau nama. Membuang foto: hapus barisnya dan kedua berkasnya.
+- **Gulir foto LMD dan ILIAS** di puncak beranda diatur di `web/lmd.js`. `LMD_SET` berisi beberapa daftar foto yang berganti sendiri tiap 4 hari (tengah malam WIB) mulai 29 Des 2026; sesudah daftar terakhir kembali ke daftar pertama, jadi tambah daftar baru sebelum itu. Foto disiapkan dengan `python3 foto_lmd.py SUMBER NAMA` (lebar 1920 dan 840, tanpa metadata) ke `web/lmd/`. Folder ini publik: jangan taruh foto anak-anak, foto dekat satu orang, atau nama. ILIAS hanya foto jalan bareng, foto bareng, dan kelompok, bukan sesi presentasi.
 - **Pengumuman** dan **Galeri** (Kapro, SC, Media Marketing): pengumuman mengirim notifikasi ke semua perangkat terdaftar. Berkas maksimal 10 MB; video besar lewat tautan YouTube atau Drive. Slide beranda paling banyak 10 foto.
 - **Penilaian**: bobot tiap seleksi harus berjumlah 100%. Komponen "Amalan harian" terisi otomatis dari rata-rata poin harian. Komponen yang belum diisi dihitung 0.
 - **Unduh semua data (Excel)** di beranda: Kapro dan SC mendapat semuanya; MSDM dan Medik hanya data kesehatan dan amalan.
