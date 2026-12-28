@@ -3,7 +3,7 @@
 
 // Agenda seleksi. Tanggal tahap yang diubah panitia di menu Tahapan menggantikan tanggal bawaan di sini.
 const AGENDA = [
-  ['sosialisasi', 'Sosialisasi Seleksi LMD', '2026-12-29', '2026-12-29'],
+  ['sosialisasi', 'Sosialisasi Seleksi LMD', '2026-12-29', '2026-12-29', '20:00'],
   ['asesmen', 'Assessment Test', '2026-12-30', '2026-12-31'],
   ['wawancara', 'Wawancara', '2027-01-01', '2027-01-11'],
   ['final', 'Finalisasi dan Pengumuman Akhir SLS', '2027-01-12', '2027-01-12'],
@@ -19,20 +19,22 @@ const rentangPendek = a => a.mulai === a.selesai ? tglPendek(a.mulai) : a.mulai.
 
 function agenda(sekarang) {
   const tahap = (S.d && S.d.tahap) || [];
-  const daftar = AGENDA.map(([id, nama, mulai, selesai]) => {
+  const daftar = AGENDA.map(([id, nama, mulai, selesai, jam]) => {
     const t = tahap.find(x => x.id === id);
-    return t && t.mulai ? { id, nama: t.nama, mulai: t.mulai, selesai: t.selesai || t.mulai } : { id, nama, mulai, selesai };
+    const a = t && t.mulai ? { id, nama: t.nama, mulai: t.mulai, selesai: t.selesai || t.mulai } : { id, nama, mulai, selesai };
+    if (jam && a.mulai === mulai) a.jam = jam; // jam bawaan hanya berlaku kalau tanggalnya tidak diubah panitia
+    return a;
   });
   tahap.forEach(t => { if (t.tampil && t.mulai && !AGENDA.some(a => a[0] === t.id)) daftar.push({ id: t.id, nama: t.nama, mulai: t.mulai, selesai: t.selesai || t.mulai }); });
   daftar.forEach(a => {
-    // Jam belum ditentukan, jadi satu tahap dihitung dari 00.00 sampai 23.59 WIB.
-    a.awal = Date.parse(a.mulai + 'T00:00:00+07:00');
+    // Tahap tanpa jam dihitung dari 00.00; semua tahap berakhir 23.59 WIB.
+    a.awal = Date.parse(a.mulai + 'T' + (a.jam || '00:00') + ':00+07:00');
     a.akhir = Date.parse(a.selesai + 'T23:59:59+07:00');
     a.status = sekarang < a.awal ? 'nanti' : sekarang > a.akhir ? 'lewat' : 'kini';
   });
   return daftar.sort((a, b) => a.awal - b.awal || a.akhir - b.akhir);
 }
-const sisaHari = (a, sekarang) => { const n = nomorHari(a.mulai) - hariWib(sekarang); return n <= 1 ? 'Besok' : `H-${n}`; };
+const sisaHari = (a, sekarang) => { const n = nomorHari(a.mulai) - hariWib(sekarang); return n <= 0 ? 'Hari Ini' : n === 1 ? 'Besok' : `H-${n}`; };
 
 /* ---------- baris rapi: sakelar dan menu tiga titik ---------- */
 const sakelar = (nyala, data, nama, teks) => `<button type="button" role="switch" class="sk" aria-checked="${!!nyala}" aria-label="${esc(nama)}" data-t="${teks.join('|')}" ${data}><span>${teks[nyala ? 0 : 1]}</span><i></i></button>`;
@@ -79,7 +81,7 @@ const ikon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GARIS_
 const jamTeks = ms => new Date(ms).toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour12: false });
 function sasaran(sekarang) {
   const ag = agenda(sekarang), kini = ag.filter(a => a.status === 'kini'), depan = ag.find(a => a.status === 'nanti');
-  if (depan) return { judul: depan.nama, label: 'Menuju', ke: depan.awal, tanggal: rentangPendek(depan), kini };
+  if (depan) return { judul: depan.nama, label: 'Menuju', ke: depan.awal, tanggal: rentangPendek(depan) + (depan.jam ? ` · ${depan.jam.replace(':', '.')} WIB` : ''), kini };
   if (kini.length) { const a = kini.slice().sort((x, y) => x.akhir - y.akhir)[0]; return { judul: a.nama, label: 'Berakhir dalam', ke: a.akhir, tanggal: rentangPendek(a), kini: [] }; }
   return null;
 }

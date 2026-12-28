@@ -169,7 +169,7 @@ function vAnonim() {
     const u = AN.d && AN.d.daftar.find(x => x.utas === AN.utas), ruang = AN.utas === 'ruang';
     return `${kembali}<div class="kartu ch-kartu"><div class="baris"><h3>${ruang ? 'Ruang Bersama' : u ? esc(u.aku === 'a' ? `Ke ${u.nama}` : u.nama) : 'Pesan Anonim'}</h3>${!ruang && u && !u.tutup ? '<button type="button" class="btn sm" data-an="blokir">Tutup Percakapan</button>' : ''}</div>${ruang && AN.d ? `<p class="hint">Namamu di sini: ${esc(AN.d.ruang)}</p>` : ''}<div class="ch-isi" id="an-isi"><p class="lgnote">Memuat...</p></div>${u && u.tutup ? '<p class="hint">Percakapan ini sudah ditutup.</p>' : kotakAnonim()}</div>`;
   }
-  return `<div class="kartu ch-kartu"><h3>Chat Anonim</h3><p class="hint">Peserta lain tidak tahu siapa pengirimnya. Kalau pesan dilaporkan, Kapro dan SC bisa melihat pengirimnya.</p>
+  return `<div class="kartu ch-kartu"><h3>Chat Anonim</h3><p class="hint">Peserta lain tidak tahu siapa pengirimnya. Kalau pesan dilaporkan, Kapro, SC, dan MSDM bisa melihat pengirimnya.</p>
     <div class="search"><input type="text" id="an-cari" placeholder="Cari peserta untuk dikirimi pesan" value="${esc(AN.cari)}" autocomplete="off"></div><div id="an-hasil">${hasilCari()}</div></div><div id="an-isi"><p class="lgnote">Memuat...</p></div>`;
 }
 const hasilCari = () => !AN.hasil ? '' : AN.hasil.map(p => `<button type="button" class="ch-utas" data-an="tulis" data-id="${esc(p.id)}" data-n="${esc(p.nama)}"><b>${esc(p.nama)}</b></button>`).join('') || '<p class="hint">Nama tidak ditemukan.</p>';
@@ -194,7 +194,7 @@ document.addEventListener('click', e => {
   if (a === 'buka') return bukaAnonim(id);
   if (a === 'kembali') return bukaAnonim();
   if (a === 'tulis') { AN.baru = { id, nama: b.dataset.n }; render(); return scrollTo(0, 0); }
-  if (a === 'lapor') { if (confirm('Laporkan pesan ini ke Kapro dan SC?')) jalankan(async () => { await api('anonimLapor', { kode: id }); await muatAnonim(true); toast('Pesan dilaporkan.'); }); }
+  if (a === 'lapor') { if (confirm('Laporkan pesan ini ke Kapro, SC, dan MSDM?')) jalankan(async () => { await api('anonimLapor', { kode: id }); await muatAnonim(true); toast('Pesan dilaporkan.'); }); }
   if (a === 'blokir') { if (confirm('Tutup percakapan ini? Kalian tidak bisa saling mengirim pesan lagi di sini.')) jalankan(async () => { await api('anonimBlokir', { utas: AN.utas }); bukaAnonim(); }); }
 });
 setInterval(() => { if (S.d && S.tab === 'anonim' && S.d.me.role === 'peserta' && !S.isi && document.visibilityState === 'visible' && Date.now() - AN.akhir > 7000) muatAnonim(); }, 1000);

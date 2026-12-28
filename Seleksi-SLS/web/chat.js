@@ -97,7 +97,7 @@ function pChat() {
   <div id="ch-isi" data-jenis="utas">${daftarUtas()}</div>`;
 }
 
-/* ---------- akun Nakes (Kapro dan SC) ---------- */
+/* ---------- akun Nakes (Kapro, SC, dan MSDM) ---------- */
 function kartuNakes() {
   const d = S.d;
   if (!d.kelola || !d.nakes_akun || !d.nakes_akun.length) return ''; // hanya untuk akun Nakes terpisah yang terlanjur dibuat

@@ -1,5 +1,5 @@
 "use strict";
-/* Notulensi wawancara. Pewawancara masuk lewat tautan pribadi (#pw=...), Kapro dan SC lewat akunnya. */
+/* Notulensi wawancara. Pewawancara masuk lewat tautan pribadi (#pw=...), Kapro, SC, dan MSDM lewat akunnya. */
 
 const ses = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k) || ''; if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) { /* tanpa penyimpanan */ } return ''; };
 // tautan pribadi langsung dihapus dari bilah alamat supaya tidak terbaca saat berbagi layar
@@ -88,7 +88,7 @@ async function kirimNotulensi() {
   await (S.pw ? muatPw() : muat()); scrollTo(0, 0); toast(f.isi.hadir === 'Tidak hadir' ? 'Tersimpan: peserta tidak hadir.' : 'Notulensi terkirim. Status peserta sudah berubah.');
 }
 
-/* ---------- Kapro dan SC: membagikan tautan ---------- */
+/* ---------- Kapro, SC, dan MSDM: membagikan tautan ---------- */
 const tautanPw = p => `${location.origin}${location.pathname}#pw=${p.kunci}`;
 const barisPw = p => `<div class="br pw" data-pw="${esc(p.id)}"><div class="br-isi"><b>${esc(p.nama)}</b><small>${p.siap ? `<span>${jumlahJam(p.bisa)} jam di ${Object.keys(p.bisa).length} hari</span>` : ''}${p.tautan ? `<span class="utuh">${esc(p.tautan.replace(/^https:\/\//, '').replace(/\?.*$/, ''))}</span>` : '<em>link Gmeet belum ada</em>'}</small></div>
     <div class="br-tombol"><a class="btn sm" href="${esc(tautanPw(p))}" target="_blank" rel="noopener">Tautan Notulensi</a><button type="button" class="btn sm" data-nt="salin" data-id="${esc(p.id)}">Salin Tautan</button>${p.tautan ? `<a class="btn sm" href="${esc(p.tautan)}" target="_blank" rel="noopener">Link Gmeet</a>` : ''}</div>
@@ -136,7 +136,7 @@ document.addEventListener('click', e => {
 });
 function lembarJam() { return { nama: 'Jam Pewawancara', baris: [['Pewawancara', 'Tanggal', 'Jam yang Bisa']].concat((S.d.pewawancara || []).flatMap(p => p.siap ? S.d.tanggalWawancara.filter(t => (p.bisa || {})[t]).map(t => [p.nama, tgl(t), p.bisa[t].map(jamAwal).join(', ')]) : [[p.nama, '', 'Belum mengisi']])) }; }
 
-// tombol dan ringkasan notulensi di baris peserta, hanya untuk Kapro dan SC
+// tombol dan ringkasan notulensi di baris peserta, hanya untuk Kapro, SC, dan MSDM
 function tombolNt(id) {
   const n = S.d.notulensi; if (!S.d.kelola || !n || !n.web) return '';
   const x = n.sudah[id], ada = x || jadwalDari(id).status === 'tidak hadir';

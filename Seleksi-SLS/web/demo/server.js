@@ -66,7 +66,7 @@ const SALT = '__SALT__';               // sama dengan Forum Surau supaya PIN lam
 const RAHASIA = '__RAHASIA__';         // penanda sesi, khusus web seleksi
 const ID_SHEET_LAMA = '__ID_SHEET_LAMA__'; // Sheet Forum Surau, hanya DIBACA
 
-const PENGELOLA = ['kapro', 'sc'];     // divisi panitia yang boleh mengelola dan melihat nilai
+const PENGELOLA = ['kapro', 'sc', 'msdm'];     // divisi panitia yang boleh mengelola dan melihat nilai
 const SEHAT = ['kapro', 'sc', 'msdm', 'medik']; // yang boleh membaca hal berhubungan dengan kesehatan
 const ISIAN = ['kapro', 'sc', 'msdm']; // yang boleh melihat dan mengatur semua isian peserta
 const TAHAP_SEHAT = ['fisik', 'mcu', 'amyau'];  // tahap yang kirimannya dianggap data kesehatan
@@ -890,7 +890,7 @@ function jamPw_(p) { return { id: p.id, nama: p.nama, tanggal: tanggalWawancara_
 
 function pwJam_(b) {
   const u = pemakaiNotulensi_(b);
-  if (!u) return b.pw ? gagal_('Tautan ini sudah tidak berlaku. Minta tautan baru ke panitia.', 'pw') : gagal_('Hanya Kapro dan SC', 'izin');
+  if (!u) return b.pw ? gagal_('Tautan ini sudah tidak berlaku. Minta tautan baru ke panitia.', 'pw') : gagal_('Hanya Kapro, SC, dan MSDM', 'izin');
   return kunci_(function () {
     const id = u.p ? u.p.id : String(b.id || ''), daftar = pewawancara_(), p = daftar.filter(function (x) { return x.id === id; })[0];
     if (!p) return gagal_('Pewawancara tidak ditemukan');
@@ -1145,7 +1145,7 @@ function pwData_(b) {
 }
 function notulen_(b) {
   const u = pemakaiNotulensi_(b), id = String(b.id || '');
-  if (!u) return b.pw ? gagal_('Tautan ini sudah tidak berlaku. Minta tautan baru ke panitia.', 'pw') : gagal_('Hanya Kapro dan SC', 'izin');
+  if (!u) return b.pw ? gagal_('Tautan ini sudah tidak berlaku. Minta tautan baru ke panitia.', 'pw') : gagal_('Hanya Kapro, SC, dan MSDM', 'izin');
   const a = akun_()['peserta|' + id];
   if (!a || !a.a || (u.p && !pesertaPw_(u.p)[id])) return gagal_('Peserta ini tidak ada di daftarmu', 'izin');
   if (b.act === 'notulenKirim') return kirimNotulensi_(u, a, b);
@@ -1583,7 +1583,7 @@ function bobotSimpan_(b) {
   return kunci_(function () { simpanAtur_('bobot', out); return { ok: true }; });
 }
 
-const PENGUNGGAH = ['kapro', 'sc', 'mediamarketing'];
+const PENGUNGGAH = ['kapro', 'sc', 'msdm', 'mediamarketing'];
 const JENIS_MEDIA = { jpg: 'foto', jpeg: 'foto', png: 'foto', webp: 'foto', mp4: 'video', mov: 'video', pdf: 'pdf' };
 const MAKS_SLIDE = 10;
 function unggahBoleh_(a) { return a.r === 'panitia' && PENGUNGGAH.indexOf(a.i) >= 0; }
@@ -1867,7 +1867,7 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 16 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 17 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
@@ -1899,9 +1899,9 @@ function doPost(e) {
     }
     if (act === 'ekspor') return out_(ekspor_(a, b));
     const unggahan = { galeriTambah: galeriTambah_, galeriHapus: galeriHapus_, maklumat: maklumat_, maklumatHapus: maklumatHapus_ };
-    if (Object.prototype.hasOwnProperty.call(unggahan, act)) return out_(unggahBoleh_(a) ? unggahan[act](a, b) : gagal_('Hanya Kapro, SC, dan Media Marketing', 'izin'));
+    if (Object.prototype.hasOwnProperty.call(unggahan, act)) return out_(unggahBoleh_(a) ? unggahan[act](a, b) : gagal_('Hanya Kapro, SC, MSDM, dan Media Marketing', 'izin'));
 
-    if (a.r !== 'panitia' || PENGELOLA.indexOf(a.i) < 0) return out_(gagal_('Hanya Kapro dan SC', 'izin'));
+    if (a.r !== 'panitia' || PENGELOLA.indexOf(a.i) < 0) return out_(gagal_('Hanya Kapro, SC, dan MSDM', 'izin'));
     if (act === 'resetPanitia') return out_(resetPanitia_(a, b));
     if (act === 'nakes') return out_(nakesAkun_(b));
     if (act === 'impor') return out_(impor_(b));

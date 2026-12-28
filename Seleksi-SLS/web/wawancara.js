@@ -1,5 +1,5 @@
 "use strict";
-/* Jadwal wawancara: peserta memilih tanggal dan jam sendiri; Kapro dan SC mengatur pewawancara. */
+/* Jadwal wawancara: peserta memilih tanggal dan jam sendiri; Kapro, SC, dan MSDM mengatur pewawancara. */
 
 const jamSlot = j => `${String(j).padStart(2, '0')}.00–${String(j + 1).padStart(2, '0')}.00`;
 const hariPendek = s => HARI[new Date(s + 'T00:00:00Z').getUTCDay()].slice(0, 3);
@@ -48,7 +48,7 @@ function sWawancara() {
   return kartu + `<div class="kartu"><h3>${ada ? 'Ganti Jadwal' : 'Pilih Jadwal Wawancara'}</h3>${pemilihJadwal(s)}</div>`;
 }
 
-/* ---------- Kapro dan SC ---------- */
+/* ---------- Kapro, SC, dan MSDM ---------- */
 function statusKalender(k, daftar) {
   if (!k) return '';
   const kurang = daftar.filter(p => p.aktif && !p.email).map(p => p.nama), catatan = [];
