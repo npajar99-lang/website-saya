@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '47';
+const VERSI = '48';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -12,7 +12,7 @@ async function cekVersi() {
   cekVersiW = Date.now();
   try {
     const m = /data-versi="(\d+)"/.exec(await (await fetch(`${location.pathname}?cek=${cekVersiW}`, { cache: 'no-store' })).text());
-    const sibuk = S.isi || S.nt || S.jam || S.am && S.tab === 'amalan' || document.querySelector('#dlg,#tampil') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
+    const sibuk = S.isi || S.nt || S.jam || S.am && tabAm() || document.querySelector('#dlg,#tampil') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
     if (m && Number(m[1]) > Number(VERSI) && !sibuk && !location.search.includes('segar=' + m[1])) location.replace(`${location.pathname}?segar=${m[1]}${location.hash}`);
   } catch (e) { /* sedang luring: coba lagi nanti */ }
 }
@@ -164,7 +164,7 @@ function kartuIsian(f) {
     status = f.terkirim ? `Sudah dikirim ${esc(waktu(f.terkirim))}` : f.mulai ? (f.sisa > 0 ? `Sedang berjalan, sisa ${Math.ceil(f.sisa / 60)} menit` : 'Waktu pengerjaan habis') : f.buka ? 'Belum dikerjakan' : 'Belum dibuka';
     if (!f.terkirim && (f.mulai || f.buka)) tombol = f.mulai ? 'Lanjutkan' : 'Mulai';
   } else if (f.harian) {
-    status = `${f.terkirim ? 'Hari ini sudah diisi' : f.buka ? 'Hari ini belum diisi' : 'Ditutup'}${f.hari ? ` · ${f.hari} hari terisi` : ''}`;
+    status = `${f.terkirim ? 'Hari ini sudah diisi' : f.buka ? 'Hari ini belum diisi' : ketTutup(f)}${f.hari ? ` · ${f.hari} hari terisi` : ''}`;
     if (f.buka) tombol = f.terkirim ? 'Ubah Isian Hari Ini' : 'Isi untuk Hari Ini';
   } else {
     status = f.terkirim ? `Sudah dikirim ${esc(waktu(f.terkirim))}` : f.buka ? 'Belum diisi' : 'Belum dibuka';
@@ -174,7 +174,7 @@ function kartuIsian(f) {
 }
 async function bukaIsian(id, siap) {
   const f = S.d.isian.find(x => x.id === id);
-  if (f.harian) { S.tab = 'amalan'; S.am = null; render(); scrollTo(0, 0); return muatAmalan(); }
+  if (f.harian) { S.amId = f.id === 'pfisik' ? f.id : ''; S.tab = S.amId || 'amalan'; S.am = null; render(); scrollTo(0, 0); return muatAmalan(); }
   if (f.maksKeluar && !siap) return tanyaUjian(f);
   if (f.menit && !f.mulai && !f.maksKeluar && !confirm(`Waktu ${f.menit} menit mulai berjalan sekarang dan tidak bisa dihentikan. Mulai?`)) return;
   const j = await api(f.menit && !f.mulai ? 'mulai' : 'formulir', { form: id });
@@ -307,7 +307,7 @@ function pIsian() {
   if (S.rekap) return pRekap();
   const d = S.d, tutup = d.aturSembunyi ? d.aturSembunyi.form : d.sembunyiForm || {}, atur = d.aturSembunyi || d.sembunyiForm;
   const total = aktif().length;
-  return `<div class="kartu br-daftar">${d.isian.map(f => `<div class="br" data-form="${esc(f.id)}"><div class="br-isi"><b>${esc(f.nama)}</b><small><span class="ds-bar"><i style="width:${total ? Math.min(100, f.jumlah / total * 100) : 0}%"></i></span>${f.jumlah} dari ${total} mengirim${f.harian ? ' hari ini' : ''}${tutup[f.id] ? '<em>disembunyikan</em>' : ''}</small></div>
+  return `<div class="kartu br-daftar">${d.isian.map(f => `<div class="br" data-form="${esc(f.id)}"><div class="br-isi"><b>${esc(f.nama)}</b>${f.dari ? `<small>${periode(f)}</small>` : ''}<small><span class="ds-bar"><i style="width:${total ? Math.min(100, f.jumlah / total * 100) : 0}%"></i></span>${f.jumlah} dari ${total} mengirim${f.harian ? ' hari ini' : ''}${tutup[f.id] ? '<em>disembunyikan</em>' : ''}</small></div>
     ${kelolaIsi() ? sakelar(f.buka, `data-a="bukaform" data-id="${esc(f.id)}" data-v="${f.buka ? 0 : 1}"`, `${f.nama} dibuka untuk peserta`, ['Dibuka', 'Ditutup']) : `<span class="br-status">${f.buka ? 'Dibuka' : 'Ditutup'}</span>`}
     <button class="btn sm" data-a="rekap" data-id="${esc(f.id)}">Lihat Jawaban</button>
     ${menuLain(`<button type="button" data-xl="f:${esc(f.id)}">Unduh Excel</button>${f.berkas && f.jumlah ? `<button type="button" data-bk="f:${esc(f.id)}">Unduh Semua Berkas (ZIP)</button>` : ''}${kelolaIsi() && atur ? `<button type="button" data-ft="sembunyi" data-j="form" data-id="${esc(f.id)}" data-v="${tutup[f.id] ? 0 : 1}">${tutup[f.id] ? 'Tampilkan ke Peserta' : 'Sembunyikan dari Peserta'}</button>` : ''}`, f.nama)}</div>`).join('')}</div>`;
@@ -341,7 +341,8 @@ function sTahapan() {
 function vPeserta() {
   const d = S.d, perlu = (d.isian || []).filter(f => !f.terkirim && (f.menit && f.mulai ? f.sisa > 0 : f.buka) && !sudahTutup(f)).length;
   const menu = [['beranda', 'Beranda', berandaPeserta]]
-    .concat(jenisHarian() && terlihat('amalan') ? [['amalan', 'Amalan Harian', vAmalan]] : [])
+    .concat(harianAda().length && terlihat('amalan') ? [['amalan', terpisah() ? 'Amalan Yaumi' : 'Amalan Harian', vAmalan]] : [])
+    .concat(terpisah() && terlihat('pfisik') ? [['pfisik', 'Pembiasaan Fisik', vAmalan]] : [])
     .concat(d.isian ? [['isian', 'Isian', sIsian, perlu]] : [])
     .concat(terlihat('wawancara') ? [['wawancara', 'Wawancara', sWawancara]] : [])
     .concat(d.chat && terlihat('chat') ? [['chat', 'Chat Nakes', sChat, d.belum || 0]] : [])
@@ -526,7 +527,7 @@ document.addEventListener('click', e => {
   if (a === 'gantinama') { S.pilih = null; return render(); }
   if (a === 'keluar') return keluar();
   if (a === 'segarkan') return jalankan(async () => { await muat(); toast('Data terbaru dimuat.'); });
-  if (a === 'tab' && v === 'amalan') return bukaAmalan();
+  if (a === 'tab' && (v === 'amalan' || v === 'pfisik')) return bukaAmalan(v);
   if (a === 'tab' && v === 'chat') return bukaChat();
   if (a === 'tab' && v === 'anonim') return bukaAnonim();
   if (a === 'tab') { S.tab = v; S.cari = ''; S.rekap = null; render(); scrollTo(0, 0); return ['beranda', 'jadwal', 'kiriman', 'isian', 'info', 'galeri', 'nilai', 'tampilan'].includes(v) ? segarkanDiam() : undefined; }

@@ -58,6 +58,7 @@ const GARIS_IKON = {
   beranda: 'M4 11 12 4l8 7M6 10v10h12V10',
   isian: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
   amalan: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5zM16 5l1 2 2 1-2 1-1 2-1-2-2-1 2-1z',
+  pfisik: 'M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10',
   wawancara: 'M5 5h14v10H10l-4 4v-4H5zM9 10h.01M12 10h.01M15 10h.01',
   tahapan: 'M6 21V4h11l-2 4 2 4H6',
   chat: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.600-7 10-7 10zM9 11h2l1-2 1.500 4 1-2h1',
@@ -132,7 +133,7 @@ function berandaPeserta() {
   ${S.push === 'aktif' ? '' : kartuNotif()}
   <div class="ds-baris4">
     ${d.isian ? kartuAngka('Isian Terkirim', `${terkirim}<span>/${sekali.length}</span>`, perlu.length ? `${perlu.length} menunggu diisi` : 'Tidak ada yang menunggu', 'isian', 'isian') : ''}
-    ${harian && terlihat('amalan') ? kartuAngka('Amalan Harian', `${harian.hari || 0}<span> hari</span>`, harian.terkirim ? 'Hari ini sudah diisi' : harian.buka ? 'Hari ini belum diisi' : 'Ditutup', 'amalan', 'amalan') : ''}
+    ${harian && terlihat('amalan') ? kartuAngka(terpisah() ? 'Amalan Yaumi' : 'Amalan Harian', `${harian.hari || 0}<span> hari</span>`, harian.terkirim ? 'Hari ini sudah diisi' : harian.buka ? 'Hari ini belum diisi' : ketTutup(harian), 'amalan', 'amalan') : ''}
     ${!terlihat('wawancara') ? '' : kartuAngka('Wawancara', j && j.tgl ? tglPendek(j.tgl) : '–', j && j.tgl ? `${esc(j.jam) || 'jam menyusul'}${j.pw ? ' · ' + esc(j.pw) : ''}` : 'Jadwal menyusul', 'wawancara', 'wawancara')}
     ${kartuAngka('Agenda Terdekat', depan ? (depan.status === 'kini' ? 'Kini' : sisaHari(depan, t)) : '✓', depan ? esc(depan.nama) : 'Semua selesai', 'jadwal', 'tahapan')}
   </div>

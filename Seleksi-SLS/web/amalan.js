@@ -27,13 +27,25 @@ function poinHari(butir, data) {
 }
 
 const sudahTutup = f => !!f.harian && !!f.batas && jamTeks(Date.now()).slice(0, 5) > f.batas; // isian hari ini sudah lewat batas jam
-const jenisHarian = () => (S.d && S.d.isian || []).find(f => f.harian);
+const harianAda = () => (S.d && S.d.isian || []).filter(f => f.harian);
+// S.amId: 'pfisik' untuk menu Pembiasaan Fisik; selain itu formulir harian pertama (Amalan Yaumi)
+const jenisHarian = () => harianAda().find(f => f.id === S.amId) || harianAda()[0];
+const tabAm = () => S.tab === 'amalan' || S.tab === 'pfisik';
+const terpisah = () => harianAda().some(f => f.id === 'pfisik');
+const tglPanjang = s => new Date(s + 'T00:00:00+07:00').toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' });
+const periode = f => f.dari ? `${tglPanjang(f.dari)} – ${tglPanjang(f.sampai)}` : '';
+// keterangan saat formulirnya tidak bisa diisi: belum mulai, sudah selesai, atau ditutup panitia
+function ketTutup(f) {
+  const h = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+  return f.dari && h < f.dari ? `Mulai ${tglPanjang(f.dari)}` : f.sampai && h > f.sampai ? 'Sudah selesai' : 'Ditutup';
+}
 const hariIso = n => new Date(n * HARI_MS).toISOString().slice(0, 10);
-const kunciAm = () => `sls_draf_${S.d.me.id}_amyau_${S.am.kunci}`;
+const kunciAm = () => `sls_draf_${S.d.me.id}_${S.am.form}_${S.am.kunci}`;
 const lewatBatas = () => !!S.am.batas && jamTeks(Date.now()).slice(0, 5) > S.am.batas;
 async function muatAmalan() {
-  const f = jenisHarian(); if (!f) return;
+  const f = jenisHarian(); if (!f || !f.buka) return render();
   const j = await api('formulir', { form: f.id });
+  if (jenisHarian().id !== f.id) return; // sudah pindah menu
   const am = { form: f.id, butir: j.butir, kunci: j.kunci, batas: j.batas || '', terkirim: j.terkirim, riwayat: j.riwayat || [], lihat: j.kunci };
   am.hariAlat = hariWib(Date.now());
   S.am = am;
@@ -44,9 +56,14 @@ async function muatAmalan() {
   // pilihan Putra/Putri diingat dari hari sebelumnya
   const lama = am.riwayat.slice().reverse().find(r => r.data.jk);
   if (!am.jawab.jk && lama) am.jawab.jk = lama.data.jk;
+  if (!am.jawab.jk && S.d.me.jk) am.jawab.jk = S.d.me.jk === 'P' ? 'Putri' : 'Putra';
   render();
 }
-function bukaAmalan() { S.tab = 'amalan'; S.am = null; render(); scrollTo(0, 0); return jalankan(muatAmalan); }
+function bukaAmalan(tab = 'amalan') {
+  S.tab = tab; S.amId = tab === 'pfisik' ? 'pfisik' : ''; S.am = null; render(); scrollTo(0, 0);
+  const f = jenisHarian();
+  return f && f.buka ? jalankan(muatAmalan) : segarkanDiam();
+}
 
 /* ---------- tampilan ---------- */
 function cincinPoin(p, mx) {
@@ -112,8 +129,9 @@ function hariLama() {
   ${a.butir.filter(q => q.t !== 'bagian' && tampilSoal(q, r.data)).map(q => `<div class="jawab"><small>${esc(q.q)}</small><p>${isiJawaban(q, r.data[q.id], r.data)}</p></div>`).join('')}</section>`;
 }
 function vAmalan() {
-  const a = S.am;
-  if (!a) return '<p class="lgnote">Memuat amalan harian... Kalau tidak muncul, formulirnya sedang ditutup panitia.</p>';
+  const f = jenisHarian(), a = S.am && f && S.am.form === f.id ? S.am : null, fisik = f && f.id === 'pfisik';
+  if (f && !f.buka) return `<section class="ds-card ds-tengah"><h3>${esc(ketTutup(f))}</h3><p>${f.dari ? `${esc(f.nama)} diisi setiap hari, ${periode(f)}.` : 'Formulir ini sedang ditutup panitia.'}</p></section>`;
+  if (!a) return '<p class="lgnote">Memuat... Kalau tidak muncul, formulirnya sedang ditutup panitia.</p>';
   const P = poinHari(a.butir, a.jawab), tutup = lewatBatas(), hariIni = a.lihat === a.kunci;
   let isi = '', buka = false;
   a.butir.forEach(q => {
@@ -126,8 +144,8 @@ function vAmalan() {
   return `<div class="ds-dua"><section class="ds-card"><div class="ds-judul"><h3>${tgl(a.kunci)}</h3><small>${a.batas ? (tutup ? `Sudah ditutup pukul ${a.batas.replace(':', '.')} WIB` : `Batas hari ini pukul ${a.batas.replace(':', '.')} WIB`) : ''}</small></div>
       ${kalenderAmalan()}<p class="am-ringkas"><b>${a.riwayat.length}</b> hari terisi · <b>${beruntun()}</b> hari beruntun${a.terkirim ? ' · hari ini sudah dikirim' : ''}</p></section>
     <section class="ds-card ds-tengah"><h3>Poin ${hariIni ? 'Hari Ini' : 'Isianmu Hari Ini'}</h3><div id="am-poin">${cincinPoin(P.p, P.mx)}</div><p>2 poin sesuai target, 1 poin kurang dari target</p></section></div>
-  ${hariIni ? `<div class="am-isi">${isi}<button class="btn fill am-kirim" data-a="am-simpan"${tutup ? ' disabled' : ''}>${a.terkirim ? 'Perbarui Isian Hari Ini' : 'Kirim Amalan Hari Ini'}</button>
-    <p class="hint">Isianmu dibaca Kapro, SC, MSDM, dan Medik. Nama dan total poinmu tampil di papan amalan.</p></div>` : hariLama()}`;
+  ${hariIni ? `<div class="am-isi">${isi}<button class="btn fill am-kirim" data-a="am-simpan"${tutup ? ' disabled' : ''}>${a.terkirim ? 'Perbarui Isian Hari Ini' : fisik ? 'Kirim Pembiasaan Hari Ini' : 'Kirim Amalan Hari Ini'}</button>
+    <p class="hint">${f.dari ? `Masa isian ${periode(f)}. ` : ''}Isianmu dibaca Kapro, SC, MSDM, dan Medik.${fisik ? '' : ' Nama dan total poinmu tampil di papan amalan.'}</p></div>` : hariLama()}`;
 }
 
 /* ---------- mengisi ---------- */
@@ -167,7 +185,7 @@ async function kirimAmalan() {
   try { await api('isi', { form: a.form, kunci: a.kunci, jawaban: data }); }
   catch (e) { if (e.soal) tandaiAm(e.soal); throw e; }
   simpan(kunciAm(), null);
-  await Promise.all([muat(), muatAmalan()]); scrollTo(0, 0); toast('Amalan hari ini terkirim.'); bunyikan('terkirim');
+  await Promise.all([muat(), muatAmalan()]); scrollTo(0, 0); toast(a.form === 'pfisik' ? 'Pembiasaan fisik hari ini terkirim.' : 'Amalan hari ini terkirim.'); bunyikan('terkirim');
 }
 function tandaiAm(id) {
   const k = document.querySelector(`[data-am="${id}"]`);
@@ -226,7 +244,7 @@ function gpsSelesai() {
 setInterval(() => {
   if (!S.d) { if (G.on) gpsHenti(); SW.id = ''; return; }
   // ganti hari atau lewat batas jam saat halaman masih terbuka
-  if (S.tab === 'amalan' && S.am && !sibuk) {
+  if (tabAm() && S.am && !sibuk) {
     if (hariWib(Date.now()) !== S.am.hariAlat) { S.am = null; render(); jalankan(muatAmalan); return; }
     if (lewatBatas() !== S.am.tutup) { S.am.tutup = lewatBatas(); render(); }
   }

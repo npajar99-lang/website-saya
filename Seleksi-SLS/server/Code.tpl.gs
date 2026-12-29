@@ -359,7 +359,9 @@ function hariIni_() { return new Date(Date.now() + 7 * 3600000).toISOString().sl
 function jamKini_() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); } // WIB
 // Pertanyaan bersyarat: hanya berlaku bila jawaban pertanyaan sebelumnya cocok.
 function tampil_(q, data) { if (!q.bila) return true; const v = data[q.bila.s] || ''; return q.bila.bukan ? v !== q.bila.v : v === q.bila.v; }
-function bukaForm_(f, atur) { atur = atur || atur_('buka', {}); return Object.prototype.hasOwnProperty.call(atur, f.id) ? !!atur[f.id] : !!f.buka; }
+// formulir bertanggal (dari–sampai) hanya terbuka di rentang itu
+function dalamTanggal_(f) { const h = hariIni_(); return (!f.dari || h >= f.dari) && (!f.sampai || h <= f.sampai); }
+function bukaForm_(f, atur) { if (!dalamTanggal_(f)) return false; atur = atur || atur_('buka', {}); return Object.prototype.hasOwnProperty.call(atur, f.id) ? !!atur[f.id] : !!f.buka; }
 function jumlahSoal_(f) { return f.butir.filter(function (q) { return q.t !== 'bagian'; }).length; }
 // Kolom data (jawaban) tidak ikut dibaca saat hanya mencari baris, supaya ringan.
 function indeks_() { const s = tab_('jawaban'), n = s.getLastRow(); return n < 2 ? [] : s.getRange(2, 1, n - 1, 7).getDisplayValues(); }
@@ -389,7 +391,7 @@ function isianPeserta_(a) {
     if (f.menit && r && !r[6]) o.sisa = Math.max(0, sisaDetik_(f, r[5]));
     if (f.harian) {
       const kemarin = new Date(Date.parse(hari) - 864e5).toISOString().slice(0, 10), terisi = milik.filter(function (x) { return x[3] === f.id && x[6]; });
-      o.hari = terisi.length; o.kemarin = terisi.some(function (x) { return x[4] === kemarin; }); o.batas = f.batas || '';
+      o.hari = terisi.length; o.kemarin = terisi.some(function (x) { return x[4] === kemarin; }); o.batas = f.batas || ''; o.dari = f.dari || ''; o.sampai = f.sampai || '';
     }
     return o;
   });
@@ -398,7 +400,7 @@ function isianPanitia_(a) {
   const idx = indeks_(), atur = atur_('buka', {}), hari = hariIni_();
   return FORMULIR.filter(function (f) { return bolehIsian_(a, f); }).map(function (f) {
     const kunci = f.harian ? hari : '';
-    return { id: f.id, nama: f.nama, sehat: !!f.sehat, buka: bukaForm_(f, atur), harian: !!f.harian, menit: f.menit || 0, soal: jumlahSoal_(f), berkas: f.butir.some(function (q) { return q.t === 'berkas'; }),
+    return { id: f.id, nama: f.nama, sehat: !!f.sehat, buka: bukaForm_(f, atur), dari: f.dari || '', sampai: f.sampai || '', harian: !!f.harian, menit: f.menit || 0, soal: jumlahSoal_(f), berkas: f.butir.some(function (q) { return q.t === 'berkas'; }),
       jumlah: idx.filter(function (r) { return r[3] === f.id && r[4] === kunci && r[6]; }).length };
   });
 }
@@ -543,7 +545,7 @@ function isi_(a, b) {
     const waktu = new Date().toISOString();
     tulisBaris_(ada ? ada.baris : tab_('jawaban').getLastRow() + 1,
       [ada ? ada.r[0] : Utilities.getUuid(), a.i, a.n, f.id, kunci, ada ? ada.r[5] : '', waktu, isi]);
-    if (f.harian) catatPoin_(a.i, a.n, kunci, skorHari_(f.butir, data));
+    if (f === formHarian_()) catatPoin_(a.i, a.n, kunci, skorHari_(f.butir, data));
     // berkas lama yang sudah diganti dibuang
     const dipakai = {};
     Object.keys(data).forEach(function (k) { if (data[k] && data[k].kode) dipakai[data[k].kode] = 1; });
@@ -579,7 +581,7 @@ function hapusIsian_(b) {
     const ada = cariJawaban_(id, f.id, kunci);
     if (!ada) return gagal_('Isian tidak ditemukan');
     tab_('jawaban').deleteRow(ada.baris);
-    if (f.harian) catatPoin_(id, '', kunci, null);
+    if (f === formHarian_()) catatPoin_(id, '', kunci, null);
     if (!f.harian) {
       const rows = baca_('kiriman'), sisa = rows.filter(function (r) { const x = r[1] === id && r[3] === 'f-' + f.id; if (x) buang_(r[5]); return !x; });
       if (sisa.length !== rows.length) tulis_('kiriman', sisa);
@@ -1352,7 +1354,7 @@ function beriTahu_(akun, isi) {
 
 function pushApa_(b) {
   const r = baca_('push').filter(function (x) { return x[1] === String(b.endpoint || ''); })[0], i = r ? urai_(r[3]) : {};
-  if (i.j === 'amalan') return { ok: true, teks: 'Amalan yaumi hari ini belum diisi.' + (i.b ? ' Batasnya pukul ' + i.b.replace(':', '.') + ' WIB.' : ''), tab: 'amalan' };
+  if (i.j === 'amalan') return { ok: true, teks: 'Isian amalan hari ini belum diisi lengkap.' + (i.b ? ' Batasnya pukul ' + i.b.replace(':', '.') + ' WIB.' : ''), tab: 'amalan' };
   if (i.j === 'wawancara') return { ok: true, teks: 'Wawancaramu ' + (i.l || '1 jam') + ' lagi, pukul ' + i.t + ' WIB.', tab: 'wawancara' };
   if (i.j === 'maklumat') return { ok: true, teks: 'Pengumuman: ' + i.t, tab: 'beranda' };
   if (i.j === 'anonim') return { ok: true, teks: 'Ada pesan anonim baru.', tab: 'anonim' };
@@ -1489,9 +1491,10 @@ function susunPoin_() {
 function papanSemua_() {
   const c = CacheService.getScriptCache(), ada = c.get('papan');
   if (ada) return JSON.parse(ada);
-  const m = {}, akun = akun_(), kini = hariIni_();
+  const f = formHarian_() || {}, m = {}, akun = akun_(), hari = hariIni_(), kini = f.sampai && hari > f.sampai ? f.sampai : hari;
   let awal = kini;
   baca_('poin').forEach(function (r) {
+    if ((f.dari && r[2] < f.dari) || (f.sampai && r[2] > f.sampai)) return; // di luar masa amalan tidak dihitung
     const a = akun['peserta|' + r[0]];
     if (r[2] < awal) awal = r[2];
     if (!a || !a.a) return;
@@ -1517,7 +1520,7 @@ function papan_(a) {
 
 // ---------- yang disembunyikan dari peserta ----------
 const SEMBUNYI_AWAL = { form: { komitmen: true }, menu: {} };
-const MENU_PESERTA = ['amalan', 'wawancara', 'chat', 'anonim', 'galeri', 'ibadah', 'bingkai', 'tahapan', 'papan', 'avatar'];
+const MENU_PESERTA = ['amalan', 'pfisik', 'wawancara', 'chat', 'anonim', 'galeri', 'ibadah', 'bingkai', 'tahapan', 'papan', 'avatar'];
 function sembunyi_() {
   const s = atur_('sembunyi', null) || {};
   return { form: Object.assign({}, SEMBUNYI_AWAL.form, s.form), menu: Object.assign({}, SEMBUNYI_AWAL.menu, s.menu) };
@@ -1788,14 +1791,15 @@ function anonimTindak_(b) {
 // ---------- pengingat amalan harian (dijalankan pemicu tiap jam, jadi tetap masuk walau web ditutup) ----------
 const PENGINGAT_AWAL = { aktif: true, jam: [5, 16, 20] };
 function ingatkanAmalan() {
-  const p = atur_('pengingat', PENGINGAT_AWAL), jam = Number(jamKini_().slice(0, 2)), hari = hariIni_(), f = formHarian_();
-  if (!f || !p.aktif || p.jam.indexOf(jam) < 0 || !siap_(f) || (f.batas && jamKini_() > f.batas)) return 0;
+  const p = atur_('pengingat', PENGINGAT_AWAL), jam = Number(jamKini_().slice(0, 2)), hari = hariIni_();
+  const buka = FORMULIR.filter(function (x) { return x.harian && siap_(x) && !(x.batas && jamKini_() > x.batas); }), f = buka[0];
+  if (!f || !p.aktif || p.jam.indexOf(jam) < 0) return 0;
   const c = CacheService.getScriptCache(), tanda = 'ingat|' + hari + '|' + jam;
   if (c.get(tanda)) return 0; // satu kali saja untuk tiap jam
   c.put(tanda, '1', 7200);
   const sudah = {}, akun = akun_();
-  indeks_().forEach(function (r) { if (r[3] === f.id && r[4] === hari && r[6]) sudah['peserta|' + r[1]] = 1; });
-  return beriTahu_(Object.keys(akun).filter(function (k) { return akun[k].r === 'peserta' && akun[k].a && !sudah[k]; }), { j: 'amalan', b: f.batas || '' }).length;
+  indeks_().forEach(function (r) { if (r[4] === hari && r[6] && buka.some(function (x) { return x.id === r[3]; })) sudah['peserta|' + r[1]] = (sudah['peserta|' + r[1]] || 0) + 1; });
+  return beriTahu_(Object.keys(akun).filter(function (k) { return akun[k].r === 'peserta' && akun[k].a && (sudah[k] || 0) < buka.length; }), { j: 'amalan', b: f.batas || '' }).length;
 }
 function pasangPengingat_() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (['ingatkanAmalan', 'ingatkanWawancara'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
@@ -1832,7 +1836,7 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 19 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 20 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');

@@ -359,6 +359,20 @@ e.clock.fix = Date.parse('2026-12-28T09:20:00Z'); // 16.20 WIB
 cek('hanya yang belum mengisi diingatkan', e.api.ingatkanAmalan() === 1 && e.push.kiriman[0].url === ep('m2'));
 cek('satu kali tiap jam', e.api.ingatkanAmalan() === 0);
 cek('teks notifikasi sesuai jenis', /belum diisi.*22\.00/.test(Q({ act: 'pushApa', endpoint: ep('m2') }).teks) && Q({ act: 'pushApa', endpoint: 'x' }).ok);
+{
+  const f = e.api.formHarian_(), lama = [f.dari, f.sampai], jamLama = e.clock.fix;
+  e.clock.fix = Date.parse('2026-12-29T03:00:00Z');
+  f.dari = '2026-12-30'; f.sampai = '2027-01-28';
+  cek('sebelum tanggal mulai, formulir tertutup', e.api.siap_(f) === false);
+  e.clock.fix = Date.parse('2026-12-30T03:00:00Z');
+  cek('di tanggal mulai, formulir terbuka', e.api.siap_(f) === true);
+  e.clock.fix = Date.parse('2027-01-29T03:00:00Z');
+  cek('sesudah tanggal akhir, formulir tertutup lagi', e.api.siap_(f) === false);
+  e.cache.delete('papan');
+  f.dari = '2030-01-01'; f.sampai = '2030-01-02';
+  cek('isian di luar masa amalan tidak masuk papan', e.api.papanSemua_().length === 0);
+  [f.dari, f.sampai] = lama; e.clock.fix = jamLama; e.cache.delete('papan');
+}
 cek('atur pengingat', Q({ act: 'pengingat', token: sc, aktif: true, jam: [] }).ok === false && Q({ act: 'pengingat', token: sc, aktif: true, jam: [18, 99, 18] }).ok && Q({ act: 'data', token: sc }).pengingat.jam.join() === '18' && Q({ act: 'pengingat', token: m1, aktif: false }).err === 'izin');
 // galeri
 const b64 = s => Buffer.from(s).toString('base64'), mini = 'data:image/jpeg;base64,' + b64('kecil');

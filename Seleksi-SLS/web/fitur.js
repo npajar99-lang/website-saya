@@ -217,7 +217,7 @@ function pMaklumat() {
     <label>Lampiran Foto, Video, atau PDF (boleh kosong)<input type="file" name="berkas" accept="image/*,video/mp4,video/quicktime,.pdf"></label><button class="btn fill">Tampilkan dan Beri Tahu Semua</button></form>
   ${(S.d.maklumat || []).map(m => `<div class="kartu mk-daftar">${isiMaklumat(m)}<button class="btn sm" data-ft="mkhapus" data-id="${esc(m.kode)}">Hapus</button></div>`).join('')}`;
 }
-const MENU_ATUR = [['amalan', 'Amalan Harian'], ['wawancara', 'Wawancara'], ['chat', 'Chat Nakes'], ['anonim', 'Chat Anonim'], ['galeri', 'Galeri'], ['ibadah', 'Ibadah'], ['bingkai', 'Bingkai Foto'], ['tahapan', 'Tahapan'], ['papan', 'Papan Amalan'], ['avatar', 'Avatar']];
+const MENU_ATUR = [['amalan', 'Amalan Yaumi'], ['pfisik', 'Pembiasaan Fisik'], ['wawancara', 'Wawancara'], ['chat', 'Chat Nakes'], ['anonim', 'Chat Anonim'], ['galeri', 'Galeri'], ['ibadah', 'Ibadah'], ['bingkai', 'Bingkai Foto'], ['tahapan', 'Tahapan'], ['papan', 'Papan Amalan'], ['avatar', 'Avatar']];
 function pTampilan() {
   const a = S.d.aturSembunyi, p = S.d.pengingat, l = S.d.laporanAnonim || [];
   const baris = (jenis, id, nama) => { const s = !!a[jenis][id]; return `<div class="ds-tugas"><span>${esc(nama)}</span>${sakelar(!s, `data-ft="sembunyi" data-j="${jenis}" data-id="${id}" data-v="${s ? 0 : 1}"`, `${nama} tampil di halaman peserta`, ['Tampil', 'Sembunyi'])}</div>`; };
