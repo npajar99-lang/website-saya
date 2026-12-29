@@ -736,7 +736,10 @@ function salinan_(x) { return JSON.parse(JSON.stringify(x)); }
 function pewawancara_() {
   const tersimpan = atur_('pewawancara', null);
 
-  if (tersimpan) return tersimpan.map(function (p) {
+
+  if (tersimpan) return tersimpan.concat(salinan_(PEWAWANCARA_AWAL.filter(function (x) {
+    return !tersimpan.some(function (p) { return p.id === x.id || kunciNama_(p.nama) === kunciNama_(x.nama); });
+  }))).map(function (p) {
     const awal = PEWAWANCARA_AWAL.filter(function (x) { return x.id === p.id && kunciNama_(x.nama) === kunciNama_(p.nama); })[0] || {};
     if (p.wa === undefined) p.wa = awal.wa || '';
     if (!p.tautan) p.tautan = awal.tautan || '';
@@ -1867,7 +1870,7 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 18 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 19 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
