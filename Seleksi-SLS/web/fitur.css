@@ -4,6 +4,12 @@
 .mk>div{min-width:0}.mk b,.mk-daftar>b{display:block;font:700 1.05rem var(--display);color:var(--merah)}
 .mk small,.mk-daftar>small{color:var(--abu)}.mk p,.mk-daftar p{white-space:pre-line;margin:6px 0}
 .mk .btn{margin-top:6px}.mk p .tombol,.mk-daftar p .tombol{display:block;width:fit-content;max-width:100%;margin:6px 0;white-space:normal}.mk-daftar .btn{margin:6px 6px 0 0}
+.mk{position:relative}.mk>div{flex:1}.mk>div>b{padding-right:36px}.mk>.mk-tutup{position:absolute;top:10px;right:10px}
+.mk .mk-cuplik{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal}
+.mk .mk-penuh,.mk.buka .mk-cuplik{display:none}.mk.buka .mk-penuh{display:block}
+.mk-kaki{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.mk-kaki span{padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--emas) 14%,transparent);font-size:.9rem;font-weight:700}
+.mk-kaki button{margin-left:auto;padding:6px 0;border:0;background:none;color:var(--merah);font:700 .95rem var(--display);cursor:pointer}
 .mk-tutup{flex:none;width:36px;height:36px;font-size:1.4rem;line-height:1;color:var(--abu);border-radius:10px}
 .ds-isi>.ds-card.ds-tugas{margin-bottom:12px;padding:12px 18px}
 .ft-unduh{margin:-4px 0 12px}

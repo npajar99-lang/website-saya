@@ -57,9 +57,21 @@ async function bukaMedia(m) {
 const kunciMk = () => `sls_mk_${S.d.me.role}_${S.d.me.id}`;
 const mkDitutup = () => { try { return JSON.parse(simpan(kunciMk()) || '[]'); } catch (e) { return []; } };
 const isiMaklumat = m => `<b>${esc(m.judul)}</b><small>${esc(m.oleh)} · ${esc(waktu(m.waktu))}</small>${m.isi ? `<p>${petunjuk(m.isi)}</p>` : ''}${m.media ? `<button class="btn sm" data-ft="mkmedia" data-id="${esc(m.kode)}">${{ foto: 'Lihat Foto', video: 'Putar Video', pdf: 'Buka PDF' }[m.jenis] || 'Buka Tautan'}</button>` : ''}`;
+// Di beranda, pengumuman panjang diciutkan: cuplikan, baris tanggal/jam/tempat, lalu "Baca Selengkapnya".
+const MK_BUKA = new Set(), MK_INTI = /^(?:\u{1F5D3}|\u{1F4C5}|\u{1F4C6}|[\u{1F550}-\u{1F567}]|\u23F0|\u{1F4CD})/u;
+const tautWa = t => String(t || '').replace(/(^|\s|:)(wa\.me\/\d+)/g, '$1https://$2');
+function kartuSatuMaklumat(m) {
+  const baris = String(m.isi || '').split('\n').map(x => x.trim()).filter(Boolean);
+  if (String(m.isi || '').length <= 220 && baris.length <= 3) return `<div>${isiMaklumat(m)}</div>`;
+  const inti = baris.filter(x => MK_INTI.test(x)).slice(0, 3), cuplik = baris.find(x => !MK_INTI.test(x)) || '';
+  return `<div><b>${esc(m.judul)}</b><small>${esc(m.oleh)} · ${esc(waktu(m.waktu))}</small>
+    <p class="mk-cuplik">${esc(cuplik)}</p><p class="mk-penuh">${petunjuk(tautWa(m.isi))}</p>
+    <div class="mk-kaki">${inti.map(x => `<span>${esc(x)}</span>`).join('')}<button type="button" data-ft="mkbuka" data-id="${esc(m.kode)}">${MK_BUKA.has(m.kode) ? 'Ringkas' : 'Baca Selengkapnya'}</button></div>
+    ${m.media ? `<button class="btn sm" data-ft="mkmedia" data-id="${esc(m.kode)}">${{ foto: 'Lihat Foto', video: 'Putar Video', pdf: 'Buka PDF' }[m.jenis] || 'Buka Tautan'}</button>` : ''}</div>`;
+}
 function kartuMaklumat() {
   const tutup = mkDitutup(), l = (S.d.maklumat || []).filter(m => !tutup.includes(m.kode)).slice(0, 3);
-  return l.map(m => `<section class="ds-card mk"><div>${isiMaklumat(m)}</div><button class="mk-tutup" data-ft="mktutup" data-id="${esc(m.kode)}" aria-label="Tutup pengumuman">×</button></section>`).join('');
+  return l.map(m => `<section class="ds-card mk${MK_BUKA.has(m.kode) ? ' buka' : ''}">${kartuSatuMaklumat(m)}<button class="mk-tutup" data-ft="mktutup" data-id="${esc(m.kode)}" aria-label="Tutup pengumuman">×</button></section>`).join('');
 }
 
 /* ---------- slide beranda ---------- */
@@ -248,6 +260,10 @@ document.addEventListener('click', e => {
   const hapus = (tanya, act) => { if (confirm(tanya)) jalankan(async () => { await api(act, { kode: id }); GL.isi = null; await muat(); toast('Sudah dihapus.'); }); };
   if (a === 'tutup') return tutupTampil();
   if (a === 'slide') return pasangSlide(Number(v));
+  if (a === 'mkbuka') {
+    const buka = !MK_BUKA.has(id); MK_BUKA[buka ? 'add' : 'delete'](id);
+    b.closest('.mk').classList.toggle('buka', buka); b.textContent = buka ? 'Ringkas' : 'Baca Selengkapnya'; return;
+  }
   if (a === 'mktutup') { simpan(kunciMk(), JSON.stringify(mkDitutup().concat(id).slice(-60))); return render(); }
   if (a === 'mkmedia') { const m = S.d.maklumat.find(x => x.kode === id); return bukaMedia({ kode: m.media, jenis: m.jenis, tautan: m.tautan, judul: m.judul }).catch(x => toast(x.message)); }
   if (a === 'media') return bukaMedia(GL.isi.find(x => x.kode === id)).catch(x => toast(x.message));
