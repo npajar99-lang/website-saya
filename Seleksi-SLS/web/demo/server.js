@@ -1402,7 +1402,7 @@ function beriTahu_(akun, isi) {
 
 function pushApa_(b) {
   const r = baca_('push').filter(function (x) { return x[1] === String(b.endpoint || ''); })[0], i = r ? urai_(r[3]) : {};
-  if (i.j === 'amalan') return { ok: true, teks: 'Isian amalan hari ini belum lengkap.' + (i.b ? ' Batasnya pukul ' + i.b.replace(':', '.') + ' WIB.' : ''), tab: 'amalan' };
+  if (i.j === 'amalan') return { ok: true, teks: 'Isian amalan hari ini belum diisi lengkap.' + (i.b ? ' Batasnya pukul ' + i.b.replace(':', '.') + ' WIB.' : ''), tab: 'amalan' };
   if (i.j === 'wawancara') return { ok: true, teks: 'Wawancaramu ' + (i.l || '1 jam') + ' lagi, pukul ' + i.t + ' WIB.', tab: 'wawancara' };
   if (i.j === 'maklumat') return { ok: true, teks: 'Pengumuman: ' + i.t, tab: 'beranda' };
   if (i.j === 'anonim') return { ok: true, teks: 'Ada pesan anonim baru.', tab: 'anonim' };

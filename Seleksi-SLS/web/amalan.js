@@ -59,6 +59,16 @@ async function muatAmalan() {
   if (!am.jawab.jk && S.d.me.jk) am.jawab.jk = S.d.me.jk === 'P' ? 'Putri' : 'Putra';
   render();
 }
+// Contoh tampilan sebelum masa isian, untuk diperagakan: bisa dicoba, tidak ada yang disimpan atau dikirim.
+const BUTIR_CONTOH = {"amyau":[{"t":"bagian","q":"Data","ket":""},{"t":"pilihan","q":"Putra/Putri","w":true,"o":["Putra","Putri"],"id":"jk"},{"t":"pilihan","q":"Apakah sedang berhalangan (haid)?","w":true,"o":["Ya","Tidak"],"id":"haid","bila":{"s":"jk","v":"Putri","bukan":false}},{"t":"bagian","q":"Amalan Yaumi","ket":"\"Hendaklah kamu semua bersikap jujur, karena kejujuran membawa kepada kebaikan, dan kebaikan membawa ke surga.\" (HR Muslim)","bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"wajib","q":"Sholat Wajib Tepat Waktu","w":false,"target":5,"sat":"waktu","max":5,"bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"rawatib","q":"Sholat Rawatib","w":false,"target":4,"sat":"rakaat","max":30,"langkah":2,"bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"qiyam","q":"Qiyamulail","w":false,"target":2,"sat":"rakaat","max":30,"langkah":2,"bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"dhuha","q":"Sholat Dhuha","w":false,"target":4,"sat":"rakaat","max":20,"langkah":2,"bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"tilawah","q":"Tilawah/Muraja'ah","w":false,"target":3,"sat":"halaman","max":300,"bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"istighfar","q":"Dzikir Istighfar","w":false,"target":50,"sat":"kali","max":10000,"langkah":10,"alat":"ketuk","bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"shalawat","q":"Dzikir Shalawat","w":false,"target":20,"sat":"kali","max":10000,"langkah":5,"alat":"ketuk","bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"pagipetang","q":"Dzikir Pagi dan Petang","w":false,"target":1,"sat":"kali","max":2,"bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"bagian","q":"Amalan Yaumi (berhalangan)","ket":"\"Hendaklah kamu semua bersikap jujur, karena kejujuran membawa kepada kebaikan, dan kebaikan membawa ke surga.\" (HR Muslim)","bila":{"s":"haid","v":"Ya","bukan":false}},{"t":"pilihan","q":"Mendengarkan Murottal","w":true,"o":["Ya","Tidak"],"id":"murottal","bila":{"s":"haid","v":"Ya","bukan":false}},{"t":"hitung","id":"h_shalawat","q":"Dzikir Shalawat","w":false,"target":20,"sat":"kali","max":10000,"langkah":5,"alat":"ketuk","bila":{"s":"haid","v":"Ya","bukan":false}},{"t":"hitung","id":"h_istighfar","q":"Dzikir Istighfar","w":false,"target":50,"sat":"kali","max":10000,"langkah":10,"alat":"ketuk","bila":{"s":"haid","v":"Ya","bukan":false}},{"t":"hitung","id":"h_pagipetang","q":"Dzikir Pagi dan Petang","w":false,"target":1,"sat":"kali","max":2,"bila":{"s":"haid","v":"Ya","bukan":false}},{"t":"bagian","q":"Ambil Hikmahnya Aja (AHA)","ket":"\"Barang siapa diberi hikmah, sungguh ia telah diberi karunia yang banyak.\" (QS Al-Baqarah: 269)"},{"t":"paragraf","q":"Hikmah Hari Ini","w":true,"id":"hikmah"},{"t":"tautan","q":"Link Story AHA di Akun Media Sosialmu","w":true,"ket":"Simpan story pada highlight berjudul \"LMD 243\".","id":"story"}],"pfisik":[{"t":"bagian","q":"Data","ket":""},{"t":"pilihan","q":"Putra/Putri","w":true,"o":["Putra","Putri"],"id":"jk"},{"t":"bagian","q":"Latihan Fisik","ket":"\"Mukmin yang kuat lebih baik dan lebih dicintai oleh Allah daripada mukmin yang lemah. Namun, keduanya tetap memiliki kebaikan.\" (HR Muslim)"},{"t":"hitung","id":"harvard","q":"Harvard Step/Naik Turun Tangga","w":false,"target":60,"sat":"detik","max":3600,"alat":"waktu"},{"t":"hitung","id":"squat","q":"Squat dalam 1 Menit","w":false,"target":{"Putra":40,"Putri":30},"sat":"kali","max":500,"alat":"ketuk"},{"t":"hitung","id":"pushup","q":"Push Up dalam 1 Menit","w":false,"target":{"Putra":25,"Putri":20},"sat":"kali","max":500,"alat":"ketuk"},{"t":"hitung","id":"plank","q":"Plank","w":false,"target":{"Putra":40,"Putri":35},"sat":"detik","max":3600,"alat":"waktu"},{"t":"hitung","id":"lari","q":"Lari atau Jalan Kaki","w":false,"target":{"Putra":2,"Putri":1.6},"sat":"km","max":100,"alat":"gps","desimal":true,"batas":{"s":"menit","v":15},"ket":"Target ditempuh dalam 15 menit. Buktikan lewat Strava."},{"t":"hitung","id":"menit","q":"Lama Lari atau Jalan Kaki","w":false,"target":15,"sat":"menit","max":600,"nilai":false,"desimal":true}]};
+const belumMulai = f => !!f.dari && !!BUTIR_CONTOH[f.id] && new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10) < f.dari;
+function contohAm(buka) {
+  const f = jenisHarian(); if (G.on) gpsHenti(); SW.id = '';
+  S.am = !buka ? null : { form: f.id, butir: BUTIR_CONTOH[f.id], kunci: f.dari, lihat: f.dari, batas: '', terkirim: '', riwayat: [], tutup: false, contoh: true,
+    hariAlat: hariWib(Date.now()), jawab: { jk: S.d.me.jk === 'P' ? 'Putri' : 'Putra' } };
+  render(); scrollTo(0, 0);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-contoh]'); if (b) contohAm(b.dataset.contoh === '1'); });
 function bukaAmalan(tab = 'amalan') {
   S.tab = tab; S.amId = tab === 'pfisik' ? 'pfisik' : ''; S.am = null; render(); scrollTo(0, 0);
   const f = jenisHarian();
@@ -130,7 +140,7 @@ function hariLama() {
 }
 function vAmalan() {
   const f = jenisHarian(), a = S.am && f && S.am.form === f.id ? S.am : null, fisik = f && f.id === 'pfisik';
-  if (f && !f.buka) return `<section class="ds-card ds-tengah"><h3>${esc(ketTutup(f))}</h3><p>${f.dari ? `${esc(f.nama)} diisi setiap hari, ${periode(f)}.` : 'Formulir ini sedang ditutup panitia.'}</p></section>`;
+  if (f && !f.buka && !(a && a.contoh)) return `<section class="ds-card ds-tengah"><h3>${esc(ketTutup(f))}</h3><p>${f.dari ? `${esc(f.nama)} diisi setiap hari, ${periode(f)}.` : 'Formulir ini sedang ditutup panitia.'}</p>${belumMulai(f) ? '<p><button type="button" class="btn fill" data-contoh="1">Lihat Contoh</button></p>' : ''}</section>`;
   if (!a) return '<p class="lgnote">Memuat... Kalau tidak muncul, formulirnya sedang ditutup panitia.</p>';
   const P = poinHari(a.butir, a.jawab), tutup = lewatBatas(), hariIni = a.lihat === a.kunci;
   let isi = '', buka = false;
@@ -141,7 +151,7 @@ function vAmalan() {
     isi += itemAmalan(q);
   });
   if (buka) isi += '</section>';
-  return `<div class="ds-dua"><section class="ds-card"><div class="ds-judul"><h3>${tgl(a.kunci)}</h3><small>${a.batas ? (tutup ? `Sudah ditutup pukul ${a.batas.replace(':', '.')} WIB` : `Batas hari ini pukul ${a.batas.replace(':', '.')} WIB`) : ''}</small></div>
+  return `${a.contoh ? '<section class="ds-card ds-tugas"><span><b>Contoh tampilan</b> · silakan dicoba, tidak ada yang disimpan</span><button type="button" class="btn fill sm" data-contoh="0">Tutup Contoh</button></section>' : ''}<div class="ds-dua"><section class="ds-card"><div class="ds-judul"><h3>${tgl(a.kunci)}</h3><small>${a.batas ? (tutup ? `Sudah ditutup pukul ${a.batas.replace(':', '.')} WIB` : `Batas hari ini pukul ${a.batas.replace(':', '.')} WIB`) : ''}</small></div>
       ${kalenderAmalan()}<p class="am-ringkas"><b>${a.riwayat.length}</b> hari terisi · <b>${beruntun()}</b> hari beruntun${a.terkirim ? ' · hari ini sudah dikirim' : ''}</p></section>
     <section class="ds-card ds-tengah"><h3>Poin ${hariIni ? 'Hari Ini' : 'Isianmu Hari Ini'}</h3><div id="am-poin">${cincinPoin(P.p, P.mx)}</div><p>2 poin sesuai target, 1 poin kurang dari target</p></section></div>
   ${hariIni ? `<div class="am-isi">${isi}<button class="btn fill am-kirim" data-a="am-simpan"${tutup ? ' disabled' : ''}>${a.terkirim ? 'Perbarui Isian Hari Ini' : fisik ? 'Kirim Pembiasaan Hari Ini' : 'Kirim Amalan Hari Ini'}</button>
@@ -151,7 +161,7 @@ function vAmalan() {
 /* ---------- mengisi ---------- */
 function catatAm(id, v) {
   S.am.jawab[id] = v;
-  simpan(kunciAm(), JSON.stringify(S.am.jawab));
+  if (!S.am.contoh) simpan(kunciAm(), JSON.stringify(S.am.jawab));
   const k = document.querySelector(`[data-am="${id}"]`); if (k) k.classList.remove('kurang');
 }
 // Hanya bagian yang berubah digambar ulang, supaya posisi layar dan ketikan tidak terganggu.
@@ -174,6 +184,7 @@ function ubahHitung(id, langkah) {
 }
 async function kirimAmalan() {
   const a = S.am, data = {};
+  if (a.contoh) return toast('Ini contoh tampilan, tidak ada yang dikirim.');
   for (const q of a.butir) {
     if (q.t === 'bagian' || !tampilSoal(q, a.jawab)) continue;
     let v = String(a.jawab[q.id] || '').trim();
@@ -254,7 +265,7 @@ setInterval(() => {
     if (km) km.textContent = (G.dist / 1000).toFixed(2);
     if (l) l.textContent = lamaTeks();
     if (p) p.textContent = G.pesan;
-    if (++G.n % 20 === 0 && S.am) simpan('sls_gps', JSON.stringify({ kunci: S.am.kunci, dist: G.dist, t0: G.t0 }));
+    if (++G.n % 20 === 0 && S.am && !S.am.contoh) simpan('sls_gps', JSON.stringify({ kunci: S.am.kunci, dist: G.dist, t0: G.t0 }));
   }
 }, 500);
 
