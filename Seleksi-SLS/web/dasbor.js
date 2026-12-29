@@ -219,12 +219,12 @@ let tandaAgenda = '';
 const tanda = t => hariWib(t) + agenda(t).map(a => a.status).join();
 async function perbaruiDiam() {
   if (!S.d || S.isi || S.tab !== 'beranda' || sibuk || document.visibilityState !== 'visible') return;
-  const token = S.token;
+  const token = S.token, awal = revisi;
   diperbarui = Date.now();
   try {
     const d = await api('data');
     // hasilnya diabaikan kalau pengguna sudah berpindah halaman atau keluar
-    if (S.token !== token || !S.d || S.isi || S.tab !== 'beranda' || sibuk) return;
+    if (S.token !== token || revisi !== awal || !S.d || S.isi || S.tab !== 'beranda' || sibuk) return;
     S.d = d; render();
   } catch (e) { /* dicoba lagi pada putaran berikutnya */ }
 }
@@ -237,6 +237,6 @@ setInterval(() => {
   const baru = tanda(t);
   if (tandaAgenda && baru !== tandaAgenda && S.tab === 'beranda') { render(); diperbarui = 0; }
   tandaAgenda = baru;
-  if (t - diperbarui >= 60000) perbaruiDiam();
+  if (t - diperbarui >= (S.d.me.role === 'peserta' ? 150000 : 60000)) perbaruiDiam();
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - diperbarui > 15000) perbaruiDiam(); });

@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '46';
+const VERSI = '47';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -24,10 +24,25 @@ const S = { token: simpan('sls_seleksi_token') || '', d: null, lg: 'peserta', pi
 let tt;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 4000); }
 
+// permintaan yang hanya membaca tidak menandai data berubah; sebagian boleh diulang kalau server sedang ramai
+const BACA = /^(data|formulir|login|cari|bantuan|rekap|berkas|ekspor|galeri|media|chat|anonim|pwData)$/, BOLEH_ULANG = /^(data|formulir|login|cari)$/;
+let revisi = 0, dimuat = 0, menyegarkan = false;
 async function api(act, body) {
   if (!window.SELEKSI_API) throw new Error('Web belum disambungkan ke server (config.js masih kosong).');
-  const r = await fetch(window.SELEKSI_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ act, token: S.token, ...body }) });
-  const j = await r.json();
+  const tulis = !BACA.test(act), isiKirim = JSON.stringify({ act, token: S.token, ...body });
+  if (tulis) revisi++;
+  let j;
+  for (let coba = 0; ; coba++) {
+    try {
+      j = await (await fetch(window.SELEKSI_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: isiKirim })).json();
+      break;
+    } catch (e) {
+      if (coba >= 2 || !BOLEH_ULANG.test(act)) throw new Error('Server sedang ramai atau sinyal lemah. Coba lagi.');
+      await new Promise(lanjut => setTimeout(lanjut, 1000 * (coba + 1) + Math.random() * 1000));
+    }
+  }
+  if (tulis) revisi++;
+  if (act === 'data' && j.ok) dimuat = Date.now();
   if (!j.ok) { if (j.err === 'auth') keluar(); throw Object.assign(new Error(j.error || 'Gagal'), { soal: j.soal, err: j.err }); }
   if (act === 'data') (j.tahap || []).concat(j.isian || []).forEach(x => { x.nama = kapital(x.nama); });
   return j;
@@ -36,6 +51,21 @@ async function api(act, body) {
 const KATA_TUGAS = /^(di|ke|dari|dan|yang|untuk|pada|dengan|atau|dalam|oleh|lewat|per|sampai)$/;
 const kapital = s => String(s || '').split(' ').map((k, i) => (i && KATA_TUGAS.test(k)) || k !== k.toLowerCase() ? k : k.replace(/(^|[-(\/])([a-z])/g, (_, a, b) => a + b.toUpperCase())).join(' ');
 async function muat() { S.d = await api('data'); render(); }
+// penyegaran di latar: halaman langsung tampil dan tombol tetap bisa diklik selama data baru diambil
+async function segarkanDiam(jeda = 15000) {
+  if (menyegarkan || !S.d || !S.token || Date.now() - dimuat < jeda) return;
+  menyegarkan = true;
+  const token = S.token, awal = revisi;
+  try {
+    const d = await api('data');
+    // diabaikan kalau sementara itu ada yang disimpan atau pengguna keluar
+    if (S.token === token && revisi === awal) {
+      S.d = d;
+      if (!sibuk && !S.isi && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName) && !document.querySelector('#dlg')) render();
+    }
+  } catch (e) { /* dicoba lagi saat pindah menu berikutnya */ }
+  menyegarkan = false;
+}
 function keluar() { S.tab = 'beranda'; S.token = ''; S.d = null; S.nt = null; S.jam = null; S.pilih = null; S.pin = null; S.pratinjau = null; S.hasilTempel = null; S.isi = null; S.rekap = null; S.am = null; if (typeof chatBaru === 'function') { S.chat = chatBaru(); keluarFitur(); } simpan('sls_seleksi_token', null); if (!S.cp) muatBantuan(); render(); }
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -195,6 +225,7 @@ async function kirimIsian(otomatis) {
     if ((f.menit || f.sekali) && !await (f.maks ? tanyaKirim() : confirm('Setelah dikirim, jawaban tidak bisa diubah. Kirim sekarang?'))) return;
   }
   toast('Mengirim, jangan tutup halaman...');
+  let hasil;
   try {
     for (const q of soalSaja(f.butir)) {
       const berkas = f.berkas[q.id];
@@ -211,7 +242,7 @@ async function kirimIsian(otomatis) {
       // pertanyaan kosong tidak ikut dikirim
       if (v) jawaban[q.id] = v;
     });
-    await api('isi', { form: f.id, kunci: f.kunci, jawaban, keluar: f.keluar || 0 });
+    hasil = await api('isi', { form: f.id, kunci: f.kunci, jawaban, keluar: f.keluar || 0 });
   } catch (e) {
     if (e.soal) tandai(e.soal);
     if (e.err === 'waktu') { S.isi = null; akhiriJaga(); await muat(); }
@@ -220,7 +251,10 @@ async function kirimIsian(otomatis) {
   }
   simpan(kunciDraf(), null);
   const paksa = f.maks && f.keluar >= f.maks;
-  S.isi = null; akhiriJaga(); await muat(); scrollTo(0, 0); toast(paksa ? `Jawaban dikirim otomatis karena keluar halaman ${f.keluar} kali.` : 'Terkirim ke panitia.');
+  // langsung tandai terkirim dan tampilkan; data lengkapnya menyusul di latar
+  S.isi = null; akhiriJaga();
+  const baris = (S.d.isian || []).find(i => i.id === f.id); if (baris) baris.terkirim = hasil.waktu || new Date().toISOString();
+  render(); scrollTo(0, 0); segarkanDiam(0); toast(paksa ? `Jawaban dikirim otomatis karena keluar halaman ${f.keluar} kali.` : 'Terkirim ke panitia.');
   bunyikan('terkirim');
 }
 setInterval(() => {
@@ -474,10 +508,13 @@ function render() {
 
 /* ---------- aksi ---------- */
 let sibuk = false;
-async function jalankan(f) {
-  if (sibuk) return toast('Tunggu sebentar, masih memproses.');
+async function jalankan(f, tombol, tanda = 'Memuat…') {
+  if (sibuk) return toast('Masih memproses yang tadi, sebentar ya.');
   sibuk = true; document.body.style.cursor = 'progress';
+  const teks = tombol && tombol.textContent;
+  if (tombol) { tombol.textContent = tanda; tombol.disabled = true; }
   try { await f(); } catch (e) { toast(e.message || 'Gagal, coba lagi.'); }
+  if (tombol && tombol.isConnected) { tombol.textContent = teks; tombol.disabled = false; }
   sibuk = false; document.body.style.cursor = '';
 }
 const namaDari = id => (S.d.peserta.find(p => p.id === id) || {}).nama;
@@ -492,9 +529,9 @@ document.addEventListener('click', e => {
   if (a === 'tab' && v === 'amalan') return bukaAmalan();
   if (a === 'tab' && v === 'chat') return bukaChat();
   if (a === 'tab' && v === 'anonim') return bukaAnonim();
-  if (a === 'tab') { S.tab = v; S.cari = ''; S.rekap = null; render(); scrollTo(0, 0); return ['beranda', 'jadwal', 'kiriman', 'isian', 'info', 'galeri', 'nilai', 'tampilan'].includes(v) ? jalankan(muat) : undefined; }
+  if (a === 'tab') { S.tab = v; S.cari = ''; S.rekap = null; render(); scrollTo(0, 0); return ['beranda', 'jadwal', 'kiriman', 'isian', 'info', 'galeri', 'nilai', 'tampilan'].includes(v) ? segarkanDiam() : undefined; }
   if (a === 'kebantuan') { const x = $('#bantuan'); if (!x) return toast('Nomor panitia sedang dimuat, coba sebentar lagi.'); x.scrollIntoView({ behavior: 'smooth', block: 'center' }); return x.querySelector('a').focus({ preventScroll: true }); }
-  if (a === 'bukaisian') return jalankan(() => bukaIsian(id));
+  if (a === 'bukaisian') return jalankan(() => bukaIsian(id), b);
   if (a === 'tutupisian') { S.isi = null; return jalankan(async () => { render(); scrollTo(0, 0); await muat(); }); }
   if (a === 'rekap') return jalankan(async () => { S.cari = ''; await muatRekap(S.d.isian.find(f => f.id === id)); scrollTo(0, 0); });
   if (a === 'tutuprekap') { S.rekap = null; S.cari = ''; render(); return jalankan(muat); }
@@ -555,6 +592,7 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, jenis = f.dataset.f, x = Object.fromEntries(new FormData(f)), id = f.dataset.id;
   if (!jenis) return; // formulir lain punya pendengarnya sendiri
+  const tombol = e.submitter;
   jalankan(async () => {
     if (jenis === 'isiform') return kirimIsian(false);
     if (jenis === 'login') {
@@ -591,7 +629,7 @@ document.addEventListener('submit', e => {
       if (x.tampil && !S.d.umum.tampil && !confirm('Hasil akan langsung terlihat oleh peserta. Lanjutkan?')) return;
       await api('umumkan', { tampil: !!x.tampil, lulus: x.lulus, tidak: x.tidak }); await muat(); toast('Pengumuman disimpan.');
     }
-  });
+  }, tombol, jenis === 'login' ? 'Masuk…' : 'Menyimpan…');
 });
 // menunggu semua berkas skrip lain siap
 document.addEventListener('DOMContentLoaded', () => { muatBantuan(); render(); if (S.pw) mulaiPw(); else if (S.token) jalankan(muat); });

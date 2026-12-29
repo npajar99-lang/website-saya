@@ -167,7 +167,7 @@ async function kirimAmalan() {
   try { await api('isi', { form: a.form, kunci: a.kunci, jawaban: data }); }
   catch (e) { if (e.soal) tandaiAm(e.soal); throw e; }
   simpan(kunciAm(), null);
-  await muat(); await muatAmalan(); scrollTo(0, 0); toast('Amalan hari ini terkirim.'); bunyikan('terkirim');
+  await Promise.all([muat(), muatAmalan()]); scrollTo(0, 0); toast('Amalan hari ini terkirim.'); bunyikan('terkirim');
 }
 function tandaiAm(id) {
   const k = document.querySelector(`[data-am="${id}"]`);
