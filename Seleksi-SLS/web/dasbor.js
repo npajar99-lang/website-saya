@@ -3,11 +3,12 @@
 
 // Agenda seleksi. Tanggal tahap yang diubah panitia di menu Tahapan menggantikan tanggal bawaan di sini.
 const AGENDA = [
-  ['sosialisasi', 'Sosialisasi Seleksi LMD', '2026-12-29', '2026-12-29', '20:00'],
+  ['sosialisasi', 'Sosialisasi Teknis Seleksi LMD', '2026-12-29', '2026-12-29', '20:00'],
   ['asesmen', 'Assessment Test', '2026-12-30', '2026-12-31'],
-  ['wawancara', 'Wawancara', '2027-01-01', '2027-01-11'],
-  ['final', 'Finalisasi dan Pengumuman Akhir SLS', '2027-01-12', '2027-01-12'],
-  ['akhir', 'Pengumuman Tahap Akhir', '2027-01-13', '2027-01-13'],
+  ['wawancara', 'Wawancara dan MCU', '2027-01-01', '2027-01-11'],
+  ['pembiasaan', 'Pembiasaan Fisik', '2027-01-01', '2027-01-07'],
+  ['fisik', 'Tes Fisik', '2027-01-08', '2027-01-09'],
+  ['akhir', 'Pengumuman Kelolosan Tahap Akhir', '2027-01-13', '2027-01-13'],
   ['tm', 'Technical Meeting LMD', '2027-01-15', '2027-01-15']
 ];
 const HARI_MS = 864e5, WIB_MS = 7 * 3600e3;
@@ -21,7 +22,7 @@ function agenda(sekarang) {
   const tahap = (S.d && S.d.tahap) || [];
   const daftar = AGENDA.map(([id, nama, mulai, selesai, jam]) => {
     const t = tahap.find(x => x.id === id);
-    const a = t && t.mulai ? { id, nama: t.nama, mulai: t.mulai, selesai: t.selesai || t.mulai } : { id, nama, mulai, selesai };
+    const a = t && t.mulai ? { id, nama: id === 'wawancara' && t.nama === 'Wawancara' ? nama : t.nama, mulai: t.mulai, selesai: t.selesai || t.mulai } : { id, nama, mulai, selesai };
     if (jam && a.mulai === mulai) a.jam = jam; // jam bawaan hanya berlaku kalau tanggalnya tidak diubah panitia
     return a;
   });

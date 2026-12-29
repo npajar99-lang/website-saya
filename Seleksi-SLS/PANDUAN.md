@@ -67,7 +67,7 @@ Batas yang perlu diketahui panitia: web tidak bisa menahan orang pindah tab (han
 
 ## Tes fisik
 
-Mengikuti SOP Tes Fisik: lari 2,5 km, push up 1 menit, sit up 1 menit, dan Harvard step test 4 menit, dikerjakan 18–23 Januari 2027 dengan batas kumpul 24 Januari. Formulirnya tertutup di awal; Kapro atau SC membukanya pada 18 Januari.
+Mengikuti SOP Tes Fisik: lari 2,5 km, push up 1 menit, sit up 1 menit, dan Harvard step test 4 menit, dikerjakan 8–9 Januari 2027. Formulirnya tertutup di awal; Kapro atau SC membukanya pada 18 Januari.
 
 ## Jadwal wawancara
 
