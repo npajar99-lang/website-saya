@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '49';
+const VERSI = '50';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -335,7 +335,8 @@ function sIsian() {
   return S.d.isian.length ? `<div class="kartu br-daftar">${S.d.isian.map(kartuIsian).join('')}</div>` : '';
 }
 function sTahapan() {
-  return `${kartuTimeline()}<div class="sec-t">Petunjuk Tiap Tahap</div>
+  // Tahap yang disembunyikan panitia tidak sampai ke sini; kalau semuanya disembunyikan, judulnya ikut hilang.
+  return `${kartuTimeline()}${S.d.tahap.length ? '<div class="sec-t">Petunjuk Tiap Tahap</div>' : ''}
   ${S.d.tahap.map(t => `<div class="kartu"><h3>${esc(t.nama)}</h3><p><b>${rentang(t)}</b></p><p>${petunjuk(t.info)}</p>${t.tautan ? `<p><a class="btn fill sm" href="${esc(t.tautan)}" target="_blank" rel="noopener">Buka Tautan</a></p>` : ''}${kirimanTahap(t)}</div>`).join('')}`;
 }
 function vPeserta() {
