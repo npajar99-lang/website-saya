@@ -573,6 +573,8 @@ cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }
   e.olah.get(e.prop.get('olahId')).insertSheet('Catatan Sendiri').getRange(1, 1, 1, 1).setValues([['tetap']]);
   e.api.perbaruiOlahData();
   cek('olah data: tab buatan sendiri dibiarkan', e.olah.get('olah0').tabs['Catatan Sendiri'].rows[0][0] === 'tetap');
+  { const k = () => tab('Rekap Peserta').rows[0].length, sebelum = k(); ['fisik', 'mcu'].forEach(id => Q({ act: 'sembunyi', token: sc, jenis: 'form', id, v: true })); e.api.perbaruiOlahData();
+    cek('olah data: formulir tersembunyi tetap direkap', k() === sebelum && tab('Ringkasan').rows.some(r => r && /fisik/i.test(r[0] || '') && r[1] === 'Belum dibuka'), tab('Ringkasan').rows); }
   cek('olah data: tidak ada PIN atau sandi', !/UJICOBA1|hash/i.test(JSON.stringify([...e.olah.get('olah0').getSheets()].map(x => x.rows))));
 }
 console.log(lulus + ' lulus, ' + gagal + ' gagal');

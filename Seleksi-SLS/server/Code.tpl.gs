@@ -1856,11 +1856,11 @@ function susunOlah_() {
   const peserta = Object.keys(akun).map(function (k) { return akun[k]; }).filter(function (x) { return x.r === 'peserta' && x.a; })
     .sort(function (a, b) { return a.n.localeCompare(b.n); });
   const lp = function (i) { return jk[i] === 'P' ? 'P' : jk[i] === 'L' ? 'L' : ''; };
-  const forms = FORMULIR.filter(function (f) { return !tutup[f.id]; });
+  const forms = FORMULIR; // semua ikut direkap, termasuk yang disembunyikan dari peserta
   const terkirim = {}; // formulir -> id -> { kunci: waktu }
   indeks_().forEach(function (r) { if (!r[6]) return; const f = terkirim[r[3]] || (terkirim[r[3]] = {}); (f[r[1]] || (f[r[1]] = {}))[r[4]] = r[6]; });
   const sekali = forms.filter(function (f) { return !f.harian; }), harian = forms.filter(function (f) { return f.harian; });
-  const dibuka = {}; sekali.forEach(function (f) { dibuka[f.id] = !!terkirim[f.id] || bukaForm_(f); });
+  const dibuka = {}; sekali.forEach(function (f) { dibuka[f.id] = !!terkirim[f.id] || (!tutup[f.id] && bukaForm_(f)); });
   const geser = function (tgl, n) { return new Date(Date.parse(tgl + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10); };
   const hariIsi = harian.map(function (f) {
     const dari = f.dari || hari, sampai = f.sampai && f.sampai < hari ? f.sampai : hari;
@@ -1940,7 +1940,7 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 21 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 22 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
