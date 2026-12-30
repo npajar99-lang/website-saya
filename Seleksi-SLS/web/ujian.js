@@ -25,6 +25,7 @@ function tanyaUjian(f) {
   const t = tirai(`<h3>Peringatan sebelum ${f.mulai ? 'Melanjutkan' : 'Mulai'}</h3><p><b>${esc(f.nama)}</b>, hanya bisa dikerjakan satu kali. ${f.mulai ? 'Waktumu sudah berjalan.' : `Waktu ${f.menit} menit, tidak bisa dihentikan setelah mulai.`}</p>
     <ul><li>Jangan pindah tab atau aplikasi, keluar layar penuh, atau memuat ulang. Setiap kejadian dicatat.</li>
     <li>Salin, tempel, dan klik kanan dimatikan. Namamu tercetak membayang di layar soal.</li>
+    <li>Hanya satu soal yang terbuka. Ketuk soal lain untuk membukanya.</li>
     <li><b>Pada kali ke-${f.maksKeluar}, jawabanmu langsung terkirim apa adanya</b> dan ujian selesai.</li>
     <li>Nyalakan mode Jangan Ganggu.</li></ul>
     ${tombolPandu('ujian')}<div class="baris"><button type="button" class="btn" data-uj="batal">Nanti Saja</button><button type="button" class="btn fill" data-uj="mulai">Saya Mengerti, ${f.mulai ? 'Lanjutkan' : 'Mulai'}</button></div>`);
@@ -66,6 +67,25 @@ function pasangTanda() {
   e.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 const kabur = v => document.documentElement.classList.toggle('uj-kabur', v && dijaga());
+
+// Hanya satu soal yang terbaca; yang lain tertutup sampai diketuk. Satu screenshot atau foto hanya memuat satu soal.
+function sorot(k) {
+  if (!k) return;
+  document.querySelectorAll('.soal.uj-fokus').forEach(x => { if (x !== k) x.classList.remove('uj-fokus'); });
+  k.classList.add('uj-fokus');
+  S.isi.fokus = k.dataset.q; // dipakai lagi kalau halaman digambar ulang
+}
+document.addEventListener('click', e => {
+  if (!dijaga()) return;
+  const k = e.target.closest('.soal');
+  if (!k) return;
+  if (!k.classList.contains('uj-fokus')) return sorot(k);
+  // sesudah memilih dengan ketukan atau tetikus, soal berikutnya terbuka sendiri (tombol panah keyboard tidak)
+  if (!e.detail || !e.target.closest('.opsi label')) return;
+  const semua = [...document.querySelectorAll('.soal')], lanjut = semua[semua.indexOf(k) + 1];
+  if (lanjut) setTimeout(() => { if (!dijaga() || S.isi.fokus !== k.dataset.q) return; sorot(lanjut); lanjut.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 250);
+}, true);
+document.addEventListener('focusin', e => { if (dijaga()) sorot(e.target.closest('.soal')); });
 
 function mulaiJaga(diServer) {
   const f = S.isi;

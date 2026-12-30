@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '53';
+const VERSI = '54';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -208,14 +208,14 @@ function vIsi() {
   ${f.akhir ? `<div class="timer">Sisa waktu <b id="sisa">${sisaTeks()}</b></div>` : ''}
   <form data-f="isiform" novalidate>${f.butir.map(q => q.t === 'bagian'
     ? `<div class="sec-t">${esc(q.q)}</div>${q.ket ? `<p class="hint ket">${esc(q.ket)}</p>` : ''}`
-    : `<div class="kartu soal" data-q="${esc(q.id)}"><p class="tanya">${esc(q.q)}${q.w ? ' <i title="wajib">*</i>' : ''}</p>${q.ket ? `<p class="hint ket">${esc(q.ket)}</p>` : ''}${kontrol(q)}</div>`).join('')}
+    : `<div class="kartu soal${f.maks && q.id === (f.fokus || soalSaja(f.butir)[0].id) ? ' uj-fokus' : ''}" data-q="${esc(q.id)}"><p class="tanya">${esc(q.q)}${q.w ? ' <i title="wajib">*</i>' : ''}</p>${q.ket ? `<p class="hint ket">${esc(q.ket)}</p>` : ''}${kontrol(q)}</div>`).join('')}
   <p class="hint">* wajib diisi${f.akhir ? '. Terkirim otomatis saat waktu habis.' : ''}</p>
   <div class="baris">${f.maks ? '<span></span>' : '<button type="button" class="btn" data-a="tutupisian">Kembali</button>'}<button class="btn fill">Kirim</button></div></form>`;
 }
 const kosong = q => q.t === 'berkas' ? !S.isi.berkas[q.id] && !(S.isi.jawab[q.id] || {}).kode : !String(S.isi.jawab[q.id] || '').trim();
 function tandai(id) {
   const k = document.querySelector(`[data-q="${id}"]`);
-  if (k) { k.classList.add('kurang'); k.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  if (k) { k.classList.add('kurang'); if (dijaga()) sorot(k); k.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 }
 async function kirimIsian(otomatis) {
   const f = S.isi;
