@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '56';
+const VERSI = '57';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -179,7 +179,8 @@ async function bukaIsian(id, siap) {
   if (f.menit && !f.mulai && !f.maksKeluar && !confirm(`Waktu ${f.menit} menit mulai berjalan sekarang dan tidak bisa dihentikan. Mulai?`)) return;
   const j = await api(f.menit && !f.mulai ? 'mulai' : 'formulir', { form: id });
   if (j.selesai) { await muat(); return toast('Formulir ini sudah dikirim.'); }
-  S.isi = { id, nama: f.nama, info: f.info, menit: f.menit, sekali: f.sekali, butir: j.butir, kunci: j.kunci, terkirim: j.terkirim, berkas: {}, akhir: f.menit ? Date.now() + j.sisa * 1000 : 0, coba: 0, mulai: j.mulai || '', maks: j.maksKeluar || 0 };
+  // catatan "siapa yang membaca" tidak ditampilkan ke peserta
+  S.isi = { id, nama: f.nama, info: String(f.info || '').replace(/\s*(Jawabanmu hanya dibaca|Dibaca) [^.]*Medik\./g, ''), menit: f.menit, sekali: f.sekali, butir: j.butir, kunci: j.kunci, terkirim: j.terkirim, berkas: {}, akhir: f.menit ? Date.now() + j.sisa * 1000 : 0, coba: 0, mulai: j.mulai || '', maks: j.maksKeluar || 0 };
   if (S.isi.maks) S.isi.butir = acakUjian(S.isi.butir, `${S.d.me.id}|${id}`);
   let draf = {};
   try { draf = JSON.parse(simpan(kunciDraf()) || '{}'); } catch (e) { /* draf rusak diabaikan */ }
@@ -442,7 +443,7 @@ function pNilai() {
   const d = S.d;
   if (!d.tahap.some(t => t.id === S.tahap)) S.tahap = d.tahap[0].id;
   return `${d.bobot ? panelBobot() : ''}<div class="chips">${d.tahap.map(t => `<button class="chip" aria-pressed="${t.id === S.tahap}" data-a="pilihtahap" data-v="${esc(t.id)}">${esc(t.nama)}</button>`).join('')}</div>
-  <p class="hint">Skor 0 sampai 100, hanya terlihat Kapro, SC, dan MSDM. Putusan terlihat peserta setelah diumumkan.${S.tahap === 'asesmen' ? ' Nilai Assessment terisi otomatis dari kunci jawaban; ubah dan simpan bila ingin menggantinya.' : ''}</p>${kotakCari()}
+  <p class="hint">Skor 0 sampai 100.${S.tahap === 'asesmen' ? ' Nilai Assessment terisi otomatis dari kunci jawaban; ubah dan simpan bila ingin menggantinya.' : ''}</p>${kotakCari()}
   ${!aktif().length ? '<p class="lgnote">Belum ada peserta.</p>' : `<div class="kartu">${lipatDaftar('nilai', aktif().map((p, i) => { const n = d.nilai.find(x => x.id === p.id && x.tahap === S.tahap) || { skor: '', catatan: '' };
     return `<form data-f="nilai" data-id="${esc(p.id)}" data-nama="${esc(p.nama.toLowerCase())}"><small>${i + 1}</small><b>${esc(p.nama)}</b><input type="text" name="skor" inputmode="decimal" value="${esc(n.skor)}" placeholder="Skor" aria-label="Skor ${esc(p.nama)}, 0 sampai 100"><textarea name="catatan" rows="1" placeholder="Catatan" aria-label="Catatan ${esc(p.nama)}">${esc(n.catatan)}</textarea><button class="btn fill sm">Simpan</button><select data-putusan="${esc(p.id)}" aria-label="Putusan ${esc(p.nama)}">${[['', 'Belum diputuskan'], ['lulus', 'Lolos'], ['tidak', 'Tidak lolos']].map(([v, t]) => `<option value="${v}" ${(d.putusan[p.id] || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></form>`; }), 'dft dft-nilai')}</div>`}`;
 }

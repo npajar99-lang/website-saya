@@ -84,7 +84,7 @@ function sesudahGambar() {
 function sChat() {
   sesudahGambar();
   return `${kartuNotif()}<div class="kartu ch-kartu"><h3>Chat dengan Nakes</h3>
-  <p class="hint">Darurat? Jangan tunggu balasan chat: hubungi 119 atau fasilitas kesehatan terdekat.<br>Dibaca Medik (Nakes), MSDM, SC, dan Kapro.</p>
+  <p class="hint">Darurat? Jangan tunggu balasan chat: hubungi 119 atau fasilitas kesehatan terdekat.</p>
   <div class="ch-isi" id="ch-isi" data-jenis="pesan">${gelembung()}</div>${kotakTulis()}</div>`;
 }
 function pChat() {

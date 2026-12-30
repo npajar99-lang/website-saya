@@ -461,6 +461,9 @@ function bolehLihat_(a, sehat) { return a.r === 'panitia' && (sehat ? SEHAT : PE
 function hariIni_() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); } // WIB
 function jamKini_() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); } // WIB
 
+const BATAS_JAM = { amyau: '23:59' };
+function batas_(f) { return BATAS_JAM[f.id] || f.batas || ''; }
+
 function tampil_(q, data) { if (!q.bila) return true; const v = data[q.bila.s] || ''; return q.bila.bukan ? v !== q.bila.v : v === q.bila.v; }
 
 function dalamTanggal_(f) { const h = hariIni_(); return (!f.dari || h >= f.dari) && (!f.sampai || h <= f.sampai); }
@@ -494,7 +497,7 @@ function isianPeserta_(a) {
     if (f.menit && r && !r[6]) o.sisa = Math.max(0, sisaDetik_(f, r[5]));
     if (f.harian) {
       const kemarin = new Date(Date.parse(hari) - 864e5).toISOString().slice(0, 10), terisi = milik.filter(function (x) { return x[3] === f.id && x[6]; });
-      o.hari = terisi.length; o.kemarin = terisi.some(function (x) { return x[4] === kemarin; }); o.batas = f.batas || ''; o.dari = f.dari || ''; o.sampai = f.sampai || '';
+      o.hari = terisi.length; o.kemarin = terisi.some(function (x) { return x[4] === kemarin; }); o.batas = batas_(f); o.dari = f.dari || ''; o.sampai = f.sampai || '';
     }
     return o;
   });
@@ -516,7 +519,7 @@ function formulir_(a, b) {
   if (!siap_(f) && !(f.menit && ada)) return gagal_('Formulir ini sedang ditutup');
   const o = { ok: true, butir: f.butir, kunci: kunci, terkirim: terkirim, jawaban: ada && terkirim ? ambilData_(ada.baris) : {} };
   if (f.harian) {
-    o.batas = f.batas || '';
+    o.batas = batas_(f);
     o.riwayat = baca_('jawaban').filter(function (r) { return r[1] === a.i && r[3] === f.id && r[6]; })
       .map(function (r) { return { kunci: r[4], data: urai_(r[7]) }; });
   }
@@ -606,7 +609,7 @@ function isi_(a, b) {
   if (!f.menit && !siap_(f)) return gagal_('Formulir ini sedang ditutup');
   const kunci = f.harian ? hariIni_() : '';
   if (f.harian && b.kunci !== kunci) return gagal_('Hari sudah berganti. Buka lagi formulirnya lalu isi untuk hari ini.');
-  if (f.batas && jamKini_() > f.batas) return gagal_('Isian hari ini sudah ditutup pukul ' + f.batas.replace(':', '.') + ' WIB. Isi lagi besok.');
+  if (batas_(f) && jamKini_() > batas_(f)) return gagal_('Isian hari ini sudah ditutup pukul ' + batas_(f).replace(':', '.') + ' WIB. Isi lagi besok.');
   const masuk = b.jawaban || {}, data = {};
   return kunci_(function () {
     const ada = cariJawaban_(a.i, f.id, kunci);
@@ -1879,14 +1882,14 @@ function anonimTindak_(b) {
 const PENGINGAT_AWAL = { aktif: true, jam: [5, 16, 20] };
 function ingatkanAmalan() {
   const p = atur_('pengingat', PENGINGAT_AWAL), jam = Number(jamKini_().slice(0, 2)), hari = hariIni_();
-  const buka = FORMULIR.filter(function (x) { return x.harian && siap_(x) && !(x.batas && jamKini_() > x.batas); }), f = buka[0];
+  const buka = FORMULIR.filter(function (x) { return x.harian && siap_(x) && !(batas_(x) && jamKini_() > batas_(x)); }), f = buka[0];
   if (!f || !p.aktif || p.jam.indexOf(jam) < 0) return 0;
   const c = CacheService.getScriptCache(), tanda = 'ingat|' + hari + '|' + jam;
   if (c.get(tanda)) return 0; // satu kali saja untuk tiap jam
   c.put(tanda, '1', 7200);
   const sudah = {}, akun = akun_();
   indeks_().forEach(function (r) { if (r[4] === hari && r[6] && buka.some(function (x) { return x.id === r[3]; })) sudah['peserta|' + r[1]] = (sudah['peserta|' + r[1]] || 0) + 1; });
-  return beriTahu_(Object.keys(akun).filter(function (k) { return akun[k].r === 'peserta' && akun[k].a && (sudah[k] || 0) < buka.length; }), { j: 'amalan', b: f.batas || '' }).length;
+  return beriTahu_(Object.keys(akun).filter(function (k) { return akun[k].r === 'peserta' && akun[k].a && (sudah[k] || 0) < buka.length; }), { j: 'amalan', b: batas_(f) }).length;
 }
 function pasangPengingat_() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (['ingatkanAmalan', 'ingatkanWawancara'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
@@ -2121,7 +2124,7 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 24 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 26 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');

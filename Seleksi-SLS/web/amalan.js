@@ -149,8 +149,7 @@ function vAmalan() {
   return `${a.contoh ? '<section class="ds-card ds-tugas"><span><b>Contoh tampilan</b> · silakan dicoba, tidak ada yang disimpan</span><button type="button" class="btn fill sm" data-contoh="0">Tutup Contoh</button></section>' : ''}<div class="ds-dua"><section class="ds-card"><div class="ds-judul"><h3>${tgl(a.kunci)}</h3><small>${a.batas ? (tutup ? `Sudah ditutup pukul ${a.batas.replace(':', '.')} WIB` : `Batas hari ini pukul ${a.batas.replace(':', '.')} WIB`) : ''}</small></div>
       ${kalenderAmalan()}<p class="am-ringkas"><b>${a.riwayat.length}</b> hari terisi · <b>${beruntun()}</b> hari beruntun${a.terkirim ? ' · hari ini sudah dikirim' : ''}</p></section>
     <section class="ds-card ds-tengah"><h3>Poin ${hariIni ? 'Hari Ini' : 'Isianmu Hari Ini'}</h3><div id="am-poin">${cincinPoin(P.p, P.mx)}</div><p>2 poin sesuai target, 1 poin kurang dari target</p></section></div>
-  ${hariIni ? `<div class="am-isi">${isi}<button class="btn fill am-kirim" data-a="am-simpan"${tutup ? ' disabled' : ''}>${a.terkirim ? 'Perbarui Isian Hari Ini' : fisik ? 'Kirim Pembiasaan Hari Ini' : 'Kirim Amalan Hari Ini'}</button>
-    <p class="hint">${f.dari ? `Masa isian ${periode(f)}. ` : ''}Isianmu dibaca Kapro, SC, MSDM, dan Medik.${fisik ? '' : ' Nama dan total poinmu tampil di papan amalan.'}</p></div>` : hariLama()}`;
+  ${hariIni ? `<div class="am-isi">${isi}<button class="btn fill am-kirim" data-a="am-simpan"${tutup ? ' disabled' : ''}>${a.terkirim ? 'Perbarui Isian Hari Ini' : fisik ? 'Kirim Pembiasaan Hari Ini' : 'Kirim Amalan Hari Ini'}</button></div>` : hariLama()}`;
 }
 
 /* ---------- mengisi ---------- */
