@@ -34,7 +34,7 @@ function buatSheet() {
 }
 function buatSS() { const t = {}; return { tabs: t, getSheetByName: n => t[n] || null, insertSheet: n => (t[n] = buatSheet()) }; }
 function buatEnv(kode, lama) {
-  const ss = buatSS(), ssLama = buatSS(), cache = new Map(), clock = { fix: null };
+  const ss = buatSS(), ssLama = buatSS(), cache = new Map(), clock = { fix: process.env.JAM_UJI ? Date.parse(process.env.JAM_UJI) : null };
   const a = ssLama.insertSheet('akun');
   a.rows = [['peran', 'id', 'nama', 'nagari', 'nama nagari', 'hash', 'versi', 'masuk', 'jumlah', 'aktif']].concat(lama.map(r => r.slice()));
   const bt = b => Array.from(b).map(x => x > 127 ? x - 256 : x), tb = x => typeof x === 'string' ? Buffer.from(x, 'utf8') : Buffer.from(x.map(y => (y + 256) % 256));

@@ -1,5 +1,5 @@
 "use strict";
-/* Amalan harian: kalender, hitungan terhadap target, penghitung ketuk, timer, jarak lari (GPS), dan poin.
+/* Amalan harian: kalender, hitungan terhadap target, penghitung ketuk, timer, dan poin.
    Daftar pertanyaan dan targetnya datang dari server; di sini hanya cara menampilkannya. */
 
 const tampilSoal = (q, data) => { if (!q.bila) return true; const v = data[q.bila.s] || ''; return q.bila.bukan ? v !== q.bila.v : v === q.bila.v; };
@@ -63,7 +63,7 @@ async function muatAmalan() {
 const BUTIR_CONTOH = {"amyau":[{"t":"bagian","q":"Data","ket":""},{"t":"pilihan","q":"Putra/Putri","w":true,"o":["Putra","Putri"],"id":"jk"},{"t":"pilihan","q":"Apakah sedang berhalangan (haid)?","w":true,"o":["Ya","Tidak"],"id":"haid","bila":{"s":"jk","v":"Putri","bukan":false}},{"t":"bagian","q":"Amalan Yaumi","ket":"\"Hendaklah kamu semua bersikap jujur, karena kejujuran membawa kepada kebaikan, dan kebaikan membawa ke surga.\" (HR Muslim)","bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"wajib","q":"Sholat Wajib Tepat Waktu","w":false,"target":5,"sat":"waktu","max":5,"bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"rawatib","q":"Sholat Rawatib","w":false,"target":4,"sat":"rakaat","max":30,"langkah":2,"bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"qiyam","q":"Qiyamulail","w":false,"target":2,"sat":"rakaat","max":30,"langkah":2,"bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"dhuha","q":"Sholat Dhuha","w":false,"target":4,"sat":"rakaat","max":20,"langkah":2,"bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"tilawah","q":"Tilawah/Muraja'ah","w":false,"target":3,"sat":"halaman","max":300,"bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"istighfar","q":"Dzikir Istighfar","w":false,"target":50,"sat":"kali","max":10000,"langkah":10,"alat":"ketuk","bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"shalawat","q":"Dzikir Shalawat","w":false,"target":20,"sat":"kali","max":10000,"langkah":5,"alat":"ketuk","bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"hitung","id":"pagipetang","q":"Dzikir Pagi dan Petang","w":false,"target":1,"sat":"kali","max":2,"bila":{"s":"haid","v":"Ya","bukan":true}},{"t":"bagian","q":"Amalan Yaumi (berhalangan)","ket":"\"Hendaklah kamu semua bersikap jujur, karena kejujuran membawa kepada kebaikan, dan kebaikan membawa ke surga.\" (HR Muslim)","bila":{"s":"haid","v":"Ya","bukan":false}},{"t":"pilihan","q":"Mendengarkan Murottal","w":true,"o":["Ya","Tidak"],"id":"murottal","bila":{"s":"haid","v":"Ya","bukan":false}},{"t":"hitung","id":"h_shalawat","q":"Dzikir Shalawat","w":false,"target":20,"sat":"kali","max":10000,"langkah":5,"alat":"ketuk","bila":{"s":"haid","v":"Ya","bukan":false}},{"t":"hitung","id":"h_istighfar","q":"Dzikir Istighfar","w":false,"target":50,"sat":"kali","max":10000,"langkah":10,"alat":"ketuk","bila":{"s":"haid","v":"Ya","bukan":false}},{"t":"hitung","id":"h_pagipetang","q":"Dzikir Pagi dan Petang","w":false,"target":1,"sat":"kali","max":2,"bila":{"s":"haid","v":"Ya","bukan":false}},{"t":"bagian","q":"Ambil Hikmahnya Aja (AHA)","ket":"\"Barang siapa diberi hikmah, sungguh ia telah diberi karunia yang banyak.\" (QS Al-Baqarah: 269)"},{"t":"paragraf","q":"Hikmah Hari Ini","w":true,"id":"hikmah"},{"t":"tautan","q":"Link Story AHA di Akun Media Sosialmu","w":true,"ket":"Simpan story pada highlight berjudul \"LMD 243\".","id":"story"}],"pfisik":[{"t":"bagian","q":"Data","ket":""},{"t":"pilihan","q":"Putra/Putri","w":true,"o":["Putra","Putri"],"id":"jk"},{"t":"bagian","q":"Latihan Fisik","ket":"\"Mukmin yang kuat lebih baik dan lebih dicintai oleh Allah daripada mukmin yang lemah. Namun, keduanya tetap memiliki kebaikan.\" (HR Muslim)"},{"t":"hitung","id":"harvard","q":"Harvard Step/Naik Turun Tangga","w":false,"target":60,"sat":"detik","max":3600,"alat":"waktu"},{"t":"hitung","id":"squat","q":"Squat dalam 1 Menit","w":false,"target":{"Putra":40,"Putri":30},"sat":"kali","max":500,"alat":"ketuk"},{"t":"hitung","id":"pushup","q":"Push Up dalam 1 Menit","w":false,"target":{"Putra":25,"Putri":20},"sat":"kali","max":500,"alat":"ketuk"},{"t":"hitung","id":"plank","q":"Plank","w":false,"target":{"Putra":40,"Putri":35},"sat":"detik","max":3600,"alat":"waktu"},{"t":"hitung","id":"lari","q":"Lari atau Jalan Kaki","w":false,"target":{"Putra":2,"Putri":1.6},"sat":"km","max":100,"alat":"gps","desimal":true,"batas":{"s":"menit","v":15},"ket":"Target ditempuh dalam 15 menit. Buktikan lewat Strava."},{"t":"hitung","id":"menit","q":"Lama Lari atau Jalan Kaki","w":false,"target":15,"sat":"menit","max":600,"nilai":false,"desimal":true}]};
 const belumMulai = f => !!f.dari && !!BUTIR_CONTOH[f.id] && new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10) < f.dari;
 function contohAm(buka) {
-  const f = jenisHarian(); if (G.on) gpsHenti(); SW.id = '';
+  const f = jenisHarian(); lariTutup(); SW.id = '';
   S.am = !buka ? null : { form: f.id, butir: BUTIR_CONTOH[f.id], kunci: f.dari, lihat: f.dari, batas: '', terkirim: '', riwayat: [], tutup: false, contoh: true,
     hariAlat: hariWib(Date.now()), jawab: { jk: S.d.me.jk === 'P' ? 'Putri' : 'Putra' } };
   render(); scrollTo(0, 0);
@@ -100,12 +100,7 @@ function beruntun() {
 function alatHitung(q) {
   if (q.alat === 'ketuk') return `<button type="button" class="am-ketuk" data-a="am-tambah" data-id="${q.id}" data-s="1">+1 <small>ketuk tiap satu ${esc(q.sat === 'kali' ? 'hitungan' : q.sat)}</small></button>`;
   if (q.alat === 'waktu') return `<div class="am-alat"><b id="am-sw">${SW.id === q.id ? Math.floor((Date.now() - SW.t0) / 1000) : 0}</b><span>detik</span><button type="button" class="btn sm${SW.id === q.id ? '' : ' fill'}" data-a="am-sw" data-id="${q.id}">${SW.id === q.id ? 'Berhenti' : 'Mulai Timer'}</button></div>`;
-  if (q.alat === 'gps') {
-    const s = !G.on && gpsTersimpan();
-    return `<div class="am-alat"><b id="am-km">${(G.dist / 1000).toFixed(2)}</b><span>km</span><b id="am-lama">${lamaTeks()}</b>
-      ${G.on ? '<button type="button" class="btn sm" data-a="am-gps-stop">Selesai dan Pakai Hasilnya</button>' : `<button type="button" class="btn sm fill" data-a="am-gps">Rekam dengan GPS</button>${s ? `<button type="button" class="btn sm" data-a="am-gps-lanjut">Lanjutkan ${(s.dist / 1000).toFixed(2)} km</button>` : ''}`}</div>
-      <p class="hint" id="am-pesan">${esc(G.pesan) || 'Layar harus tetap menyala. Bisa juga diisi manual.'}</p>`;
-  }
+  if (q.alat === 'gps') return lariRingkas();
   return '';
 }
 function chipCapai(q) {
@@ -203,70 +198,16 @@ function tandaiAm(id) {
   if (k) { k.classList.add('kurang'); k.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 }
 
-/* ---------- timer dan GPS ---------- */
+/* ---------- timer (rekam lari ada di lari.js) ---------- */
 const SW = { id: '', t0: 0 };
-const G = { on: false, wid: null, dist: 0, t0: 0, akhir: 0, last: null, wl: null, pesan: '', n: 0 };
-const lamaTeks = () => { const s = G.t0 ? Math.floor(((G.on ? Date.now() : G.akhir) - G.t0) / 1000) : 0; return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-function gpsTersimpan() {
-  try { const x = JSON.parse(simpan('sls_gps') || 'null'); return x && S.am && x.kunci === S.am.kunci && x.dist > 0 ? x : null; } catch (e) { return null; }
-}
-function jarakM(a, b) {
-  const r = Math.PI / 180, x = Math.sin((b.la - a.la) * r / 2) ** 2 + Math.cos(a.la * r) * Math.cos(b.la * r) * Math.sin((b.lo - a.lo) * r / 2) ** 2;
-  return 12742000 * Math.asin(Math.sqrt(x));
-}
-function posisi(p) {
-  if (!G.on) return;
-  const c = p.coords;
-  if (c.accuracy > 35) { G.pesan = 'Sinyal GPS masih lemah. Cari tempat terbuka.'; return; }
-  const baru = { la: c.latitude, lo: c.longitude, t: p.timestamp };
-  G.pesan = 'Sedang merekam. Layar harus tetap menyala.';
-  if (!G.last) { G.last = baru; return; }
-  const d = jarakM(G.last, baru), dt = (baru.t - G.last.t) / 1000;
-  if (d < 4) return; // goyangan GPS saat diam
-  if (dt > 0 && d / dt <= 8) G.dist += d; // lebih cepat dari 8 m/detik dianggap loncatan atau kendaraan
-  G.last = baru;
-}
-async function gpsMulai(lanjut) {
-  if (!navigator.geolocation) return toast('Perangkat ini tidak bisa membaca lokasi. Isi manual.');
-  const s = lanjut && gpsTersimpan();
-  Object.assign(G, { on: true, dist: s ? s.dist : 0, t0: s ? s.t0 : Date.now(), last: null, pesan: 'Mencari sinyal GPS...' });
-  G.wid = navigator.geolocation.watchPosition(posisi, e => {
-    if (e.code === 1) { gpsHenti(); G.pesan = 'Izin lokasi ditolak. Aktifkan di pengaturan browser, atau isi manual.'; render(); }
-    else G.pesan = 'Lokasi belum terbaca. Pastikan GPS aktif.';
-  }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
-  render();
-  try { G.wl = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch (e) { /* layar tetap diatur pengguna */ }
-}
-function gpsHenti() {
-  if (G.wid !== null) navigator.geolocation.clearWatch(G.wid);
-  if (G.wl) G.wl.release().catch(() => {});
-  Object.assign(G, { on: false, wid: null, wl: null, akhir: Date.now() });
-}
-function gpsSelesai() {
-  gpsHenti();
-  simpan('sls_gps', null);
-  if (G.dist >= 10) {
-    catatAm('lari', (G.dist / 1000).toFixed(2));
-    catatAm('menit', ((G.akhir - G.t0) / 60000).toFixed(1));
-    G.pesan = 'Hasil rekaman sudah dimasukkan.';
-  } else G.pesan = 'Belum ada jarak yang terekam.';
-  render();
-}
 setInterval(() => {
-  if (!S.d) { if (G.on) gpsHenti(); SW.id = ''; return; }
+  if (!S.d) { lariTutup(); SW.id = ''; return; }
   // ganti hari atau lewat batas jam saat halaman masih terbuka
   if (tabAm() && S.am && !sibuk) {
     if (hariWib(Date.now()) !== S.am.hariAlat) { S.am = null; render(); jalankan(muatAmalan); return; }
     if (lewatBatas() !== S.am.tutup) { S.am.tutup = lewatBatas(); render(); }
   }
   if (SW.id) { const e = $('#am-sw'); if (e) e.textContent = Math.floor((Date.now() - SW.t0) / 1000); }
-  if (G.on) {
-    const km = $('#am-km'), l = $('#am-lama'), p = $('#am-pesan');
-    if (km) km.textContent = (G.dist / 1000).toFixed(2);
-    if (l) l.textContent = lamaTeks();
-    if (p) p.textContent = G.pesan;
-    if (++G.n % 20 === 0 && S.am && !S.am.contoh) simpan('sls_gps', JSON.stringify({ kunci: S.am.kunci, dist: G.dist, t0: G.t0 }));
-  }
 }, 500);
 
 document.addEventListener('click', e => {
@@ -279,8 +220,6 @@ document.addEventListener('click', e => {
     else { SW.id = id; SW.t0 = Date.now(); }
     return render();
   }
-  if (a === 'am-gps' || a === 'am-gps-lanjut') return gpsMulai(a === 'am-gps-lanjut');
-  if (a === 'am-gps-stop') return gpsSelesai();
   if (a === 'am-simpan') return jalankan(kirimAmalan);
 });
 document.addEventListener('input', e => {

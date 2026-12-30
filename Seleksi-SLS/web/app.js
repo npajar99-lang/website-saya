@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '55';
+const VERSI = '56';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -12,7 +12,7 @@ async function cekVersi() {
   cekVersiW = Date.now();
   try {
     const m = /data-versi="(\d+)"/.exec(await (await fetch(`${location.pathname}?cek=${cekVersiW}`, { cache: 'no-store' })).text());
-    const sibuk = S.isi || S.nt || S.jam || S.am && tabAm() || document.querySelector('#dlg,#tampil') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
+    const sibuk = S.isi || S.nt || S.jam || S.am && tabAm() || document.querySelector('#dlg,#tampil,#lari') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
     if (m && Number(m[1]) > Number(VERSI) && !sibuk && !location.search.includes('segar=' + m[1])) location.replace(`${location.pathname}?segar=${m[1]}${location.hash}`);
   } catch (e) { /* sedang luring: coba lagi nanti */ }
 }
