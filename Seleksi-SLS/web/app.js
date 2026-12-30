@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '50';
+const VERSI = '51';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -335,9 +335,10 @@ function sIsian() {
   return S.d.isian.length ? `<div class="kartu br-daftar">${S.d.isian.map(kartuIsian).join('')}</div>` : '';
 }
 function sTahapan() {
-  // Tahap yang disembunyikan panitia tidak sampai ke sini; kalau semuanya disembunyikan, judulnya ikut hilang.
-  return `${kartuTimeline()}${S.d.tahap.length ? '<div class="sec-t">Petunjuk Tiap Tahap</div>' : ''}
-  ${S.d.tahap.map(t => `<div class="kartu"><h3>${esc(t.nama)}</h3><p><b>${rentang(t)}</b></p><p>${petunjuk(t.info)}</p>${t.tautan ? `<p><a class="btn fill sm" href="${esc(t.tautan)}" target="_blank" rel="noopener">Buka Tautan</a></p>` : ''}${kirimanTahap(t)}</div>`).join('')}`;
+  // Assessment dan Wawancara punya menunya sendiri, jadi tidak diulang di sini. Tahap lain tampil kalau diaktifkan panitia.
+  const lain = S.d.tahap.filter(t => t.id !== 'asesmen' && t.id !== 'wawancara');
+  return `${kartuTimeline()}${lain.length ? '<div class="sec-t">Petunjuk Tiap Tahap</div>' : ''}
+  ${lain.map(t => `<div class="kartu"><h3>${esc(t.nama)}</h3><p><b>${rentang(t)}</b></p><p>${petunjuk(t.info)}</p>${t.tautan ? `<p><a class="btn fill sm" href="${esc(t.tautan)}" target="_blank" rel="noopener">Buka Tautan</a></p>` : ''}${kirimanTahap(t)}</div>`).join('')}`;
 }
 function vPeserta() {
   const d = S.d, perlu = (d.isian || []).filter(f => !f.terkirim && (f.menit && f.mulai ? f.sisa > 0 : f.buka) && !sudahTutup(f)).length;
