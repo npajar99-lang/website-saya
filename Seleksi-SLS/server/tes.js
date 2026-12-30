@@ -594,13 +594,23 @@ cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }
   cek('nilai otomatis: peserta tidak menerima skor atau kunci', !/"skor"|"benar"|"nilai":\[|Otomatis|KUNCI/.test(dp), dp.match(/.{40}("skor"|"benar"|Otomatis).{40}/));
   cek('nilai otomatis: Medik tidak menerima skor', Q({ act: 'data', token: medik }).nilai === undefined && !/"skor"/.test(JSON.stringify(Q({ act: 'ekspor', token: medik }))) && !Q({ act: 'rekap', token: medik, form: 'asesmen' }).ok);
   cek('nilai otomatis: ikut di unduhan panitia', Q({ act: 'ekspor', token: sc, form: 'asesmen' }).form[0].isi.every(i => i.skor && i.skor.soal === 1));
+  { const m3 = masuk('peserta', 'm3'); Q({ act: 'mulai', token: m3, form: 'asesmen' });
+    Q({ act: 'langgar', token: m3, form: 'asesmen', jenis: 'tab', ke: 1 }); Q({ act: 'langgar', token: m3, form: 'asesmen', jenis: 'tab', ke: 2 });
+    Q({ act: 'isi', token: m3, form: 'asesmen', jawaban: { q1: '2', q2: '3', q3: 'janji' } });
+    const s = Q({ act: 'rekap', token: sc, form: 'asesmen' }).isian.filter(x => x.id === 'm3')[0].skor, n = nilai(sc, 'm3')[0];
+    cek('potongan: 3 poin tiap keluar halaman', s.asli === 100 && s.keluar === 2 && s.potong === 6 && s.nilai === 94 && n.skor === '94' && /keluar halaman 2 kali \(-6\)/.test(n.catatan), [s, n]);
+    Q({ act: 'nilai', token: sc, id: 'm3', tahap: 'asesmen', skor: '100', catatan: n.catatan.replace(/,.*/, '') });
+    cek('potongan: skor otomatis yang terlanjur disimpan ikut dipotong', nilai(sc, 'm3')[0].skor === '94', nilai(sc, 'm3'));
+    Q({ act: 'nilai', token: sc, id: 'm3', tahap: 'asesmen', skor: '90', catatan: 'dinilai ulang' });
+    cek('potongan: skor yang diubah panitia tidak disentuh', nilai(sc, 'm3')[0].skor === '90', nilai(sc, 'm3'));
+    Q({ act: 'nilai', token: sc, id: 'm3', tahap: 'asesmen', skor: '', catatan: '' }); Q({ act: 'hapusIsian', token: sc, form: 'asesmen', id: 'm3' }); }
   Q({ act: 'nilai', token: sc, id: 'm2', tahap: 'asesmen', skor: '55' });
   cek('nilai otomatis: skor isian panitia didahulukan', nilai(sc, 'm2').length === 1 && nilai(sc, 'm2')[0].skor === '55', nilai(sc, 'm2'));
   Q({ act: 'isi', token: m1, form: 'mcu', jawaban: { q1: 'CATATAN-SEHAT', q2: 'Ya', q3: Q({ act: 'unggah', token: m1, form: 'mcu', soal: 'q3', berkas: 'surat.pdf', data: Buffer.from('%PDF-1.4 uji').toString('base64') }).kode } });
   e.api.pasangOlahData();
   const buku = k => [...e.olah.get(e.prop.get(k)).getSheets()], tab = (k, n) => buku(k).filter(x => x.getName() === n)[0], isi = k => JSON.stringify(buku(k).map(x => x.rows));
   const rekap = tab('olahId', 'Rekap Peserta').rows, kolom = rekap[0].indexOf('Nilai Assessment'), skorTab = tab('olahId', 'Skor Assessment').rows;
-  cek('olah data: skor di rekap dan tab Skor Assessment', kolom > 0 && rekap[1][kolom] === 100 && rekap[2][kolom] === 55 && rekap[3][kolom] === '' && skorTab.length === 3 && /Ani/.test(skorTab[1][1]) && skorTab[1][4] === 1, [rekap, skorTab]);
+  cek('olah data: skor di rekap dan tab Skor Assessment', kolom > 0 && rekap[1][kolom] === 100 && rekap[2][kolom] === 55 && rekap[3][kolom] === '' && skorTab.length === 3 && skorTab[0].includes('Potongan') && /Ani/.test(skorTab[1][1]) && skorTab[1][4] === 1 && skorTab[1][9] === 100, [rekap, skorTab]);
   cek('olah medik: spreadsheet terpisah dengan tabnya', e.olah.size === 2 && buku('olahMedikId').map(x => x.getName()).join() === 'Ringkasan,Rekap Peserta,MCU (contoh),Tes fisik (contoh),Belum Lengkap', buku('olahMedikId').map(x => x.getName()));
   const med = tab('olahMedikId', 'Rekap Peserta').rows;
   cek('olah medik: status dan jawaban MCU', med[1][4] === 'Sudah' && med[2][4] === 'Belum' && /Sedang berobat/.test(med[1][med[0].length - 1]) && /CATATAN-SEHAT/.test(isi('olahMedikId')), med);

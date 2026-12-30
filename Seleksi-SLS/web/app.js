@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '54';
+const VERSI = '55';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -288,7 +288,7 @@ function isiJawaban(q, v, data) {
 function detailIsian(id) {
   const r = S.rekap, x = r.data.isian.find(i => i.id === id);
   const P = r.form.harian && r.data.butir.some(q => q.t === 'hitung') ? poinHari(r.data.butir, x.data) : null;
-  return (x.skor ? `<p><b>Skor: ${x.skor.benar} dari ${x.skor.soal} benar (nilai ${String(x.skor.nilai).replace('.', ',')})</b></p>` : '') + catatanKeluar(x.data) + (P ? `<p><b>${P.p} dari ${P.mx} poin</b></p>` : '') + soalSaja(r.data.butir).filter(q => tampilSoal(q, x.data)).map(q => `<div class="jawab"><small>${esc(q.q)}</small><p>${isiJawaban(q, x.data[q.id], x.data)}</p></div>`).join('')
+  return (x.skor ? `<p><b>Skor: ${x.skor.benar} dari ${x.skor.soal} benar (nilai ${String(x.skor.nilai).replace('.', ',')}${x.skor.potong ? `, sudah dipotong ${x.skor.potong} poin` : ''})</b></p>` : '') + catatanKeluar(x.data) + (P ? `<p><b>${P.p} dari ${P.mx} poin</b></p>` : '') + soalSaja(r.data.butir).filter(q => tampilSoal(q, x.data)).map(q => `<div class="jawab"><small>${esc(q.q)}</small><p>${isiJawaban(q, x.data[q.id], x.data)}</p></div>`).join('')
     + (kelolaIsi() ? `<button type="button" class="btn sm" data-a="hapusisian" data-id="${esc(id)}">Hapus Isian (peserta bisa mengisi ulang)</button>` : '');
 }
 function pRekap() {
@@ -298,7 +298,7 @@ function pRekap() {
   <h3 class="rk-judul">${esc(r.form.nama)}</h3>
   ${r.form.harian ? `<div class="isian"><label>Tanggal<input type="date" id="tglrekap" value="${esc(d.kunci)}"></label></div>` : ''}
   <p class="hint">${sudah.length} dari ${aktif().length} peserta sudah mengirim</p>${kotakCari()}
-  ${lipatDaftar('rekap', sudah.map(i => `<details class="kartu" data-id="${esc(i.id)}" data-nama="${esc(i.nama.toLowerCase())}"><summary><b>${esc(i.nama)}</b> <small>${esc(waktu(i.waktu))}${i.mulai ? ` · ${Math.round((new Date(i.waktu) - new Date(i.mulai)) / 60000)} menit` : ''}</small>${i.skor ? ` <b>Skor ${i.skor.benar}/${i.skor.soal}</b>` : ''}${lencanaKeluar(i.data)}</summary><div class="isi"></div></details>`), '') || '<p class="lgnote">Belum ada yang mengirim.</p>'}
+  ${lipatDaftar('rekap', sudah.map(i => `<details class="kartu" data-id="${esc(i.id)}" data-nama="${esc(i.nama.toLowerCase())}"><summary><b>${esc(i.nama)}</b> <small>${esc(waktu(i.waktu))}${i.mulai ? ` · ${Math.round((new Date(i.waktu) - new Date(i.mulai)) / 60000)} menit` : ''}</small>${i.skor ? ` <b>Skor ${i.skor.benar}/${i.skor.soal} · Nilai ${String(i.skor.nilai).replace('.', ',')}</b>` : ''}${lencanaKeluar(i.data)}</summary><div class="isi"></div></details>`), '') || '<p class="lgnote">Belum ada yang mengirim.</p>'}
   ${jalan.length ? `<div class="sec-t">Sedang atau Belum Selesai Mengerjakan (${jalan.length})</div>${jalan.map(i => `<div class="kartu baris"><b>${esc(i.nama)}</b><small>mulai ${esc(waktu(i.mulai))}</small>${lencanaKeluar(i.data)}${kelolaIsi() ? `<button class="btn sm" data-a="hapusisian" data-id="${esc(i.id)}">Ulang dari Awal</button>` : ''}</div>`).join('')}` : ''}
   ${belum.length ? `<div class="sec-t">Belum Mengisi (${belum.length})</div>${daftarNama('belumisi', belum.map(p => p.nama))}` : ''}`;
 }

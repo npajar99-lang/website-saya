@@ -353,18 +353,21 @@ function berkas_(a, b) {
 }
 
 // ---------- penilaian otomatis dari kunci jawaban ----------
+const POTONG_KELUAR = 3; // poin yang dikurangi dari nilai (skala 100) untuk tiap kali terdeteksi keluar halaman
 function skor_(f, data) {
   const k = f && KUNCI[f.id]; if (!k) return null;
   let benar = 0, soal = 0;
   f.butir.forEach(function (q) { if (k[q.id] === undefined || !q.o) return; soal++; if (data[q.id] === q.o[k[q.id]]) benar++; });
-  return soal ? { benar: benar, soal: soal, nilai: Math.round(benar / soal * 1000) / 10 } : null;
+  if (!soal) return null;
+  const asli = Math.round(benar / soal * 1000) / 10, keluar = (data._keluar || []).length, potong = keluar * POTONG_KELUAR;
+  return { benar: benar, soal: soal, asli: asli, keluar: keluar, potong: potong, nilai: Math.max(0, Math.round((asli - potong) * 10) / 10) };
 }
 // Skor Assessment tiap peserta yang sudah mengirim: id -> { benar, soal, nilai, keluar, otomatis, waktu }
 function skorAses_() {
   const f = formDari_('asesmen'), out = {};
   if (!f || !KUNCI[f.id]) return out;
   // satu catatan cache untuk semua peserta, supaya halaman panitia tidak melambat saat ratusan sudah mengirim
-  const cache = CacheService.getScriptCache(), lama = urai_(cache.get('skorAses')), baru = {}, x = indeks_();
+  const cache = CacheService.getScriptCache(), lama = urai_(cache.get('skorAses2')), baru = {}, x = indeks_();
   let isi = null, berubah = false;
   x.forEach(function (r, i) {
     if (r[3] !== f.id || !r[6]) return;
@@ -373,13 +376,13 @@ function skorAses_() {
     if (!s) {
       isi = isi || tab_('jawaban').getRange(2, 8, x.length, 1).getDisplayValues(); // sekali baca untuk semua yang belum dihitung
       const d = urai_(isi[i][0]);
-      s = Object.assign(skor_(f, d), { keluar: (d._keluar || []).length, otomatis: d._otomatis || '' });
+      s = Object.assign(skor_(f, d), { otomatis: d._otomatis || '' });
       berubah = true;
     }
     baru[kunci] = s;
     out[r[1]] = Object.assign({ waktu: r[6], nama: r[2] }, s);
   });
-  if (berubah) cache.put('skorAses', JSON.stringify(baru), 21600);
+  if (berubah) cache.put('skorAses2', JSON.stringify(baru), 21600);
   return out;
 }
 // Isi tab penilaian, ditambah nilai Assessment otomatis. Skor yang diisi panitia sendiri tetap didahulukan.
@@ -388,9 +391,11 @@ function nilaiSemua_() {
   if (!atur_('tahap', TAHAP_AWAL).some(function (t) { return t.id === 'asesmen'; })) return rows;
   const skor = skorAses_();
   Object.keys(skor).forEach(function (id) {
-    const s = skor[id], ada = rows.filter(function (r) { return r[0] === id && r[2] === 'asesmen'; })[0], ket = 'Otomatis: ' + s.benar + ' dari ' + s.soal + ' benar';
+    const s = skor[id], ada = rows.filter(function (r) { return r[0] === id && r[2] === 'asesmen'; })[0], ket = 'Otomatis: ' + s.benar + ' dari ' + s.soal + ' benar' + (s.keluar ? ', keluar halaman ' + s.keluar + ' kali (-' + s.potong + ')' : '');
     if (!ada) rows.push([id, s.nama, 'asesmen', String(s.nilai), ket, 'Otomatis', s.waktu]);
     else if (ada[3] === '') ada[3] = String(s.nilai);
+    // nilai otomatis yang tersimpan apa adanya sebelum ada potongan ikut dipotong
+    else if (s.potong && /^Otomatis: /.test(ada[4]) && Number(ada[3]) === s.asli) { ada[3] = String(s.nilai); ada[4] = ket; }
   });
   return rows;
 }
@@ -1979,9 +1984,9 @@ function susunOlah_() {
   const daftar = function (s) {
     return [['No', 'Nama', 'L/P', 'Kampus']].concat(peserta.filter(function (p) { return status(p.i) === s; }).map(function (p, i) { return [i + 1, p.n, lp(p.i), KAMPUS[p.i] || '']; }));
   };
-  const daftarSkor = [['No', 'Nama', 'L/P', 'Kampus', 'Benar', 'Soal Dinilai', 'Nilai (0-100)', 'Keluar Halaman', 'Dikirim Otomatis', 'Dikirim (WIB)']].concat(
-    peserta.filter(function (p) { return skor[p.i]; }).sort(function (a, b) { return skor[b.i].benar - skor[a.i].benar || a.n.localeCompare(b.n); })
-      .map(function (p, i) { const s = skor[p.i]; return [i + 1, p.n, lp(p.i), KAMPUS[p.i] || '', s.benar, s.soal, s.nilai, s.keluar, s.otomatis, waktuWib_(s.waktu)]; }));
+  const daftarSkor = [['No', 'Nama', 'L/P', 'Kampus', 'Benar', 'Soal Dinilai', 'Nilai Sebelum Potongan', 'Keluar Halaman', 'Potongan', 'Nilai Akhir (0-100)', 'Dikirim Otomatis', 'Dikirim (WIB)']].concat(
+    peserta.filter(function (p) { return skor[p.i]; }).sort(function (a, b) { return skor[b.i].nilai - skor[a.i].nilai || a.n.localeCompare(b.n); })
+      .map(function (p, i) { const s = skor[p.i]; return [i + 1, p.n, lp(p.i), KAMPUS[p.i] || '', s.benar, s.soal, s.asli, s.keluar, s.potong ? -s.potong : 0, s.nilai, s.otomatis, waktuWib_(s.waktu)]; }));
   return [['Ringkasan', ringkas, 7], ['Rekap Peserta', rekap, 1], ['Skor Assessment', daftarSkor, 1], ['Belum Lengkap', [kurang[0]].concat(sisa), 1], ['Lolos', daftar('LOLOS'), 1], ['Tidak Lolos', daftar('TIDAK LOLOS'), 1]];
 }
 // Lembar Medik: semua formulir kesehatan kecuali Amalan Yaumi (ibadah, bukan urusan medik).
@@ -2080,7 +2085,7 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 23 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 24 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');

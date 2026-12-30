@@ -23,7 +23,7 @@ async function layarPenuh() {
 
 function tanyaUjian(f) {
   const t = tirai(`<h3>Peringatan sebelum ${f.mulai ? 'Melanjutkan' : 'Mulai'}</h3><p><b>${esc(f.nama)}</b>, hanya bisa dikerjakan satu kali. ${f.mulai ? 'Waktumu sudah berjalan.' : `Waktu ${f.menit} menit, tidak bisa dihentikan setelah mulai.`}</p>
-    <ul><li>Jangan pindah tab atau aplikasi, keluar layar penuh, atau memuat ulang. Setiap kejadian dicatat.</li>
+    <ul><li>Jangan pindah tab atau aplikasi, keluar layar penuh, atau memuat ulang. Setiap kejadian dicatat dan <b>nilaimu dikurangi 3 poin</b>.</li>
     <li>Salin, tempel, dan klik kanan dimatikan. Namamu tercetak membayang di layar soal.</li>
     <li>Hanya satu soal yang terbuka. Ketuk soal lain untuk membukanya.</li>
     <li><b>Pada kali ke-${f.maksKeluar}, jawabanmu langsung terkirim apa adanya</b> dan ujian selesai.</li>
@@ -112,7 +112,7 @@ function peringatan() {
     return;
   }
   const t = tirai(`<h3>Peringatan: Kamu Keluar dari Halaman Ujian</h3><div class="uj-hitung">${f.keluar} / ${f.maks}</div>
-    <p>Kejadian ini sudah dicatat. Pada kali ke-${f.maks}, jawabanmu langsung terkirim otomatis. Waktu ujian tetap berjalan.</p>
+    <p>Kejadian ini sudah dicatat dan nilaimu dikurangi 3 poin. Pada kali ke-${f.maks}, jawabanmu langsung terkirim otomatis. Waktu ujian tetap berjalan.</p>
     <div class="baris"><span></span><button type="button" class="btn fill" data-uj="kembali">Kembali Mengerjakan</button></div>`);
   t.onclick = e => {
     if (!e.target.closest('[data-uj]')) return;
