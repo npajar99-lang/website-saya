@@ -1815,7 +1815,7 @@ function aturPengingat_(b) {
 // ---------- olah data: spreadsheet rekap terpisah, diperbarui pemicu tiap 15 menit ----------
 // Isinya hanya status (sudah/belum, jumlah hari, jadwal, nilai, putusan). Jawaban formulir, data kesehatan,
 // dan isi notulensi tidak disalin. Tab di bawah ini ditimpa tiap pembaruan; tab buatan sendiri dibiarkan.
-const NAMA_OLAH = 'Olah Data Seleksi LMD 243 - SLS Padang';
+var NAMA_OLAH = 'Olah Data Seleksi LMD 243 - SLS Padang';
 function pasangOlahData() {
   const p = PropertiesService.getScriptProperties();
   let ss = null;
