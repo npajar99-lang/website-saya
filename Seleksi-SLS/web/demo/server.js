@@ -411,7 +411,7 @@ function berkas_(a, b) {
 function skor_(f, data) {
   const k = f && KUNCI[f.id]; if (!k) return null;
   let benar = 0, soal = 0;
-  f.butir.forEach(function (q) { if (k[q.id] === undefined) return; soal++; if (data[q.id] === q.o[k[q.id]]) benar++; });
+  f.butir.forEach(function (q) { if (k[q.id] === undefined || !q.o) return; soal++; if (data[q.id] === q.o[k[q.id]]) benar++; });
   return soal ? { benar: benar, soal: soal, nilai: Math.round(benar / soal * 1000) / 10 } : null;
 }
 

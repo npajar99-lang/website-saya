@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '52';
+const VERSI = '53';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -180,6 +180,7 @@ async function bukaIsian(id, siap) {
   const j = await api(f.menit && !f.mulai ? 'mulai' : 'formulir', { form: id });
   if (j.selesai) { await muat(); return toast('Formulir ini sudah dikirim.'); }
   S.isi = { id, nama: f.nama, info: f.info, menit: f.menit, sekali: f.sekali, butir: j.butir, kunci: j.kunci, terkirim: j.terkirim, berkas: {}, akhir: f.menit ? Date.now() + j.sisa * 1000 : 0, coba: 0, mulai: j.mulai || '', maks: j.maksKeluar || 0 };
+  if (S.isi.maks) S.isi.butir = acakUjian(S.isi.butir, `${S.d.me.id}|${id}`);
   let draf = {};
   try { draf = JSON.parse(simpan(kunciDraf()) || '{}'); } catch (e) { /* draf rusak diabaikan */ }
   S.isi.jawab = Object.assign({}, j.jawaban, draf);

@@ -24,7 +24,7 @@ async function layarPenuh() {
 function tanyaUjian(f) {
   const t = tirai(`<h3>Peringatan sebelum ${f.mulai ? 'Melanjutkan' : 'Mulai'}</h3><p><b>${esc(f.nama)}</b>, hanya bisa dikerjakan satu kali. ${f.mulai ? 'Waktumu sudah berjalan.' : `Waktu ${f.menit} menit, tidak bisa dihentikan setelah mulai.`}</p>
     <ul><li>Jangan pindah tab atau aplikasi, keluar layar penuh, atau memuat ulang. Setiap kejadian dicatat.</li>
-    <li>Salin, tempel, dan klik kanan dimatikan.</li>
+    <li>Salin, tempel, dan klik kanan dimatikan. Namamu tercetak membayang di layar soal.</li>
     <li><b>Pada kali ke-${f.maksKeluar}, jawabanmu langsung terkirim apa adanya</b> dan ujian selesai.</li>
     <li>Nyalakan mode Jangan Ganggu.</li></ul>
     ${tombolPandu('ujian')}<div class="baris"><button type="button" class="btn" data-uj="batal">Nanti Saja</button><button type="button" class="btn fill" data-uj="mulai">Saya Mengerti, ${f.mulai ? 'Lanjutkan' : 'Mulai'}</button></div>`);
@@ -38,18 +38,49 @@ function tanyaUjian(f) {
   };
 }
 
+// Urutan soal dan pilihan diacak per peserta (tetap sama bila halaman dibuka lagi), supaya "nomor 16 jawabnya B" tidak bisa dibagikan.
+// Yang diacak hanya deretan pilihan ganda dan skala di dalam satu bagian; nomor di teks soal mengikuti urutan baru.
+function acakUjian(butir, benih) {
+  let a = 2166136261;
+  for (const c of benih) a = Math.imul(a ^ c.charCodeAt(0), 16777619);
+  const acak = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const kocok = x => { const y = x.slice(); for (let i = y.length - 1; i > 0; i--) { const j = Math.floor(acak() * (i + 1)); [y[i], y[j]] = [y[j], y[i]]; } return y; };
+  const nomor = /^\s*\d+[.)]\s*/, penutup = /^\s*(semua|tidak ada) (jawaban|pilihan)/i, out = [];
+  for (let i = 0; i < butir.length;) {
+    const t = butir[i].t;
+    if ((t !== 'pilihan' && t !== 'skala') || butir[i].bila) { out.push(butir[i++]); continue; }
+    let j = i; while (j < butir.length && butir[j].t === t && !butir[j].bila) j++;
+    const deret = butir.slice(i, j), awalan = deret.map(q => (q.q.match(nomor) || [''])[0]);
+    kocok(deret).forEach((q, k) => out.push(Object.assign({}, q, { q: awalan[k] + q.q.replace(nomor, '') },
+      t === 'pilihan' ? { o: kocok(q.o.filter(o => !penutup.test(o))).concat(q.o.filter(o => penutup.test(o))) } : {})));
+    i = j;
+  }
+  return out;
+}
+// Nama peserta membayang di atas soal: screenshot atau foto yang disebar bisa ditelusuri pemiliknya.
+function pasangTanda() {
+  let e = $('#uj-tanda');
+  if (!e) { e = document.createElement('div'); e.id = 'uj-tanda'; e.setAttribute('aria-hidden', 'true'); document.body.appendChild(e); }
+  const teks = esc(`${S.d.me.nama} · SLS 2027`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="170"><text x="160" y="90" text-anchor="middle" transform="rotate(-24 160 85)" font-family="sans-serif" font-size="14" font-weight="700" fill="#7f1d1d" fill-opacity=".15">${teks}</text></svg>`;
+  e.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+const kabur = v => document.documentElement.classList.toggle('uj-kabur', v && dijaga());
+
 function mulaiJaga(diServer) {
   const f = S.isi;
   f.keluar = Math.max(diServer, Number(simpan(kunciKeluar())) || 0);
   f.pergi = false;
   f.penuh = !!document.fullscreenElement;
   document.documentElement.classList.add('ujian');
+  pasangTanda();
   render(); scrollTo(0, 0);
   if (f.keluar >= f.maks) return peringatan();
 }
 function akhiriJaga() {
   bukaTirai();
-  document.documentElement.classList.remove('ujian');
+  const tanda = $('#uj-tanda'); if (tanda) tanda.remove();
+  document.documentElement.classList.remove('ujian', 'uj-kabur');
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
@@ -106,15 +137,18 @@ function pergi(jenis) {
   peringatan();
 }
 
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pergi('tab'); });
-window.addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus()) pergi('jendela'); }, 800));
+document.addEventListener('visibilitychange', () => { const h = document.visibilityState === 'hidden'; kabur(h); if (h) pergi('tab'); });
+// soal langsung diburamkan begitu fokus lepas, sebelum dihitung sebagai keluar
+window.addEventListener('blur', () => { kabur(true); setTimeout(() => { if (!document.hasFocus()) pergi('jendela'); }, 800); });
+window.addEventListener('focus', () => kabur(false));
+document.addEventListener('pointerdown', () => kabur(false), true);
 document.addEventListener('fullscreenchange', () => {
   if (!dijaga()) return;
   if (document.fullscreenElement) S.isi.penuh = true;
   else if (S.isi.penuh) { S.isi.penuh = false; pergi('layar penuh'); }
 });
 window.addEventListener('beforeunload', e => { if (dijaga()) { e.preventDefault(); e.returnValue = ''; } });
-['copy', 'cut', 'paste', 'drop', 'contextmenu'].forEach(j => document.addEventListener(j, e => {
+['copy', 'cut', 'paste', 'drop', 'dragstart', 'contextmenu'].forEach(j => document.addEventListener(j, e => {
   if (!dijaga()) return;
   e.preventDefault(); toast('Dimatikan selama ujian.');
 }));
