@@ -129,11 +129,11 @@ cek('hitungan di atas batas ditolak', isiHari({ pushup: '501' }).soal === 'pushu
 cek('hitungan bukan angka ditolak', isiHari({ pushup: '2x' }).soal === 'pushup');
 cek('hitungan tersimpan', isiHari({ jk: 'Putra', pushup: '26', khusus: '1' }).ok);
 let am = F('formulir', { form: 'amyau' });
-cek('riwayat harian dikirim ke pemiliknya', am.riwayat.length === 1 && am.riwayat[0].data.pushup === '26' && am.batas === '22:00', am.riwayat);
+cek('riwayat harian dikirim ke pemiliknya', am.riwayat.length === 1 && am.riwayat[0].data.pushup === '26' && am.batas === '23:59', am.riwayat);
 cek('jawaban bersyarat yang tersembunyi dibuang', am.riwayat[0].data.khusus === undefined);
 cek('jawaban bersyarat yang tampil disimpan', isiHari({ jk: 'Putri', khusus: '1' }).ok && F('formulir', { form: 'amyau' }).riwayat[0].data.khusus === '1');
 env.clock.fix = jamWib('22:30');
-cek('lewat pukul 22 ditolak', /22\.00/.test(isiHari({}).error || ''));
+cek('pukul 22.30 amalan masih bisa dikirim', isiHari({}).ok);
 env.clock.fix = null;
 cek('tanggal lama ditolak', F('isi', { form: 'amyau', kunci: '2000-01-01', jawaban: { q1: '5 kali', q2: 'x' } }).ok === false);
 env.clock.fix = jamWib('10:00') + 86400000;
@@ -142,14 +142,9 @@ cek('besoknya kosong lagi', hari2 !== hari && JSON.stringify(F('formulir', { for
 F('isi', { form: 'amyau', kunci: hari2, jawaban: { q1: '5 kali', q2: 'hari dua' } });
 r = P({ act: 'rekap', token: sc, form: 'amyau', kunci: hari });
 cek('rekap per tanggal', r.isian.length === 1 && r.isian[0].data.q2 === 'hari satu rev' && r.tanggal.length === 2 && satu('amyau').hari === 2, r);
-// perpanjangan batas hanya berlaku pada tanggalnya
-env.clock.fix = jamWib('23:30', '2026-12-30');
-const am30 = F('formulir', { form: 'amyau' });
-cek('30 Des amalan masih terbuka sampai 23.59', am30.batas === '23:59' && F('isi', { form: 'amyau', kunci: am30.kunci, jawaban: { q1: '5 kali', q2: 'malam' } }).ok, am30.batas);
-env.clock.fix = jamWib('22:30', '2026-12-31');
+env.clock.fix = jamWib('23:30', '2026-12-31');
 const am31 = F('formulir', { form: 'amyau' });
-cek('31 Des kembali tutup pukul 22.00', am31.batas === '22:00' && F('isi', { form: 'amyau', kunci: am31.kunci, jawaban: { q1: '5 kali', q2: 'malam' } }).ok === false, am31.batas);
-env.clock.fix = null;
+cek('hari berikutnya amalan juga terbuka sampai 23.59', am31.batas === '23:59' && F('isi', { form: 'amyau', kunci: am31.kunci, jawaban: { q1: '5 kali', q2: 'malam' } }).ok, am31.batas);
 env.clock.fix = null;
 // penjaga ujian: hitungan keluar halaman
 P({ act: 'buka', token: sc, form: 'asesmen', buka: true });
@@ -366,7 +361,7 @@ cek('di luar jam pengingat diam', e.api.ingatkanAmalan() === 0);
 e.clock.fix = Date.parse('2026-12-28T09:20:00Z'); // 16.20 WIB
 cek('hanya yang belum mengisi diingatkan', e.api.ingatkanAmalan() === 1 && e.push.kiriman[0].url === ep('m2'));
 cek('satu kali tiap jam', e.api.ingatkanAmalan() === 0);
-cek('teks notifikasi sesuai jenis', /belum diisi.*22\.00/.test(Q({ act: 'pushApa', endpoint: ep('m2') }).teks) && Q({ act: 'pushApa', endpoint: 'x' }).ok);
+cek('teks notifikasi sesuai jenis', /belum diisi.*23\.59/.test(Q({ act: 'pushApa', endpoint: ep('m2') }).teks) && Q({ act: 'pushApa', endpoint: 'x' }).ok);
 {
   const f = e.api.formHarian_(), lama = [f.dari, f.sampai], jamLama = e.clock.fix;
   e.clock.fix = Date.parse('2026-12-29T03:00:00Z');
