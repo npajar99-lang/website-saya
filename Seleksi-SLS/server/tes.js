@@ -119,7 +119,7 @@ cek('hanya Kapro dan SC yang membuka formulir', P({ act: 'buka', token: medik, f
 cek('jam ngawur ditolak di formulir', F('isi', { form: 'komitmen', jawaban: { q3: '25:00' } }).ok === false);
 cek('tautan bukan https ditolak di formulir', F('isi', { form: 'fisik', jawaban: { q1: '20', q2: 'javascript:alert(1)' } }).ok === false);
 // harian
-const jamWib = j => Date.parse(new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10) + 'T' + j + ':00+07:00');
+const jamWib = (j, t) => Date.parse((t || '2026-12-27') + 'T' + j + ':00+07:00');
 env.clock.fix = jamWib('10:00');
 const hari = F('formulir', { form: 'amyau' }).kunci;
 cek('amalan harian terkirim', F('isi', { form: 'amyau', kunci: hari, jawaban: { q1: '5 kali', q2: 'hari satu' } }).ok);
@@ -142,6 +142,14 @@ cek('besoknya kosong lagi', hari2 !== hari && JSON.stringify(F('formulir', { for
 F('isi', { form: 'amyau', kunci: hari2, jawaban: { q1: '5 kali', q2: 'hari dua' } });
 r = P({ act: 'rekap', token: sc, form: 'amyau', kunci: hari });
 cek('rekap per tanggal', r.isian.length === 1 && r.isian[0].data.q2 === 'hari satu rev' && r.tanggal.length === 2 && satu('amyau').hari === 2, r);
+// perpanjangan batas hanya berlaku pada tanggalnya
+env.clock.fix = jamWib('23:30', '2026-12-30');
+const am30 = F('formulir', { form: 'amyau' });
+cek('30 Des amalan masih terbuka sampai 23.59', am30.batas === '23:59' && F('isi', { form: 'amyau', kunci: am30.kunci, jawaban: { q1: '5 kali', q2: 'malam' } }).ok, am30.batas);
+env.clock.fix = jamWib('22:30', '2026-12-31');
+const am31 = F('formulir', { form: 'amyau' });
+cek('31 Des kembali tutup pukul 22.00', am31.batas === '22:00' && F('isi', { form: 'amyau', kunci: am31.kunci, jawaban: { q1: '5 kali', q2: 'malam' } }).ok === false, am31.batas);
+env.clock.fix = null;
 env.clock.fix = null;
 // penjaga ujian: hitungan keluar halaman
 P({ act: 'buka', token: sc, form: 'asesmen', buka: true });
