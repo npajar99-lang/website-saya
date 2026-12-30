@@ -558,5 +558,22 @@ cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }
   { const b = Q({ act: 'bantuan' }); cek('halaman masuk hanya menerima nomor CP', b.ok && Object.keys(b).sort().join() === 'cp,ok' && b.cp.P === '6281200000001'); }
   cek('jenis kelamin ikut di data peserta', D(m1).me.jk !== undefined && D(sc).me.jk === undefined);
 }
+{ // olah data: spreadsheet rekap terpisah
+  const e = envUji(path.join(__dirname, 'Code.tpl.gs')), Q = o => e.post(o), masuk = (r, i) => Q({ act: 'login', role: r, id: i, pin: 'UJICOBA1' }).token;
+  e.api.siapkan(); const sc = masuk('panitia', 'sc'); Q({ act: 'impor', token: sc, teks: 'm1\nm2', simpan: true }); Q({ act: 'jk', token: sc, id: 'm1', jk: 'L' });
+  const url = e.api.pasangOlahData(), ss = [...e.olah.get(e.prop.get('olahId')).getSheets()];
+  const tab = n => ss.filter(x => x.getName() === n)[0];
+  cek('olah data: spreadsheet baru dengan lima tab', /olah0$/.test(url) && ss.map(x => x.getName()).join() === 'Ringkasan,Rekap Peserta,Belum Lengkap,Lolos,Tidak Lolos', ss.map(x => x.getName()));
+  cek('olah data: satu pemicu tiap 15 menit', e.pemicu.filter(x => x.getHandlerFunction() === 'perbaruiOlahData').length === 1);
+  e.api.pasangOlahData();
+  cek('olah data: dijalankan ulang tidak menggandakan', e.olah.size === 1 && e.pemicu.filter(x => x.getHandlerFunction() === 'perbaruiOlahData').length === 1);
+  const kepala = tab('Rekap Peserta').rows[0], ani = tab('Rekap Peserta').rows.filter(r => r && r[0] === 1)[0];
+  cek('olah data: rekap berisi peserta dan status', kepala[1] === 'Nama' && kepala.includes('Status Kelolosan') && tab('Rekap Peserta').rows.length === 3 && ani[2] === 'L' && ani[kepala.length - 1] === 'Belum diputuskan', ani);
+  Q({ act: 'umumkan', token: sc, tampil: false, lulus: '', tidak: '' });
+  e.olah.get(e.prop.get('olahId')).insertSheet('Catatan Sendiri').getRange(1, 1, 1, 1).setValues([['tetap']]);
+  e.api.perbaruiOlahData();
+  cek('olah data: tab buatan sendiri dibiarkan', e.olah.get('olah0').tabs['Catatan Sendiri'].rows[0][0] === 'tetap');
+  cek('olah data: tidak ada PIN atau sandi', !/UJICOBA1|hash/i.test(JSON.stringify([...e.olah.get('olah0').getSheets()].map(x => x.rows))));
+}
 console.log(lulus + ' lulus, ' + gagal + ' gagal');
 process.exit(gagal ? 1 : 0);

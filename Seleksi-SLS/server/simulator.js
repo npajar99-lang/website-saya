@@ -8,10 +8,17 @@ function buatSheet() {
   s.deleteRow = r => { s.rows.splice(r - 1, 1); };
   s.getLastRow = () => { let n = s.rows.length; while (n && (s.rows[n - 1] || []).every(v => v === '' || v === undefined)) n--; return n; };
   s.setFrozenRows = () => {};
+  s.kolom = 26;
+  s.getMaxColumns = () => s.kolom;
+  s.insertColumnsAfter = (_, n) => { s.kolom += n; };
+  s.clearContents = () => { s.rows = []; };
+  s.autoResizeColumns = () => {};
   s.getRange = (r, c, nr = 1, nc = 1) => {
     if (r - 1 + nr > s.maks) throw new Error('range melewati batas baris');
     const tiap = f => { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) f(r - 1 + i, c - 1 + j, i, j); };
     return {
+      setNumberFormats(m) { if (m.length !== nr || m[0].length !== nc) throw new Error('ukuran format salah'); tiap((y, x, i, j) => { s.fmt[y + ',' + x] = m[i][j]; }); },
+      setFontWeight() {}, setBackground() {}, setFontColor() {},
       setNumberFormat(f) { tiap((y, x) => { s.fmt[y + ',' + x] = f; }); },
       setValues(v) { if (v.length !== nr || v[0].length !== nc) throw new Error('ukuran range salah'); tiap((y, x, i, j) => {
         let val = v[i][j];
@@ -52,7 +59,7 @@ function buatEnv(kode, lama) {
   const prop = new Map(), push = { kiriman: [], kode: () => 201 };
   const PropertiesService = { getScriptProperties: () => ({ getProperty: k => prop.get(k) ?? null, setProperty: (k, v) => prop.set(k, v) }) };
   const UrlFetchApp = { fetchAll: list => list.map(q => { push.kiriman.push(q); const k = push.kode(q.url); return { getResponseCode: () => k }; }) };
-  const pemicu = [];
+  const pemicu = [], olah = new Map();
   const ScriptApp = { getProjectTriggers: () => pemicu.slice(), deleteTrigger: x => pemicu.splice(pemicu.indexOf(x), 1), newTrigger: f => ({ timeBased: () => ({ everyHours: n => ({ create: () => pemicu.push({ getHandlerFunction: () => f, n }) }), everyMinutes: n => ({ create: () => pemicu.push({ getHandlerFunction: () => f, menit: n }) }) }) }) };
   // kalender dan email tiruan: undangan dan surat dicatat, "rusak" meniru izin yang ditolak
   const google = { kal: new Map(), undangan: [], surat: [], rusak: false, suratRusak: false };
@@ -66,7 +73,12 @@ function buatEnv(kode, lama) {
     ScriptApp,
     PropertiesService, UrlFetchApp,
     Utilities, DriveApp, Date: D, console: { log() {} },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: () => ssLama },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: id => olah.get(id) || ssLama, create: nama => {
+      const x = buatSS(), id = 'olah' + olah.size; x.tabs.Sheet1 = buatSheet(); x.nama = nama; olah.set(id, x);
+      x.getId = () => id; x.getUrl = () => 'https://docs.google.com/spreadsheets/d/' + id;
+      x.getSheets = () => Object.keys(x.tabs).map(n => Object.assign(x.tabs[n], { getName: () => n }));
+      x.deleteSheet = s => { delete x.tabs[s.getName()]; };
+      return x; } },
     CacheService: { getScriptCache: () => ({ get: k => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: k => cache.delete(k) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: { MimeType: {}, createTextOutput: s => ({ s, setMimeType() { return this; } }) }
@@ -78,8 +90,8 @@ function buatEnv(kode, lama) {
     .replace(/\/\*NOT\*\/[\s\S]*?\/\*AKHIR_NOT\*\//, () => fs.readFileSync(process.env.NOTULENSI_UJI || path.join(__dirname, 'notulensi.contoh.json'), 'utf8'))
     .replace('aktif: true, bisa: {} }', process.env.JAM_KOSONG ? 'aktif: true, bisa: {} }' : "aktif: true, siap: 'uji', bisa: semuaJamUji_() }") // bawaan uji: semua jam bisa
     .replace('/*PT*/{}', '{"m1":"Universitas Contoh"}');
-  vm.runInContext(sumber + '\nfunction semuaJamUji_() { const o = {}; for (let d = Date.UTC(2026, 11, 20); d < Date.UTC(2027, 1, 1); d += 864e5) o[new Date(d).toISOString().slice(0, 10)] = SLOT_JAM; return o; }\n;this.api={doPost,doGet,siapkan,formHarian_,siap_,papanSemua_,hashPin_,ingatkanAmalan,ingatkanWawancara};', ctx);
-  return { google, ss, drive, clock, cache, prop, push, pemicu, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
+  vm.runInContext(sumber + '\nfunction semuaJamUji_() { const o = {}; for (let d = Date.UTC(2026, 11, 20); d < Date.UTC(2027, 1, 1); d += 864e5) o[new Date(d).toISOString().slice(0, 10)] = SLOT_JAM; return o; }\n;this.api={doPost,doGet,siapkan,formHarian_,siap_,papanSemua_,hashPin_,ingatkanAmalan,pasangOlahData,perbaruiOlahData,ingatkanWawancara};', ctx);
+  return { google, olah, ss, drive, clock, cache, prop, push, pemicu, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
 }
 // Data rekaan: semua PIN uji = UJICOBA1
 function akunRekaan(env) {

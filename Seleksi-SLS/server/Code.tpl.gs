@@ -1812,6 +1812,110 @@ function aturPengingat_(b) {
   return kunci_(function () { simpanAtur_('pengingat', { aktif: !!b.aktif, jam: jam.slice(0, 6) }); return { ok: true }; });
 }
 
+// ---------- olah data: spreadsheet rekap terpisah, diperbarui pemicu tiap 15 menit ----------
+// Isinya hanya status (sudah/belum, jumlah hari, jadwal, nilai, putusan). Jawaban formulir, data kesehatan,
+// dan isi notulensi tidak disalin. Tab di bawah ini ditimpa tiap pembaruan; tab buatan sendiri dibiarkan.
+const NAMA_OLAH = 'Olah Data Seleksi LMD 243 - SLS Padang';
+function pasangOlahData() {
+  const p = PropertiesService.getScriptProperties();
+  let ss = null;
+  if (p.getProperty('olahId')) { try { ss = SpreadsheetApp.openById(p.getProperty('olahId')); } catch (e) { /* sudah dihapus permanen */ } }
+  if (!ss) { ss = SpreadsheetApp.create(NAMA_OLAH); p.setProperty('olahId', ss.getId()); }
+  perbaruiOlahData();
+  ss.getSheets().forEach(function (s) { if (/^(Sheet1|Lembar1|Sheet 1)$/.test(s.getName()) && !s.getLastRow() && ss.getSheets().length > 1) ss.deleteSheet(s); });
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'perbaruiOlahData') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('perbaruiOlahData').timeBased().everyMinutes(15).create();
+  console.log('Olah data siap: ' + ss.getUrl());
+  return ss.getUrl();
+}
+function perbaruiOlahData() {
+  const id = PropertiesService.getScriptProperties().getProperty('olahId');
+  if (!id) return pasangOlahData();
+  const ss = SpreadsheetApp.openById(id), data = susunOlah_();
+  data.forEach(function (t) { isiTab_(ss, t[0], t[1], t[2]); });
+  return data.length;
+}
+function isiTab_(ss, nama, baris, kepala) {
+  let s = ss.getSheetByName(nama);
+  const baru = !s;
+  if (baru) s = ss.insertSheet(nama);
+  const lebar = baris.reduce(function (m, r) { return Math.max(m, r.length); }, 1);
+  const rata = baris.map(function (r) { const x = r.slice(); while (x.length < lebar) x.push(''); return x; });
+  s.clearContents();
+  if (rata.length > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), rata.length - s.getMaxRows() + 100);
+  if (lebar > s.getMaxColumns()) s.insertColumnsAfter(s.getMaxColumns(), lebar - s.getMaxColumns());
+  const g = s.getRange(1, 1, rata.length, lebar);
+  g.setNumberFormats(rata.map(function (r) { return r.map(function (v) { return typeof v === 'number' ? 'General' : '@'; }); }));
+  g.setValues(rata.map(function (r) { return r.map(function (v) { return typeof v === 'number' ? v : sel_(v); }); }));
+  const k = s.getRange(kepala, 1, 1, lebar);
+  k.setFontWeight('bold'); k.setBackground('#8c1018'); k.setFontColor('#ffffff');
+  if (baru) { s.setFrozenRows(kepala); s.autoResizeColumns(1, lebar); }
+}
+function susunOlah_() {
+  const akun = akun_(), jk = petaJk_(), hari = hariIni_(), tutup = sembunyi_().form;
+  const peserta = Object.keys(akun).map(function (k) { return akun[k]; }).filter(function (x) { return x.r === 'peserta' && x.a; })
+    .sort(function (a, b) { return a.n.localeCompare(b.n); });
+  const lp = function (i) { return jk[i] === 'P' ? 'P' : jk[i] === 'L' ? 'L' : ''; };
+  const forms = FORMULIR.filter(function (f) { return !tutup[f.id]; });
+  const terkirim = {}; // formulir -> id -> { kunci: waktu }
+  indeks_().forEach(function (r) { if (!r[6]) return; const f = terkirim[r[3]] || (terkirim[r[3]] = {}); (f[r[1]] || (f[r[1]] = {}))[r[4]] = r[6]; });
+  const sekali = forms.filter(function (f) { return !f.harian; }), harian = forms.filter(function (f) { return f.harian; });
+  const dibuka = {}; sekali.forEach(function (f) { dibuka[f.id] = !!terkirim[f.id] || bukaForm_(f); });
+  const geser = function (tgl, n) { return new Date(Date.parse(tgl + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10); };
+  const hariIsi = harian.map(function (f) {
+    const dari = f.dari || hari, sampai = f.sampai && f.sampai < hari ? f.sampai : hari;
+    const lewat = []; for (let d = dari; d <= sampai && d < hari && lewat.length < 120; d = geser(d, 1)) lewat.push(d);
+    return { f: f, mulai: !f.dari || hari >= f.dari, lewat: lewat, dalam: dalamTanggal_(f),
+      hitung: function (i) { const m = (terkirim[f.id] || {})[i] || {}; return Object.keys(m).filter(function (d) { return (!f.dari || d >= f.dari) && (!f.sampai || d <= f.sampai); }).length; },
+      ada: function (i, d) { return !!((terkirim[f.id] || {})[i] || {})[d]; } };
+  });
+  const jadwal = {}; baca_('wawancara').map(baris_).forEach(function (j) { jadwal[j.id] = j; });
+  const notul = {}; baca_('notulensi').map(barisNotulensi_).forEach(function (n) { notul[n.id] = n; });
+  const nilai = {}, tahapNilai = {}; baca_('penilaian').forEach(function (r) { if (r[3] === '') return; nilai[r[0] + '|' + r[2]] = r[3]; tahapNilai[r[2]] = 1; });
+  const tahap = atur_('tahap', TAHAP_AWAL).filter(function (t) { return tahapNilai[t.id]; });
+  const putusan = {}; baca_('hasil').forEach(function (r) { putusan[r[0]] = r[2]; });
+  const status = function (i) { return putusan[i] === 'lulus' ? 'LOLOS' : putusan[i] === 'tidak' ? 'TIDAK LOLOS' : 'Belum diputuskan'; };
+  const angka = function (v) { const n = Number(String(v).replace(',', '.')); return v !== '' && v !== undefined && isFinite(n) ? n : ''; };
+  const adaJadwal = Object.keys(jadwal).length > 0;
+
+  const rekap = [['No', 'Nama', 'L/P', 'Kampus'].concat(sekali.map(function (f) { return f.nama; }), harian.map(function (f) { return f.nama + ' (hari terisi)'; }),
+    ['Jadwal Wawancara', 'Pewawancara', 'Kehadiran Wawancara', 'Nilai Wawancara', 'Rekomendasi Pewawancara'], tahap.map(function (t) { return 'Nilai ' + t.nama; }), ['Status Kelolosan'])];
+  const kurang = [['No', 'Nama', 'L/P', 'Jumlah', 'Yang Belum Dikerjakan']];
+  peserta.forEach(function (p, n) {
+    const j = jadwal[p.i], w = notul[p.i] || {};
+    rekap.push([n + 1, p.n, lp(p.i), KAMPUS[p.i] || ''].concat(
+      sekali.map(function (f) { return (terkirim[f.id] || {})[p.i] ? 'Sudah' : dibuka[f.id] ? 'Belum' : 'Belum dibuka'; }),
+      hariIsi.map(function (h) { return h.mulai ? h.hitung(p.i) : 'Belum mulai'; }),
+      [j ? [j.tgl, j.jam].join(' ').trim() : '', j ? j.pw : '', w.hadir || '', angka(w.skor === undefined ? '' : w.skor), w.saran || ''],
+      tahap.map(function (t) { return angka(nilai[p.i + '|' + t.id] === undefined ? '' : nilai[p.i + '|' + t.id]); }), [status(p.i)]));
+    const belum = sekali.filter(function (f) { return dibuka[f.id] && !(terkirim[f.id] || {})[p.i]; }).map(function (f) { return f.nama; });
+    hariIsi.forEach(function (h) { const x = h.lewat.filter(function (d) { return !h.ada(p.i, d); }).length; if (x) belum.push(h.f.nama + ' (' + x + ' hari)'); });
+    if (adaJadwal && !j) belum.push('Jadwal wawancara');
+    if (belum.length) kurang.push([0, p.n, lp(p.i), belum.length, belum.join(', ')]);
+  });
+  const sisa = kurang.slice(1).sort(function (a, b) { return b[3] - a[3] || a[1].localeCompare(b[1]); });
+  sisa.forEach(function (r, i) { r[0] = i + 1; });
+
+  const hitung = function (sudah) {
+    const b = peserta.filter(function (p) { return !sudah(p.i); });
+    return [peserta.length - b.length, b.length, b.filter(function (p) { return jk[p.i] === 'L'; }).length, b.filter(function (p) { return jk[p.i] === 'P'; }).length];
+  };
+  const w = new Date(Date.now() + 7 * 3600000).toISOString();
+  const ringkas = [['Olah Data Seleksi LMD 243 - SLS Chapter Padang'], ['Diperbarui', w.slice(8, 10) + '-' + w.slice(5, 7) + '-' + w.slice(0, 4) + ' ' + w.slice(11, 16) + ' WIB'],
+    ['Peserta aktif', peserta.length], ['Ikhwan', peserta.filter(function (p) { return jk[p.i] === 'L'; }).length], ['Akhwat', peserta.filter(function (p) { return jk[p.i] === 'P'; }).length], [],
+    ['Tugas', 'Sudah', 'Belum', 'Ikhwan Belum', 'Akhwat Belum']];
+  sekali.forEach(function (f) { if (dibuka[f.id]) ringkas.push([f.nama].concat(hitung(function (i) { return !!(terkirim[f.id] || {})[i]; }))); else ringkas.push([f.nama, 'Belum dibuka']); });
+  hariIsi.forEach(function (h) { if (h.dalam) ringkas.push([h.f.nama + ' hari ini'].concat(hitung(function (i) { return h.ada(i, hari); }))); else ringkas.push([h.f.nama, h.mulai ? 'Sudah selesai' : 'Belum mulai']); });
+  ringkas.push(['Pilih jadwal wawancara'].concat(hitung(function (i) { return !!jadwal[i]; })));
+  ringkas.push(['Sudah diwawancarai'].concat(hitung(function (i) { return !!notul[i] && notul[i].hadir !== 'Tidak hadir'; })));
+  ringkas.push([], ['Status Kelolosan', 'Jumlah']);
+  ['LOLOS', 'TIDAK LOLOS', 'Belum diputuskan'].forEach(function (s) { ringkas.push([s, peserta.filter(function (p) { return status(p.i) === s; }).length]); });
+  const daftar = function (s) {
+    return [['No', 'Nama', 'L/P', 'Kampus']].concat(peserta.filter(function (p) { return status(p.i) === s; }).map(function (p, i) { return [i + 1, p.n, lp(p.i), KAMPUS[p.i] || '']; }));
+  };
+  return [['Ringkasan', ringkas, 7], ['Rekap Peserta', rekap, 1], ['Belum Lengkap', [kurang[0]].concat(sisa), 1], ['Lolos', daftar('LOLOS'), 1], ['Tidak Lolos', daftar('TIDAK LOLOS'), 1]];
+}
+
 // ---------- ekspor seluruh data untuk Excel (sesuai hak baca tiap divisi) ----------
 // b.form: kode satu formulir, atau '-' untuk data tanpa jawaban formulir. Kosong berarti semua.
 function ekspor_(a, b) {
@@ -1836,7 +1940,7 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 20 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 21 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
