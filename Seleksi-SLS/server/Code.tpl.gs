@@ -406,9 +406,8 @@ function bolehIsian_(a, f) { return a.r === 'panitia' && (ISIAN.indexOf(a.i) >= 
 function bolehLihat_(a, sehat) { return a.r === 'panitia' && (sehat ? SEHAT : PENGELOLA).indexOf(a.i) >= 0; }
 function hariIni_() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); } // WIB
 function jamKini_() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); } // WIB
-// batas jam yang menggantikan bawaan formulir (Amalan Yaumi: sampai 23.59 setiap hari)
-const BATAS_JAM = { amyau: '23:59' };
-function batas_(f) { return BATAS_JAM[f.id] || f.batas || ''; }
+// semua isian berbatas jam (harian) ditutup pukul 23.59, apa pun bawaan formulirnya
+function batas_(f) { return f.batas ? '23:59' : ''; }
 // Pertanyaan bersyarat: hanya berlaku bila jawaban pertanyaan sebelumnya cocok.
 function tampil_(q, data) { if (!q.bila) return true; const v = data[q.bila.s] || ''; return q.bila.bukan ? v !== q.bila.v : v === q.bila.v; }
 // formulir bertanggal (dari–sampai) hanya terbuka di rentang itu
@@ -2088,7 +2087,7 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 26 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 27 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');
