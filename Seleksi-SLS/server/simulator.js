@@ -13,6 +13,7 @@ function buatSheet() {
   s.insertColumnsAfter = (_, n) => { s.kolom += n; };
   s.clearContents = () => { s.rows = []; };
   s.autoResizeColumns = () => {};
+  s.setColumnWidths = () => {};
   s.getRange = (r, c, nr = 1, nc = 1) => {
     if (r - 1 + nr > s.maks) throw new Error('range melewati batas baris');
     const tiap = f => { for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) f(r - 1 + i, c - 1 + j, i, j); };
@@ -89,6 +90,7 @@ function buatEnv(kode, lama) {
   const sumber = fs.readFileSync(kode, 'utf8').replace(/\/\*FORMULIR\*\/[\s\S]*?\/\*AKHIR\*\//, () => formulir)
     .replace(/\/\*NOT\*\/[\s\S]*?\/\*AKHIR_NOT\*\//, () => fs.readFileSync(process.env.NOTULENSI_UJI || path.join(__dirname, 'notulensi.contoh.json'), 'utf8'))
     .replace('aktif: true, bisa: {} }', process.env.JAM_KOSONG ? 'aktif: true, bisa: {} }' : "aktif: true, siap: 'uji', bisa: semuaJamUji_() }") // bawaan uji: semua jam bisa
+    .replace('/*KUNCI*/{}', () => '/*KUNCI*/' + (process.env.KUNCI_UJI ? fs.readFileSync(process.env.KUNCI_UJI, 'utf8') : process.env.FORMULIR_UJI ? '{}' : '{"asesmen":{"q1":1}}')) // kunci contoh, atau berkas asli lewat KUNCI_UJI
     .replace('/*PT*/{}', '{"m1":"Universitas Contoh"}');
   vm.runInContext(sumber + '\nfunction semuaJamUji_() { const o = {}; for (let d = Date.UTC(2026, 11, 20); d < Date.UTC(2027, 1, 1); d += 864e5) o[new Date(d).toISOString().slice(0, 10)] = SLOT_JAM; return o; }\n;this.api={doPost,doGet,siapkan,formHarian_,siap_,papanSemua_,hashPin_,ingatkanAmalan,pasangOlahData,perbaruiOlahData,ingatkanWawancara};', ctx);
   return { google, olah, ss, drive, clock, cache, prop, push, pemicu, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };

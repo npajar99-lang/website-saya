@@ -1,5 +1,5 @@
 # Membuat Code.gs siap tempel. Hasilnya berisi rahasia dan soal assessment: JANGAN di-commit.
-# Pakai: python3 buat_code.py <Code.gs Forum Surau asli> <ID Sheet Forum Surau> <keluaran> <formulir.json | Code_Seleksi.gs lama>
+# Pakai: python3 buat_code.py <Code.gs Forum Surau asli> <ID Sheet Forum Surau> <keluaran> <formulir.json | Code_Seleksi.gs lama> [folder data pribadi]
 import json, re, sys, secrets, pathlib
 lama = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')
 salt = re.search(r"const SALT = '([0-9a-f]{20,})'", lama).group(1)
@@ -15,12 +15,14 @@ print('rahasia lama dipakai' if ada_lama else 'rahasia baru')
 for a, b in (('__SALT__', salt), ('__RAHASIA__', rahasia), ('__ID_SHEET_LAMA__', sys.argv[2])):
     isi = isi.replace("'%s'" % a, "'%s'" % b)
 # daftar pewawancara, jenis kelamin dan kampus peserta, dan pertanyaan notulensi: dari berkas di folder yang sama dengan formulir, atau dari Code_Seleksi.gs lama
-for tanda, akhir, berkas, kosong in (('PW', 'AKHIR_PW', 'pewawancara.json', []), ('JK', 'AKHIR_JK', 'jk.json', {}), ('NOT', 'AKHIR_NOT', 'notulensi.json', {'bagian': []}), ('PT', 'AKHIR_PT', 'kampus.json', {}), ('CP', 'AKHIR_CP', 'cp.json', {})):
+for tanda, akhir, berkas, kosong in (('PW', 'AKHIR_PW', 'pewawancara.json', []), ('JK', 'AKHIR_JK', 'jk.json', {}), ('NOT', 'AKHIR_NOT', 'notulensi.json', {'bagian': []}), ('PT', 'AKHIR_PT', 'kampus.json', {}), ('CP', 'AKHIR_CP', 'cp.json', {}), ('KUNCI', 'AKHIR_KUNCI', 'kunci.json', {})):
     pola = r'/\*%s\*/([\s\S]*?)/\*%s\*/' % (tanda, akhir)
     data = kosong
     if sys.argv[4].endswith('.gs'):
         ada = re.search(pola, sumber)
         if ada: data = json.loads(ada.group(1))
+        # blok yang belum ada di .gs lama (mis. kunci jawaban) diambil dari folder data pribadi: argumen ke-5
+        if not data and len(sys.argv) > 5 and (pathlib.Path(sys.argv[5]) / berkas).exists(): data = json.loads((pathlib.Path(sys.argv[5]) / berkas).read_text(encoding='utf-8'))
     else:
         f = pathlib.Path(sys.argv[4]).parent / berkas
         if f.exists(): data = json.loads(f.read_text(encoding='utf-8'))

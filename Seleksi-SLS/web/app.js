@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '51';
+const VERSI = '52';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -287,7 +287,7 @@ function isiJawaban(q, v, data) {
 function detailIsian(id) {
   const r = S.rekap, x = r.data.isian.find(i => i.id === id);
   const P = r.form.harian && r.data.butir.some(q => q.t === 'hitung') ? poinHari(r.data.butir, x.data) : null;
-  return catatanKeluar(x.data) + (P ? `<p><b>${P.p} dari ${P.mx} poin</b></p>` : '') + soalSaja(r.data.butir).filter(q => tampilSoal(q, x.data)).map(q => `<div class="jawab"><small>${esc(q.q)}</small><p>${isiJawaban(q, x.data[q.id], x.data)}</p></div>`).join('')
+  return (x.skor ? `<p><b>Skor: ${x.skor.benar} dari ${x.skor.soal} benar (nilai ${String(x.skor.nilai).replace('.', ',')})</b></p>` : '') + catatanKeluar(x.data) + (P ? `<p><b>${P.p} dari ${P.mx} poin</b></p>` : '') + soalSaja(r.data.butir).filter(q => tampilSoal(q, x.data)).map(q => `<div class="jawab"><small>${esc(q.q)}</small><p>${isiJawaban(q, x.data[q.id], x.data)}</p></div>`).join('')
     + (kelolaIsi() ? `<button type="button" class="btn sm" data-a="hapusisian" data-id="${esc(id)}">Hapus Isian (peserta bisa mengisi ulang)</button>` : '');
 }
 function pRekap() {
@@ -297,7 +297,7 @@ function pRekap() {
   <h3 class="rk-judul">${esc(r.form.nama)}</h3>
   ${r.form.harian ? `<div class="isian"><label>Tanggal<input type="date" id="tglrekap" value="${esc(d.kunci)}"></label></div>` : ''}
   <p class="hint">${sudah.length} dari ${aktif().length} peserta sudah mengirim</p>${kotakCari()}
-  ${lipatDaftar('rekap', sudah.map(i => `<details class="kartu" data-id="${esc(i.id)}" data-nama="${esc(i.nama.toLowerCase())}"><summary><b>${esc(i.nama)}</b> <small>${esc(waktu(i.waktu))}${i.mulai ? ` · ${Math.round((new Date(i.waktu) - new Date(i.mulai)) / 60000)} menit` : ''}</small>${lencanaKeluar(i.data)}</summary><div class="isi"></div></details>`), '') || '<p class="lgnote">Belum ada yang mengirim.</p>'}
+  ${lipatDaftar('rekap', sudah.map(i => `<details class="kartu" data-id="${esc(i.id)}" data-nama="${esc(i.nama.toLowerCase())}"><summary><b>${esc(i.nama)}</b> <small>${esc(waktu(i.waktu))}${i.mulai ? ` · ${Math.round((new Date(i.waktu) - new Date(i.mulai)) / 60000)} menit` : ''}</small>${i.skor ? ` <b>Skor ${i.skor.benar}/${i.skor.soal}</b>` : ''}${lencanaKeluar(i.data)}</summary><div class="isi"></div></details>`), '') || '<p class="lgnote">Belum ada yang mengirim.</p>'}
   ${jalan.length ? `<div class="sec-t">Sedang atau Belum Selesai Mengerjakan (${jalan.length})</div>${jalan.map(i => `<div class="kartu baris"><b>${esc(i.nama)}</b><small>mulai ${esc(waktu(i.mulai))}</small>${lencanaKeluar(i.data)}${kelolaIsi() ? `<button class="btn sm" data-a="hapusisian" data-id="${esc(i.id)}">Ulang dari Awal</button>` : ''}</div>`).join('')}` : ''}
   ${belum.length ? `<div class="sec-t">Belum Mengisi (${belum.length})</div>${daftarNama('belumisi', belum.map(p => p.nama))}` : ''}`;
 }
@@ -441,7 +441,7 @@ function pNilai() {
   const d = S.d;
   if (!d.tahap.some(t => t.id === S.tahap)) S.tahap = d.tahap[0].id;
   return `${d.bobot ? panelBobot() : ''}<div class="chips">${d.tahap.map(t => `<button class="chip" aria-pressed="${t.id === S.tahap}" data-a="pilihtahap" data-v="${esc(t.id)}">${esc(t.nama)}</button>`).join('')}</div>
-  <p class="hint">Skor 0 sampai 100, hanya terlihat Kapro, SC, dan MSDM. Putusan terlihat peserta setelah diumumkan.</p>${kotakCari()}
+  <p class="hint">Skor 0 sampai 100, hanya terlihat Kapro, SC, dan MSDM. Putusan terlihat peserta setelah diumumkan.${S.tahap === 'asesmen' ? ' Nilai Assessment terisi otomatis dari kunci jawaban; ubah dan simpan bila ingin menggantinya.' : ''}</p>${kotakCari()}
   ${!aktif().length ? '<p class="lgnote">Belum ada peserta.</p>' : `<div class="kartu">${lipatDaftar('nilai', aktif().map((p, i) => { const n = d.nilai.find(x => x.id === p.id && x.tahap === S.tahap) || { skor: '', catatan: '' };
     return `<form data-f="nilai" data-id="${esc(p.id)}" data-nama="${esc(p.nama.toLowerCase())}"><small>${i + 1}</small><b>${esc(p.nama)}</b><input type="text" name="skor" inputmode="decimal" value="${esc(n.skor)}" placeholder="Skor" aria-label="Skor ${esc(p.nama)}, 0 sampai 100"><textarea name="catatan" rows="1" placeholder="Catatan" aria-label="Catatan ${esc(p.nama)}">${esc(n.catatan)}</textarea><button class="btn fill sm">Simpan</button><select data-putusan="${esc(p.id)}" aria-label="Putusan ${esc(p.nama)}">${[['', 'Belum diputuskan'], ['lulus', 'Lolos'], ['tidak', 'Tidak lolos']].map(([v, t]) => `<option value="${v}" ${(d.putusan[p.id] || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></form>`; }), 'dft dft-nilai')}</div>`}`;
 }

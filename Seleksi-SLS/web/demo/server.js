@@ -111,6 +111,7 @@ const NOTULENSI = {"bagian":[{"id":"hadir","nama":"Kehadiran","butir":[{"t":"pil
 const KAMPUS = {"d1":"Universitas Contoh","d2":"Politeknik Contoh","d3":"Universitas Contoh","d4":"Politeknik Contoh","d5":"Universitas Contoh","d6":"Politeknik Contoh","d7":"Universitas Contoh","d8":"Politeknik Contoh","d9":"Universitas Contoh","d10":"Politeknik Contoh","d11":"Universitas Contoh","d12":"Politeknik Contoh"};
 
 const CP_AWAL = /*CP*/{}/*AKHIR_CP*/;
+const KUNCI = /*KUNCI*/{}/*AKHIR_KUNCI*/; // kunci jawaban: formulir -> kode soal -> urutan pilihan yang benar. Tidak pernah dikirim ke halaman.
 const TAHAP_AWAL = [
   { id: 'asesmen', nama: 'Assessment Test', mulai: '2026-12-30', selesai: '2026-12-31', tampil: true, kirim: false, info: 'Soalnya ada di bagian "Isian", dibuka panitia saat jadwalnya.', tautan: '' },
   { id: 'fisik', nama: 'Tes Fisik', mulai: '', selesai: '', tampil: false, kirim: false, info: '', tautan: '' },
@@ -331,7 +332,7 @@ function data_(a) {
     o.amalan = {};
     papanSemua_().forEach(function (x) { o.amalan[x.i] = x.r; });
     o.umum = umum;
-    o.nilai = baca_('penilaian').map(function (r) { return { id: r[0], tahap: r[2], skor: r[3], catatan: r[4], oleh: r[5] }; });
+    o.nilai = nilaiSemua_().map(function (r) { return { id: r[0], tahap: r[2], skor: r[3], catatan: r[4], oleh: r[5] }; });
     o.putusan = {};
     baca_('hasil').forEach(function (r) { o.putusan[r[0]] = r[2]; });
   }
@@ -405,6 +406,48 @@ function berkas_(a, b) {
   const boleh = r && (a.r === 'peserta' ? r[1] === a.i : f ? bolehIsian_(a, f) : bolehLihat_(a, TAHAP_SEHAT.indexOf(r[3]) >= 0));
   if (!boleh || !r[5]) return gagal_('Berkas tidak ditemukan');
   return { ok: true, nama: r[4], data: Utilities.base64Encode(DriveApp.getFileById(r[5]).getBlob().getBytes()) };
+}
+
+function skor_(f, data) {
+  const k = f && KUNCI[f.id]; if (!k) return null;
+  let benar = 0, soal = 0;
+  f.butir.forEach(function (q) { if (k[q.id] === undefined) return; soal++; if (data[q.id] === q.o[k[q.id]]) benar++; });
+  return soal ? { benar: benar, soal: soal, nilai: Math.round(benar / soal * 1000) / 10 } : null;
+}
+
+function skorAses_() {
+  const f = formDari_('asesmen'), out = {};
+  if (!f || !KUNCI[f.id]) return out;
+
+  const cache = CacheService.getScriptCache(), lama = urai_(cache.get('skorAses')), baru = {}, x = indeks_();
+  let isi = null, berubah = false;
+  x.forEach(function (r, i) {
+    if (r[3] !== f.id || !r[6]) return;
+    const kunci = r[0] + '|' + r[6];
+    let s = lama[kunci];
+    if (!s) {
+      isi = isi || tab_('jawaban').getRange(2, 8, x.length, 1).getDisplayValues(); // sekali baca untuk semua yang belum dihitung
+      const d = urai_(isi[i][0]);
+      s = Object.assign(skor_(f, d), { keluar: (d._keluar || []).length, otomatis: d._otomatis || '' });
+      berubah = true;
+    }
+    baru[kunci] = s;
+    out[r[1]] = Object.assign({ waktu: r[6], nama: r[2] }, s);
+  });
+  if (berubah) cache.put('skorAses', JSON.stringify(baru), 21600);
+  return out;
+}
+
+function nilaiSemua_() {
+  const rows = baca_('penilaian').map(function (r) { return r.slice(); });
+  if (!atur_('tahap', TAHAP_AWAL).some(function (t) { return t.id === 'asesmen'; })) return rows;
+  const skor = skorAses_();
+  Object.keys(skor).forEach(function (id) {
+    const s = skor[id], ada = rows.filter(function (r) { return r[0] === id && r[2] === 'asesmen'; })[0], ket = 'Otomatis: ' + s.benar + ' dari ' + s.soal + ' benar';
+    if (!ada) rows.push([id, s.nama, 'asesmen', String(s.nilai), ket, 'Otomatis', s.waktu]);
+    else if (ada[3] === '') ada[3] = String(s.nilai);
+  });
+  return rows;
 }
 
 function formDari_(id) { return FORMULIR.filter(function (f) { return f.id === id; })[0]; }
@@ -621,7 +664,7 @@ function rekap_(a, b) {
   const tanggal = [];
   if (f.harian) semua.forEach(function (r) { if (r[6] && tanggal.indexOf(r[4]) < 0) tanggal.push(r[4]); });
   return { ok: true, butir: f.butir, kunci: kunci, tanggal: tanggal.sort(),
-    isian: semua.filter(function (r) { return r[4] === kunci; }).map(function (r) { return { id: r[1], nama: r[2], mulai: r[5], waktu: r[6], data: urai_(r[7]) }; }) };
+    isian: semua.filter(function (r) { return r[4] === kunci; }).map(function (r) { const d = urai_(r[7]), o = { id: r[1], nama: r[2], mulai: r[5], waktu: r[6], data: d }; if (r[6] && KUNCI[f.id]) o.skor = skor_(f, d); return o; }) };
 }
 function buka_(b) {
   const f = formDari_(String(b.form));
@@ -1852,6 +1895,205 @@ function aturPengingat_(b) {
 }
 
 
+
+
+var NAMA_OLAH = 'Olah Data Seleksi LMD 243 - SLS Padang';
+var NAMA_OLAH_MEDIK = 'Olah Data Medik LMD 243 - SLS Padang';
+function bukaOlah_(kunci, nama) {
+  const p = PropertiesService.getScriptProperties();
+  let ss = null;
+  if (p.getProperty(kunci)) { try { ss = SpreadsheetApp.openById(p.getProperty(kunci)); } catch (e) { /* sudah dihapus permanen */ } }
+  if (!ss) { ss = SpreadsheetApp.create(nama); p.setProperty(kunci, ss.getId()); }
+  return ss;
+}
+function isiOlah_(ss, tab) {
+  tab.forEach(function (t) { isiTab_(ss, t[0], t[1], t[2]); });
+  ss.getSheets().forEach(function (s) { if (/^(Sheet1|Lembar1|Sheet 1)$/.test(s.getName()) && !s.getLastRow() && ss.getSheets().length > 1) ss.deleteSheet(s); });
+  return ss.getUrl();
+}
+function pasangOlahData() {
+  bukaOlah_('olahId', NAMA_OLAH);
+  const url = perbaruiOlahData();
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'perbaruiOlahData') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('perbaruiOlahData').timeBased().everyMinutes(15).create();
+  return url;
+}
+function perbaruiOlahData() {
+  if (!PropertiesService.getScriptProperties().getProperty('olahId')) return pasangOlahData();
+  const url = isiOlah_(bukaOlah_('olahId', NAMA_OLAH), susunOlah_());
+  const medik = isiOlah_(bukaOlah_('olahMedikId', NAMA_OLAH_MEDIK), susunMedik_());
+  console.log('Olah data MSDM: ' + url);
+  console.log('Olah data Medik: ' + medik);
+  return url;
+}
+function isiTab_(ss, nama, baris, kepala) {
+  let s = ss.getSheetByName(nama);
+  const baru = !s;
+  if (baru) s = ss.insertSheet(nama);
+  const lebar = baris.reduce(function (m, r) { return Math.max(m, r.length); }, 1);
+  const rata = baris.map(function (r) { const x = r.slice(); while (x.length < lebar) x.push(''); return x; });
+  s.clearContents();
+  if (rata.length > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), rata.length - s.getMaxRows() + 100);
+  if (lebar > s.getMaxColumns()) s.insertColumnsAfter(s.getMaxColumns(), lebar - s.getMaxColumns());
+  const g = s.getRange(1, 1, rata.length, lebar);
+  g.setNumberFormats(rata.map(function (r) { return r.map(function (v) { return typeof v === 'number' ? 'General' : '@'; }); }));
+  g.setValues(rata.map(function (r) { return r.map(function (v) { return typeof v === 'number' ? v : sel_(v); }); }));
+  const k = s.getRange(kepala, 1, 1, lebar);
+  k.setFontWeight('bold'); k.setBackground('#8c1018'); k.setFontColor('#ffffff');
+  if (baru) { s.setFrozenRows(kepala); s.autoResizeColumns(1, lebar); if (lebar > 14) s.setColumnWidths(5, lebar - 4, 180); }
+}
+function pesertaOlah_() {
+  const akun = akun_();
+  return Object.keys(akun).map(function (k) { return akun[k]; }).filter(function (x) { return x.r === 'peserta' && x.a; })
+    .sort(function (a, b) { return a.n.localeCompare(b.n); });
+}
+function waktuWib_(iso) {
+  if (!iso) return '';
+  const w = new Date(Date.parse(iso) + 7 * 3600000).toISOString();
+  return w.slice(8, 10) + '-' + w.slice(5, 7) + '-' + w.slice(0, 4) + ' ' + w.slice(11, 16);
+}
+function susunOlah_() {
+  const jk = petaJk_(), hari = hariIni_(), tutup = sembunyi_().form;
+  const peserta = pesertaOlah_(), skor = skorAses_();
+  const soalAses = KUNCI.asesmen ? Object.keys(KUNCI.asesmen).length : 0;
+  const lp = function (i) { return jk[i] === 'P' ? 'P' : jk[i] === 'L' ? 'L' : ''; };
+  const forms = FORMULIR; // semua ikut direkap, termasuk yang disembunyikan dari peserta
+  const terkirim = {}; // formulir -> id -> { kunci: waktu }
+  indeks_().forEach(function (r) { if (!r[6]) return; const f = terkirim[r[3]] || (terkirim[r[3]] = {}); (f[r[1]] || (f[r[1]] = {}))[r[4]] = r[6]; });
+  const sekali = forms.filter(function (f) { return !f.harian; }), harian = forms.filter(function (f) { return f.harian; });
+  const dibuka = {}; sekali.forEach(function (f) { dibuka[f.id] = !!terkirim[f.id] || (!tutup[f.id] && bukaForm_(f)); });
+  const geser = function (tgl, n) { return new Date(Date.parse(tgl + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10); };
+  const hariIsi = harian.map(function (f) {
+    const dari = f.dari || hari, sampai = f.sampai && f.sampai < hari ? f.sampai : hari;
+    const lewat = []; for (let d = dari; d <= sampai && d < hari && lewat.length < 120; d = geser(d, 1)) lewat.push(d);
+    return { f: f, mulai: !f.dari || hari >= f.dari, lewat: lewat, dalam: dalamTanggal_(f),
+      hitung: function (i) { const m = (terkirim[f.id] || {})[i] || {}; return Object.keys(m).filter(function (d) { return (!f.dari || d >= f.dari) && (!f.sampai || d <= f.sampai); }).length; },
+      ada: function (i, d) { return !!((terkirim[f.id] || {})[i] || {})[d]; } };
+  });
+  const jadwal = {}; baca_('wawancara').map(baris_).forEach(function (j) { jadwal[j.id] = j; });
+  const notul = {}; baca_('notulensi').map(barisNotulensi_).forEach(function (n) { notul[n.id] = n; });
+  const nilai = {}, tahapNilai = {}; nilaiSemua_().forEach(function (r) { if (r[3] === '') return; nilai[r[0] + '|' + r[2]] = r[3]; tahapNilai[r[2]] = 1; });
+  const tahap = atur_('tahap', TAHAP_AWAL).filter(function (t) { return tahapNilai[t.id] && t.id !== 'asesmen'; });
+  const putusan = {}; baca_('hasil').forEach(function (r) { putusan[r[0]] = r[2]; });
+  const status = function (i) { return putusan[i] === 'lulus' ? 'LOLOS' : putusan[i] === 'tidak' ? 'TIDAK LOLOS' : 'Belum diputuskan'; };
+  const angka = function (v) { const n = Number(String(v).replace(',', '.')); return v !== '' && v !== undefined && isFinite(n) ? n : ''; };
+  const adaJadwal = Object.keys(jadwal).length > 0;
+
+  const rekap = [['No', 'Nama', 'L/P', 'Kampus'].concat(sekali.map(function (f) { return f.nama; }), harian.map(function (f) { return f.nama + ' (hari terisi)'; }),
+    ['Assessment Benar (dari ' + soalAses + ')', 'Nilai Assessment'],
+    ['Jadwal Wawancara', 'Pewawancara', 'Kehadiran Wawancara', 'Nilai Wawancara', 'Rekomendasi Pewawancara'], tahap.map(function (t) { return 'Nilai ' + t.nama; }), ['Status Kelolosan'])];
+  const kurang = [['No', 'Nama', 'L/P', 'Jumlah', 'Yang Belum Dikerjakan']];
+  peserta.forEach(function (p, n) {
+    const j = jadwal[p.i], w = notul[p.i] || {};
+    rekap.push([n + 1, p.n, lp(p.i), KAMPUS[p.i] || ''].concat(
+      sekali.map(function (f) { return (terkirim[f.id] || {})[p.i] ? 'Sudah' : dibuka[f.id] ? 'Belum' : 'Belum dibuka'; }),
+      hariIsi.map(function (h) { return h.mulai ? h.hitung(p.i) : 'Belum mulai'; }),
+      [skor[p.i] ? skor[p.i].benar : '', angka(nilai[p.i + '|asesmen'] === undefined ? (skor[p.i] ? skor[p.i].nilai : '') : nilai[p.i + '|asesmen'])],
+      [j ? [j.tgl, j.jam].join(' ').trim() : '', j ? j.pw : '', w.hadir || '', angka(w.skor === undefined ? '' : w.skor), w.saran || ''],
+      tahap.map(function (t) { return angka(nilai[p.i + '|' + t.id] === undefined ? '' : nilai[p.i + '|' + t.id]); }), [status(p.i)]));
+    const belum = sekali.filter(function (f) { return dibuka[f.id] && !(terkirim[f.id] || {})[p.i]; }).map(function (f) { return f.nama; });
+    hariIsi.forEach(function (h) { const x = h.lewat.filter(function (d) { return !h.ada(p.i, d); }).length; if (x) belum.push(h.f.nama + ' (' + x + ' hari)'); });
+    if (adaJadwal && !j) belum.push('Jadwal wawancara');
+    if (belum.length) kurang.push([0, p.n, lp(p.i), belum.length, belum.join(', ')]);
+  });
+  const sisa = kurang.slice(1).sort(function (a, b) { return b[3] - a[3] || a[1].localeCompare(b[1]); });
+  sisa.forEach(function (r, i) { r[0] = i + 1; });
+
+  const hitung = function (sudah) {
+    const b = peserta.filter(function (p) { return !sudah(p.i); });
+    return [peserta.length - b.length, b.length, b.filter(function (p) { return jk[p.i] === 'L'; }).length, b.filter(function (p) { return jk[p.i] === 'P'; }).length];
+  };
+  const w = new Date(Date.now() + 7 * 3600000).toISOString();
+  const ringkas = [['Olah Data Seleksi LMD 243 - SLS Chapter Padang'], ['Diperbarui', w.slice(8, 10) + '-' + w.slice(5, 7) + '-' + w.slice(0, 4) + ' ' + w.slice(11, 16) + ' WIB'],
+    ['Peserta aktif', peserta.length], ['Ikhwan', peserta.filter(function (p) { return jk[p.i] === 'L'; }).length], ['Akhwat', peserta.filter(function (p) { return jk[p.i] === 'P'; }).length], [],
+    ['Tugas', 'Sudah', 'Belum', 'Ikhwan Belum', 'Akhwat Belum']];
+  sekali.forEach(function (f) { if (dibuka[f.id]) ringkas.push([f.nama].concat(hitung(function (i) { return !!(terkirim[f.id] || {})[i]; }))); else ringkas.push([f.nama, 'Belum dibuka']); });
+  hariIsi.forEach(function (h) { if (h.dalam) ringkas.push([h.f.nama + ' hari ini'].concat(hitung(function (i) { return h.ada(i, hari); }))); else ringkas.push([h.f.nama, h.mulai ? 'Sudah selesai' : 'Belum mulai']); });
+  ringkas.push(['Pilih jadwal wawancara'].concat(hitung(function (i) { return !!jadwal[i]; })));
+  ringkas.push(['Sudah diwawancarai'].concat(hitung(function (i) { return !!notul[i] && notul[i].hadir !== 'Tidak hadir'; })));
+  ringkas.push([], ['Status Kelolosan', 'Jumlah']);
+  ['LOLOS', 'TIDAK LOLOS', 'Belum diputuskan'].forEach(function (s) { ringkas.push([s, peserta.filter(function (p) { return status(p.i) === s; }).length]); });
+  const daftar = function (s) {
+    return [['No', 'Nama', 'L/P', 'Kampus']].concat(peserta.filter(function (p) { return status(p.i) === s; }).map(function (p, i) { return [i + 1, p.n, lp(p.i), KAMPUS[p.i] || '']; }));
+  };
+  const daftarSkor = [['No', 'Nama', 'L/P', 'Kampus', 'Benar', 'Soal Dinilai', 'Nilai (0-100)', 'Keluar Halaman', 'Dikirim Otomatis', 'Dikirim (WIB)']].concat(
+    peserta.filter(function (p) { return skor[p.i]; }).sort(function (a, b) { return skor[b.i].benar - skor[a.i].benar || a.n.localeCompare(b.n); })
+      .map(function (p, i) { const s = skor[p.i]; return [i + 1, p.n, lp(p.i), KAMPUS[p.i] || '', s.benar, s.soal, s.nilai, s.keluar, s.otomatis, waktuWib_(s.waktu)]; }));
+  return [['Ringkasan', ringkas, 7], ['Rekap Peserta', rekap, 1], ['Skor Assessment', daftarSkor, 1], ['Belum Lengkap', [kurang[0]].concat(sisa), 1], ['Lolos', daftar('LOLOS'), 1], ['Tidak Lolos', daftar('TIDAK LOLOS'), 1]];
+}
+
+function susunMedik_() {
+  const jk = petaJk_(), hari = hariIni_(), tutup = sembunyi_().form, peserta = pesertaOlah_();
+  const lp = function (i) { return jk[i] === 'P' ? 'P' : jk[i] === 'L' ? 'L' : ''; };
+  const forms = FORMULIR.filter(function (f) { return f.sehat && f !== formHarian_(); });
+  const isian = {}; // formulir -> daftar kiriman
+  baca_('jawaban').forEach(function (r) { if (r[6] && forms.some(function (f) { return f.id === r[3]; })) (isian[r[3]] || (isian[r[3]] = [])).push({ id: r[1], kunci: r[4], waktu: r[6], data: urai_(r[7]) }); });
+  const milik = function (f, i) { return (isian[f.id] || []).filter(function (x) { return x.id === i; }); };
+  const sekali = forms.filter(function (f) { return !f.harian; }), harian = forms.filter(function (f) { return f.harian; });
+  const dibuka = {}; sekali.forEach(function (f) { dibuka[f.id] = !!isian[f.id] || (!tutup[f.id] && bukaForm_(f)); });
+  const soal = function (f) { return f.butir.filter(function (q) { return q.t !== 'bagian'; }); };
+  const nilaiSel = function (q, v) {
+    if (v === undefined || v === '') return '';
+    if (v.kode) return v.nama;
+    return (q.t === 'angka' || q.t === 'hitung') && isFinite(Number(v)) ? Number(v) : v;
+  };
+
+  const sorot = function (i) {
+    const out = [];
+    sekali.forEach(function (f) {
+      const x = milik(f, i)[0]; if (!x || f.id !== 'mcu') return;
+      soal(f).forEach(function (q) {
+        const v = x.data[q.id];
+        if (q.t !== 'pilihan' || (v !== 'Ya' && v !== 'Mungkin') || /asuransi/i.test(q.q)) return;
+        out.push(q.q.replace(/^Apakah (kamu )?(saat ini )?(ada |memiliki |mempunyai |pernah )?(sedang )?(riwayat )?/i, '').replace(/\?.*$/, '') + (v === 'Mungkin' ? ' (mungkin)' : ''));
+      });
+    });
+    return out.join('; ');
+  };
+  const lewat = function (f) {
+    const out = []; if (!f.dari) return out;
+    for (let d = f.dari; d < hari && (!f.sampai || d <= f.sampai) && out.length < 120; d = new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10)) out.push(d);
+    return out;
+  };
+
+  const rekap = [['No', 'Nama', 'L/P', 'Kampus'].concat(sekali.map(function (f) { return f.nama; }), harian.map(function (f) { return f.nama + ' (hari terisi)'; }), ['MCU Dijawab Ya / Mungkin'])];
+  const kurang = [];
+  peserta.forEach(function (p, n) {
+    rekap.push([n + 1, p.n, lp(p.i), KAMPUS[p.i] || ''].concat(
+      sekali.map(function (f) { return milik(f, p.i).length ? 'Sudah' : dibuka[f.id] ? 'Belum' : 'Belum dibuka'; }),
+      harian.map(function (f) { return !f.dari || hari >= f.dari ? milik(f, p.i).length : 'Belum mulai'; }),
+      [sorot(p.i)]));
+    const belum = sekali.filter(function (f) { return dibuka[f.id] && !milik(f, p.i).length; }).map(function (f) { return f.nama; });
+    harian.forEach(function (f) { const ada = milik(f, p.i).map(function (x) { return x.kunci; }), x = lewat(f).filter(function (d) { return ada.indexOf(d) < 0; }).length; if (x) belum.push(f.nama + ' (' + x + ' hari)'); });
+    if (belum.length) kurang.push([0, p.n, lp(p.i), belum.length, belum.join(', ')]);
+  });
+  kurang.sort(function (a, b) { return b[3] - a[3] || a[1].localeCompare(b[1]); });
+  kurang.forEach(function (r, i) { r[0] = i + 1; });
+
+  const hitung = function (sudah) {
+    const b = peserta.filter(function (p) { return !sudah(p.i); });
+    return [peserta.length - b.length, b.length, b.filter(function (p) { return jk[p.i] === 'L'; }).length, b.filter(function (p) { return jk[p.i] === 'P'; }).length];
+  };
+  const ringkas = [['Olah Data Medik LMD 243 - SLS Chapter Padang'], ['Diperbarui', waktuWib_(new Date().toISOString()) + ' WIB'],
+    ['Peserta aktif', peserta.length], ['Ikhwan', peserta.filter(function (p) { return jk[p.i] === 'L'; }).length], ['Akhwat', peserta.filter(function (p) { return jk[p.i] === 'P'; }).length], [],
+    ['Tugas', 'Sudah', 'Belum', 'Ikhwan Belum', 'Akhwat Belum']];
+  sekali.forEach(function (f) { ringkas.push(dibuka[f.id] ? [f.nama].concat(hitung(function (i) { return milik(f, i).length > 0; })) : [f.nama, 'Belum dibuka']); });
+  harian.forEach(function (f) {
+    if (dalamTanggal_(f)) ringkas.push([f.nama + ' hari ini'].concat(hitung(function (i) { return milik(f, i).some(function (x) { return x.kunci === hari; }); })));
+    else ringkas.push([f.nama, !f.dari || hari >= f.dari ? 'Sudah selesai' : 'Belum mulai']);
+  });
+
+  const nama = {}; peserta.forEach(function (p) { nama[p.i] = p.n; });
+  const jawaban = forms.map(function (f) {
+    const q = soal(f), daftar = (isian[f.id] || []).filter(function (x) { return nama[x.id]; })
+      .sort(function (a, b) { return String(a.kunci).localeCompare(String(b.kunci)) || nama[a.id].localeCompare(nama[b.id]); });
+    return [f.nama, [['No', 'Nama', 'L/P', f.harian ? 'Tanggal' : 'Dikirim (WIB)'].concat(q.map(function (x) { return x.q; }))].concat(
+      daftar.map(function (x, i) { return [i + 1, nama[x.id], lp(x.id), f.harian ? x.kunci : waktuWib_(x.waktu)].concat(q.map(function (y) { return nilaiSel(y, x.data[y.id]); })); })), 1];
+  });
+  return [['Ringkasan', ringkas, 7], ['Rekap Peserta', rekap, 1]].concat(jawaban, [['Belum Lengkap', [['No', 'Nama', 'L/P', 'Jumlah', 'Yang Belum Dikerjakan']].concat(kurang), 1]]);
+}
+
+
 function ekspor_(a, b) {
   const hanya = String(b.form || ''), kelola = PENGELOLA.indexOf(a.i) >= 0;
   if (!bolehLihat_(a, true)) return gagal_('Kamu tidak punya akses ke data ini', 'izin');
@@ -1860,21 +2102,21 @@ function ekspor_(a, b) {
     peserta: daftarPeserta_().map(function (p) { return { id: p.id, nama: p.nama, aktif: p.aktif, jk: jk[p.id] || '' }; }),
     form: FORMULIR.filter(function (f) { return bolehIsian_(a, f) && (!hanya || f.id === hanya); }).map(function (f) {
       return { id: f.id, nama: f.nama, harian: !!f.harian, butir: f.butir.filter(function (q) { return q.t !== 'bagian'; }).map(function (q) { return { id: q.id, q: q.q }; }),
-        isi: semua.filter(function (r) { return r[3] === f.id; }).map(function (r) { return { id: r[1], nama: r[2], kunci: r[4], mulai: r[5], waktu: r[6], data: urai_(r[7]) }; }) };
+        isi: semua.filter(function (r) { return r[3] === f.id; }).map(function (r) { const d = urai_(r[7]), o = { id: r[1], nama: r[2], kunci: r[4], mulai: r[5], waktu: r[6], data: d }; if (r[6] && KUNCI[f.id]) o.skor = skor_(f, d); return o; }) };
     }),
     papan: papanSemua_(),
     kiriman: kirimanTahap_().filter(function (r) { return kelola || TAHAP_SEHAT.indexOf(r[3]) >= 0; }).map(kiriman_) };
   if (kelola) {
     o.jadwal = baca_('wawancara').map(baris_);
     o.notulensi = { form: NOTULENSI, isi: baca_('notulensi').map(function (r) { return Object.assign(barisNotulensi_(r), { data: urai_(r[8]) }); }) };
-    o.nilai = baca_('penilaian').map(function (r) { return { id: r[0], nama: r[1], tahap: r[2], skor: r[3], catatan: r[4], oleh: r[5] }; });
+    o.nilai = nilaiSemua_().map(function (r) { return { id: r[0], nama: r[1], tahap: r[2], skor: r[3], catatan: r[4], oleh: r[5] }; });
     o.putusan = {};
     baca_('hasil').forEach(function (r) { o.putusan[r[0]] = r[2]; });
   }
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 20 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 23 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');

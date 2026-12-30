@@ -563,10 +563,10 @@ cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }
   e.api.siapkan(); const sc = masuk('panitia', 'sc'); Q({ act: 'impor', token: sc, teks: 'm1\nm2', simpan: true }); Q({ act: 'jk', token: sc, id: 'm1', jk: 'L' });
   const url = e.api.pasangOlahData(), ss = [...e.olah.get(e.prop.get('olahId')).getSheets()];
   const tab = n => ss.filter(x => x.getName() === n)[0];
-  cek('olah data: spreadsheet baru dengan lima tab', /olah0$/.test(url) && ss.map(x => x.getName()).join() === 'Ringkasan,Rekap Peserta,Belum Lengkap,Lolos,Tidak Lolos', ss.map(x => x.getName()));
+  cek('olah data: spreadsheet MSDM lengkap dengan tabnya', /olah0$/.test(url) && ss.map(x => x.getName()).join() === 'Ringkasan,Rekap Peserta,Skor Assessment,Belum Lengkap,Lolos,Tidak Lolos', ss.map(x => x.getName()));
   cek('olah data: satu pemicu tiap 15 menit', e.pemicu.filter(x => x.getHandlerFunction() === 'perbaruiOlahData').length === 1);
   e.api.pasangOlahData();
-  cek('olah data: dijalankan ulang tidak menggandakan', e.olah.size === 1 && e.pemicu.filter(x => x.getHandlerFunction() === 'perbaruiOlahData').length === 1);
+  cek('olah data: dijalankan ulang tidak menggandakan', e.olah.size === 2 && e.pemicu.filter(x => x.getHandlerFunction() === 'perbaruiOlahData').length === 1);
   const kepala = tab('Rekap Peserta').rows[0], ani = tab('Rekap Peserta').rows.filter(r => r && r[0] === 1)[0];
   cek('olah data: rekap berisi peserta dan status', kepala[1] === 'Nama' && kepala.includes('Status Kelolosan') && tab('Rekap Peserta').rows.length === 3 && ani[2] === 'L' && ani[kepala.length - 1] === 'Belum diputuskan', ani);
   Q({ act: 'umumkan', token: sc, tampil: false, lulus: '', tidak: '' });
@@ -576,6 +576,38 @@ cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }
   { const k = () => tab('Rekap Peserta').rows[0].length, sebelum = k(); ['fisik', 'mcu'].forEach(id => Q({ act: 'sembunyi', token: sc, jenis: 'form', id, v: true })); e.api.perbaruiOlahData();
     cek('olah data: formulir tersembunyi tetap direkap', k() === sebelum && tab('Ringkasan').rows.some(r => r && /fisik/i.test(r[0] || '') && r[1] === 'Belum dibuka'), tab('Ringkasan').rows); }
   cek('olah data: tidak ada PIN atau sandi', !/UJICOBA1|hash/i.test(JSON.stringify([...e.olah.get('olah0').getSheets()].map(x => x.rows))));
+}
+{ // penilaian otomatis assessment dan spreadsheet Medik
+  const e = envUji(path.join(__dirname, 'Code.tpl.gs')), Q = o => e.post(o), masuk = (r, i) => Q({ act: 'login', role: r, id: i, pin: 'UJICOBA1' }).token;
+  e.api.siapkan(); const sc = masuk('panitia', 'sc'), medik = masuk('panitia', 'medik'), msdm = masuk('panitia', 'msdm');
+  Q({ act: 'impor', token: sc, teks: 'm1\nm2\nm3', simpan: true }); Q({ act: 'jk', token: sc, id: 'm1', jk: 'L' }); Q({ act: 'jk', token: sc, id: 'm2', jk: 'P' });
+  Q({ act: 'buka', token: sc, form: 'asesmen', buka: true });
+  const m1 = masuk('peserta', 'm1'), m2 = masuk('peserta', 'm2');
+  const kerja = (t, pil) => { Q({ act: 'mulai', token: t, form: 'asesmen' }); return Q({ act: 'isi', token: t, form: 'asesmen', jawaban: { q1: pil, q2: '3', q3: 'janji' } }); };
+  const r1 = kerja(m1, '2'), r2 = kerja(m2, '3');
+  cek('nilai otomatis: dua peserta mengirim', r1.ok && r2.ok, [r1, r2]);
+  const rk = Q({ act: 'rekap', token: sc, form: 'asesmen' }).isian, satuR = i => rk.filter(x => x.id === i)[0].skor;
+  cek('nilai otomatis: benar dan salah dihitung', satuR('m1').benar === 1 && satuR('m1').soal === 1 && satuR('m1').nilai === 100 && satuR('m2').benar === 0, rk);
+  const nilai = (t, i) => Q({ act: 'data', token: t }).nilai.filter(n => n.id === i && n.tahap === 'asesmen');
+  cek('nilai otomatis: masuk daftar nilai panitia', nilai(sc, 'm1')[0].skor === '100' && nilai(msdm, 'm2')[0].skor === '0' && nilai(sc, 'm1')[0].oleh === 'Otomatis' && !nilai(sc, 'm3').length, Q({ act: 'data', token: sc }).nilai);
+  const dp = JSON.stringify([Q({ act: 'data', token: m1 }), Q({ act: 'formulir', token: m1, form: 'asesmen' }), r1]);
+  cek('nilai otomatis: peserta tidak menerima skor atau kunci', !/"skor"|"benar"|"nilai":\[|Otomatis|KUNCI/.test(dp), dp.match(/.{40}("skor"|"benar"|Otomatis).{40}/));
+  cek('nilai otomatis: Medik tidak menerima skor', Q({ act: 'data', token: medik }).nilai === undefined && !/"skor"/.test(JSON.stringify(Q({ act: 'ekspor', token: medik }))) && !Q({ act: 'rekap', token: medik, form: 'asesmen' }).ok);
+  cek('nilai otomatis: ikut di unduhan panitia', Q({ act: 'ekspor', token: sc, form: 'asesmen' }).form[0].isi.every(i => i.skor && i.skor.soal === 1));
+  Q({ act: 'nilai', token: sc, id: 'm2', tahap: 'asesmen', skor: '55' });
+  cek('nilai otomatis: skor isian panitia didahulukan', nilai(sc, 'm2').length === 1 && nilai(sc, 'm2')[0].skor === '55', nilai(sc, 'm2'));
+  Q({ act: 'isi', token: m1, form: 'mcu', jawaban: { q1: 'CATATAN-SEHAT', q2: 'Ya', q3: Q({ act: 'unggah', token: m1, form: 'mcu', soal: 'q3', berkas: 'surat.pdf', data: Buffer.from('%PDF-1.4 uji').toString('base64') }).kode } });
+  e.api.pasangOlahData();
+  const buku = k => [...e.olah.get(e.prop.get(k)).getSheets()], tab = (k, n) => buku(k).filter(x => x.getName() === n)[0], isi = k => JSON.stringify(buku(k).map(x => x.rows));
+  const rekap = tab('olahId', 'Rekap Peserta').rows, kolom = rekap[0].indexOf('Nilai Assessment'), skorTab = tab('olahId', 'Skor Assessment').rows;
+  cek('olah data: skor di rekap dan tab Skor Assessment', kolom > 0 && rekap[1][kolom] === 100 && rekap[2][kolom] === 55 && rekap[3][kolom] === '' && skorTab.length === 3 && /Ani/.test(skorTab[1][1]) && skorTab[1][4] === 1, [rekap, skorTab]);
+  cek('olah medik: spreadsheet terpisah dengan tabnya', e.olah.size === 2 && buku('olahMedikId').map(x => x.getName()).join() === 'Ringkasan,Rekap Peserta,MCU (contoh),Tes fisik (contoh),Belum Lengkap', buku('olahMedikId').map(x => x.getName()));
+  const med = tab('olahMedikId', 'Rekap Peserta').rows;
+  cek('olah medik: status dan jawaban MCU', med[1][4] === 'Sudah' && med[2][4] === 'Belum' && /Sedang berobat/.test(med[1][med[0].length - 1]) && /CATATAN-SEHAT/.test(isi('olahMedikId')), med);
+  cek('olah medik: tanpa skor, amalan, atau PIN', !/Assessment|Nilai|Amalan|UJICOBA1|SOAL-RAHASIA/i.test(isi('olahMedikId')));
+  cek('olah data MSDM: tanpa jawaban kesehatan', !/CATATAN-SEHAT|Sedang berobat/.test(isi('olahId')));
+  Q({ act: 'isi', token: m2, form: 'mcu', jawaban: {} }); e.api.perbaruiOlahData();
+  cek('olah medik: diperbarui tanpa menggandakan', e.olah.size === 2 && tab('olahMedikId', 'Rekap Peserta').rows.length === 4 && e.pemicu.filter(x => x.getHandlerFunction() === 'perbaruiOlahData').length === 1);
 }
 console.log(lulus + ' lulus, ' + gagal + ' gagal');
 process.exit(gagal ? 1 : 0);
