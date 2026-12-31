@@ -92,7 +92,7 @@ function buatEnv(kode, lama) {
     .replace('aktif: true, bisa: {} }', process.env.JAM_KOSONG ? 'aktif: true, bisa: {} }' : "aktif: true, siap: 'uji', bisa: semuaJamUji_() }") // bawaan uji: semua jam bisa
     .replace('/*KUNCI*/{}', () => '/*KUNCI*/' + (process.env.KUNCI_UJI ? fs.readFileSync(process.env.KUNCI_UJI, 'utf8') : process.env.FORMULIR_UJI ? '{}' : '{"asesmen":{"q1":1}}')) // kunci contoh, atau berkas asli lewat KUNCI_UJI
     .replace('/*PT*/{}', '{"m1":"Universitas Contoh"}');
-  vm.runInContext(sumber + '\nfunction semuaJamUji_() { const o = {}; for (let d = Date.UTC(2026, 11, 20); d < Date.UTC(2027, 1, 1); d += 864e5) o[new Date(d).toISOString().slice(0, 10)] = SLOT_JAM; return o; }\n;this.api={doPost,doGet,siapkan,formHarian_,siap_,papanSemua_,hashPin_,ingatkanAmalan,pasangOlahData,perbaruiOlahData,ingatkanWawancara};', ctx);
+  vm.runInContext(sumber + '\nfunction semuaJamUji_() { const o = {}; for (let d = Date.UTC(2026, 11, 20); d < Date.UTC(2027, 1, 1); d += 864e5) o[new Date(d).toISOString().slice(0, 10)] = SLOT_JAM; return o; }\n;this.api={doPost,doGet,siapkan,formHarian_,siap_,papanSemua_,hashPin_,ingatkanAmalan,pasangOlahData,perbaruiOlahData,ingatkanWawancara,SHEET_FS};', ctx);
   return { google, olah, ss, drive, clock, cache, prop, push, pemicu, api: ctx.api, post: o => JSON.parse(ctx.api.doPost({ postData: { contents: JSON.stringify(o) } }).s) };
 }
 // Data rekaan: semua PIN uji = UJICOBA1

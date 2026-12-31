@@ -461,8 +461,7 @@ function bolehLihat_(a, sehat) { return a.r === 'panitia' && (sehat ? SEHAT : PE
 function hariIni_() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); } // WIB
 function jamKini_() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(11, 16); } // WIB
 
-const BATAS_JAM = { amyau: '23:59' };
-function batas_(f) { return BATAS_JAM[f.id] || f.batas || ''; }
+function batas_(f) { return f.batas ? '23:59' : ''; }
 
 function tampil_(q, data) { if (!q.bila) return true; const v = data[q.bila.s] || ''; return q.bila.bukan ? v !== q.bila.v : v === q.bila.v; }
 
@@ -1199,6 +1198,67 @@ function pwData_(b) {
   const o = pesertaPw_(p);
   return { ok: true, nama: p.nama, tautan: p.tautan || '', jamku: jamPw_(p), peserta: Object.keys(o).map(function (k) { return o[k]; }).sort(function (x, y) { return ((x.tgl || '9') + x.jam).localeCompare((y.tgl || '9') + y.jam); }) };
 }
+
+
+const SHEET_FS = /*FS*/{}/*AKHIR_FS*/;
+const NILAI_FS = ['Merdeka', 'Jujur', 'Hanif', 'Sabar & Syukur', 'Ihsan', 'Kerja Sama', 'Rahmatan'];
+const angkaFs_ = function (v) { return v !== '' && v !== null && typeof v !== 'boolean' && !isNaN(Number(v)); };
+function tabelFs_(ss, tab) {
+  const v = ss.getSheetByName(tab).getDataRange().getValues();
+  const i = v.findIndex(function (r) { return r.indexOf('Nama') >= 0; });
+  if (i < 0) throw new Error('Kolom Nama tidak ada di tab ' + tab);
+  const judul = v[i].map(function (x) { return String(x).replace(/\s+/g, ' ').trim(); });
+  return { judul: judul, baris: v.slice(i + 1), nama: judul.indexOf('Nama'), kolom: function (awal) {
+    const k = judul.findIndex(function (j) { return j.indexOf(awal) === 0; });
+    if (k < 0) throw new Error('Kolom ' + awal + ' tidak ada di tab ' + tab);
+    return k;
+  } };
+}
+function dataFs_() {
+  const c = CacheService.getScriptCache(), x = c.get('syaratFs');
+  if (x) return JSON.parse(x);
+  const msdm = SpreadsheetApp.openById(SHEET_FS.msdm), post = SpreadsheetApp.openById(SHEET_FS.post), o = {};
+  const r = tabelFs_(msdm, 'Rekap peserta'), s = r.kolom('STATUS'), nilai = NILAI_FS.map(r.kolom);
+  r.baris.forEach(function (b) {
+    const k = kunciNama_(b[r.nama]);
+    if (k) o[k] = { s: String(b[s]).trim(), n: NILAI_FS.filter(function (_, i) { return !angkaFs_(b[nilai[i]]); }) };
+  });
+  const lb = tabelFs_(msdm, 'Lolos bersyarat'), cek = lb.kolom('Pemenuhan');
+  lb.baris.forEach(function (b) { const p = o[kunciNama_(b[lb.nama])]; if (p && String(b[cek]).toUpperCase() === 'TRUE') p.bebas = 1; });
+  const t = tabelFs_(post, 'Post Test'), uji = [];
+  t.judul.forEach(function (j, i) { const m = /^F(\d) Post Test (\d) (.+)$/.exec(j); if (m) uji.push([i, 'F' + m[1] + '-' + m[2] + ' ' + m[3]]); });
+  if (!uji.length) throw new Error('Kolom post test tidak ditemukan');
+  t.baris.forEach(function (b) {
+    const p = o[kunciNama_(b[t.nama])];
+    if (!p) return;
+    p.belum = uji.filter(function (u) { return !angkaFs_(b[u[0]]); }).map(function (u) { return u[1]; });
+    p.rata = Math.round(uji.reduce(function (n, u) { return n + (angkaFs_(b[u[0]]) ? Number(b[u[0]]) : 0); }, 0) / uji.length * 10) / 10;
+  });
+  let batas = 70;
+  post.getSheetByName('Ringkasan').getDataRange().getValues().forEach(function (b) { if (String(b[0]).indexOf('Batas tuntas') === 0 && angkaFs_(b[1])) batas = Number(b[1]); });
+  const d = { o: o, batas: batas };
+  try { c.put('syaratFs', JSON.stringify(d), 300); } catch (e) { /* terlalu besar untuk cache: baca ulang saja */ }
+  return d;
+}
+function syaratFs_(nama) {
+  if (!SHEET_FS.post || !SHEET_FS.msdm) return null;
+  let d;
+  try { d = dataFs_(); } catch (e) { return { jenis: 'cek', judul: 'Status Forum Surau Belum Bisa Dibaca', ket: 'Tanyakan ke MSDM. (' + e.message + ')' }; }
+  const p = d.o[kunciNama_(nama)], koma = function (n) { return String(n).replace('.', ','); };
+  if (!p) return { jenis: 'cek', judul: 'Belum Ada di Rekap Forum Surau', ket: 'Tanyakan statusnya ke MSDM.' };
+  if (p.bebas) return { jenis: 'lolos', judul: 'Sudah Bebas dari Lolos Bersyarat', ket: 'Pemenuhan syaratnya sudah dicentang MSDM.' };
+  if (p.s === 'LOLOS') return { jenis: 'lolos', judul: 'Lolos Forum Surau, Tanpa Syarat' };
+  if (p.s !== 'LOLOS BERSYARAT') return { jenis: 'cek', judul: 'Di Rekap MSDM: ' + (p.s || 'Status Kosong'), ket: 'Pastikan dulu ke MSDM.' };
+  const butir = [];
+  if (!p.belum) butir.push('Data post test tidak ditemukan, tanyakan ke MSDM.');
+  else if (p.rata < d.batas) {
+    butir.push('Rata-rata post test ' + koma(p.rata) + ', minimal ' + koma(d.batas) + '.');
+    if (p.belum.length) butir.push('Post test belum dikerjakan: ' + p.belum.join('; ') + '.');
+  }
+  if (p.n.length) butir.push('Nilai dari mentor belum lengkap: ' + (p.n.length === NILAI_FS.length ? 'ketujuh nilai' : p.n.join(', ')) + ' (diisi mentor, bukan peserta).');
+  if (!butir.length) return { jenis: 'sah', judul: 'Syarat Sudah Terpenuhi, Belum Disahkan MSDM', ket: 'Nilai lengkap dan rata-rata post test ' + koma(p.rata) + '.' };
+  return { jenis: 'kurang', judul: 'Masih Lolos Bersyarat', butir: butir, ket: 'Ingatkan peserta saat wawancara.' };
+}
 function notulen_(b) {
   const u = pemakaiNotulensi_(b), id = String(b.id || '');
   if (!u) return b.pw ? gagal_('Tautan ini sudah tidak berlaku. Minta tautan baru ke panitia.', 'pw') : gagal_('Hanya Kapro, SC, dan MSDM', 'izin');
@@ -1206,7 +1266,7 @@ function notulen_(b) {
   if (!a || !a.a || (u.p && !pesertaPw_(u.p)[id])) return gagal_('Peserta ini tidak ada di daftarmu', 'izin');
   if (b.act === 'notulenKirim') return kirimNotulensi_(u, a, b);
   const r = baca_('notulensi').filter(function (x) { return x[0] === id; })[0], j = baca_('wawancara').map(baris_).filter(function (x) { return x.id === id; })[0] || {};
-  return { ok: true, form: NOTULENSI, peserta: { id: id, nama: a.n, kampus: KAMPUS[id] || '', tgl: j.tgl || '', jam: j.jam || '', pw: j.pw || '' },
+  return { ok: true, form: NOTULENSI, fs: syaratFs_(a.n), peserta: { id: id, nama: a.n, kampus: KAMPUS[id] || '', tgl: j.tgl || '', jam: j.jam || '', pw: j.pw || '' },
     mcu: indeks_().some(function (x) { return x[1] === id && x[3] === 'mcu' && x[6]; }), data: r ? urai_(r[8]) : null, waktu: r ? r[3] : '', oleh: r ? r[2] : '' };
 }
 function kirimNotulensi_(u, a, b) {
@@ -2124,7 +2184,7 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 26 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 28 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');

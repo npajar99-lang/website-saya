@@ -493,6 +493,28 @@ cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }
   cek('peserta orang lain tidak bisa dibuka atau diisi', B(p0, 'm2').err === 'izin' && K(p0, 'm2', {}).err === 'izin' && B(p0, 'm3').err === 'izin');
   cek('akun selain Kapro/SC ditolak', [log, medik, m1, 'x'].every(token => B({ token }, 'm1').err === 'izin' && K({ token }, 'm1', {}).err === 'izin') && !Q({ act: 'notulenHapus', token: log, id: 'm1' }).ok && !Q({ act: 'pwKunci', token: log, id: 'pw1' }).ok);
   r = B(p0, 'm1'); cek('membuka notulensi kosong', r.ok && r.data === null && r.mcu === false && r.form.bagian.length === 4 && r.peserta.nama === 'Ani Contoh');
+  { // status Forum Surau di paling atas notulensi (data sheet tiruan)
+    const tab = v => ({ getDataRange: () => ({ getValues: () => v }) }), buku = t => ({ getSheetByName: n => t[n] });
+    const uji = ['F1 Post Test 1\nSatu', 'F1 Post Test 2\nDua'];
+    const pasang = (status, nilai, centang, post) => {
+      e.cache.delete('syaratFs');
+      e.olah.set('fsMsdm', buku({ 'Rekap peserta': tab([['No', 'Nama', 'STATUS', 'Merdeka', 'Jujur', 'Hanif', 'Sabar & Syukur', 'Ihsan', 'Kerja Sama', "Rahmatan lil 'Alamin"], [1, 'ANI  Contoh', status, ...nilai]]), 'Lolos bersyarat': tab([['No', 'Nama', 'Pemenuhan Syarat Kelolosan'], [1, 'Ani Contoh', centang]]) }));
+      e.olah.set('fsPost', buku({ 'Post Test': tab([['judul'], ['No', 'Nama', ...uji], [1, 'Ani Contoh', ...post]]), Ringkasan: tab([['Batas tuntas post test', 70]]) }));
+      return B(p0, 'm1').fs;
+    };
+    cek('tanpa sheet Forum Surau tidak ada kartu', B(p0, 'm1').fs === null);
+    Object.assign(e.api.SHEET_FS, { post: 'fsPost', msdm: 'fsMsdm' });
+    const penuh = [3, 3, 3, 3, 3, 3, 3];
+    let f = pasang('LOLOS BERSYARAT', ['-', 3, 3, 3, 3, 3, 3], false, [80, 'Belum']);
+    cek('bersyarat: syarat disebut', f.jenis === 'kurang' && /40, minimal 70/.test(f.butir[0]) && f.butir[1].includes('F1-2 Dua') && f.butir[2].includes('Merdeka'), f);
+    cek('centang MSDM berarti bebas', pasang('LOLOS BERSYARAT', ['-', 3, 3, 3, 3, 3, 3], true, [0, 0]).judul === 'Sudah Bebas dari Lolos Bersyarat');
+    cek('terpenuhi tapi belum disahkan', pasang('LOLOS BERSYARAT', penuh, false, [80, 80]).jenis === 'sah');
+    cek('lolos tanpa syarat', pasang('LOLOS', penuh, false, [80, 80]).jenis === 'lolos');
+    cek('status lain diminta cek', pasang('TIDAK LOLOS', penuh, false, [80, 80]).jenis === 'cek');
+    e.cache.delete('syaratFs'); e.olah.delete('fsMsdm');
+    f = B(p0, 'm1'); cek('sheet tak terbaca tidak menggagalkan notulensi', f.ok && f.fs.jenis === 'cek', f.fs);
+    Object.assign(e.api.SHEET_FS, { post: '', msdm: '' }); e.cache.delete('syaratFs');
+  }
   const ok = { hadir: 'Tepat waktu', baca: '4', janji: 'Memenuhi', a: '4', minat: ['Dua', 'Dua', 'Ngawur'], b: 5, b_c: 'bagus', akhir: 'Baik', saran: 'Lolos', asing: 'x' };
   cek('wajib dan isian aneh', K(p0, 'm1', {}).soal === 'hadir' && K(p0, 'm1', { ...ok, b: '' }).soal === 'b' && K(p0, 'm1', { ...ok, a: '9' }).soal === 'a' && K(p0, 'm1', { ...ok, saran: 'Pasti' }).soal === 'saran' && !D(sc).notulensi.sudah.m1);
   r = K(p0, 'm1', ok); cek('terkirim dengan skor', r.ok && r.skor === '90', r);

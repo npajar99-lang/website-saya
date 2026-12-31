@@ -40,7 +40,7 @@ async function bukaNotulensi(id) {
   const j = await api('notulen', { id, ...izinNt() });
   let draf = null;
   try { draf = JSON.parse(simpan(kunciNt(id)) || 'null'); } catch (e) { /* draf rusak diabaikan */ }
-  S.nt = { id, form: j.form, p: j.peserta, mcu: j.mcu, waktu: j.waktu, oleh: j.oleh, isi: Object.assign({}, j.data, draf), draf: !!draf };
+  S.nt = { id, form: j.form, fs: j.fs, p: j.peserta, mcu: j.mcu, waktu: j.waktu, oleh: j.oleh, isi: Object.assign({}, j.data, draf), draf: !!draf };
   render(); scrollTo(0, 0);
 }
 const butirNt = () => S.nt.form.bagian.reduce((o, b) => o.concat(b.butir), []);
@@ -58,9 +58,12 @@ function soalNt(q) {
   ${(q.tanya || []).length ? `<ul class="nt-tanya">${q.tanya.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${q.ind ? `<p class="hint">${esc(q.ind)}</p>` : ''}
   ${pilihanNt(q)}${q.cat ? `<details class="nt-cat"${c ? ' open' : ''}><summary>Catatan</summary><textarea name="${esc(q.id)}_c" rows="2" maxlength="1000" aria-label="Catatan ${esc(q.q)}">${esc(c)}</textarea></details>` : ''}</div>`;
 }
+// status dan syarat Forum Surau, dikirim server dari rekap MSDM dan post test
+const kartuFs = x => x ? `<div class="kartu nt-fs ${esc(x.jenis)}" role="note"><h3>${esc(x.judul)}</h3>${x.butir ? `<ul>${x.butir.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}${x.ket ? `<p class="hint">${esc(x.ket)}</p>` : ''}</div>` : '';
 function vNotulensi() {
   const f = S.nt, p = f.p;
   return `<div class="ds-form"><div class="ghead"><div><h2>Notulensi Wawancara</h2></div></div>
+  ${kartuFs(f.fs)}
   <div class="kartu utama"><h3>${esc(p.nama)}</h3><div class="pdata">${[['Kampus', p.kampus], ['Jadwal', [p.tgl && tgl(p.tgl), p.jam && p.jam + ' WIB'].filter(Boolean).join(', ')], ['Pewawancara', p.pw || f.oleh], ['Formulir MCU', f.mcu ? 'Sudah dikirim' : 'Belum dikirim']].filter(x => x[1]).map(([a, b]) => `<div><small>${a}</small><b>${esc(b)}</b></div>`).join('')}</div>
   ${f.waktu ? `<p class="hint">Terkirim ${esc(waktu(f.waktu))}${f.oleh ? ` oleh ${esc(f.oleh)}` : ''}. Kirim lagi kalau ada yang diubah.</p>` : ''}</div>
   <form data-nt-form novalidate>${f.form.bagian.map(b => `<section data-bag="${esc(b.id)}"${tampilNt(b) ? '' : ' hidden'}><div class="sec-t">${esc(b.nama)}</div>${(b.ket || []).length ? `<ul class="nt-ket">${b.ket.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}${b.butir.map(soalNt).join('')}</section>`).join('')}
