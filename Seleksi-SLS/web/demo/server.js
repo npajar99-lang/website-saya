@@ -1234,21 +1234,30 @@ function dataFs_() {
     p.belum = uji.filter(function (u) { return !angkaFs_(b[u[0]]); }).map(function (u) { return u[1]; });
     p.rata = Math.round(uji.reduce(function (n, u) { return n + (angkaFs_(b[u[0]]) ? Number(b[u[0]]) : 0); }, 0) / uji.length * 10) / 10;
   });
-  let batas = 70;
-  post.getSheetByName('Ringkasan').getDataRange().getValues().forEach(function (b) { if (String(b[0]).indexOf('Batas tuntas') === 0 && angkaFs_(b[1])) batas = Number(b[1]); });
-  const d = { o: o, batas: batas };
-  try { c.put('syaratFs', JSON.stringify(d), 300); } catch (e) { /* terlalu besar untuk cache: baca ulang saja */ }
+  let batas = 70, per = '';
+  post.getSheetByName('Ringkasan').getDataRange().getValues().forEach(function (b) {
+    const m = /terakhir (.+?WIB)/.exec(String(b[0]));
+    if (m) per = m[1];
+    if (String(b[0]).indexOf('Batas tuntas') === 0 && angkaFs_(b[1])) batas = Number(b[1]);
+  });
+  const d = { o: o, batas: batas, per: per };
+  try { c.put('syaratFs', JSON.stringify(d), 60); } catch (e) { /* terlalu besar untuk cache: baca ulang saja */ }
   return d;
 }
 function syaratFs_(nama) {
+  const x = nilaiSyaratFs_(nama);
+  if (x && x.data) { x.ket = (x.ket ? x.ket + ' ' : '') + 'Data post test per ' + x.data + '.'; delete x.data; }
+  return x;
+}
+function nilaiSyaratFs_(nama) {
   if (!SHEET_FS.post || !SHEET_FS.msdm) return null;
   let d;
   try { d = dataFs_(); } catch (e) { return { jenis: 'cek', judul: 'Status Forum Surau Belum Bisa Dibaca', ket: 'Tanyakan ke MSDM. (' + e.message + ')' }; }
   const p = d.o[kunciNama_(nama)], koma = function (n) { return String(n).replace('.', ','); };
-  if (!p) return { jenis: 'cek', judul: 'Belum Ada di Rekap Forum Surau', ket: 'Tanyakan statusnya ke MSDM.' };
-  if (p.bebas) return { jenis: 'lolos', judul: 'Sudah Bebas dari Lolos Bersyarat', ket: 'Pemenuhan syaratnya sudah dicentang MSDM.' };
-  if (p.s === 'LOLOS') return { jenis: 'lolos', judul: 'Lolos Forum Surau, Tanpa Syarat' };
-  if (p.s !== 'LOLOS BERSYARAT') return { jenis: 'cek', judul: 'Di Rekap MSDM: ' + (p.s || 'Status Kosong'), ket: 'Pastikan dulu ke MSDM.' };
+  if (!p) return { data: d.per, jenis: 'cek', judul: 'Belum Ada di Rekap Forum Surau', ket: 'Tanyakan statusnya ke MSDM.' };
+  if (p.bebas) return { data: d.per, jenis: 'lolos', judul: 'Sudah Bebas dari Lolos Bersyarat', ket: 'Pemenuhan syaratnya sudah dicentang MSDM.' };
+  if (p.s === 'LOLOS') return { data: d.per, jenis: 'lolos', judul: 'Lolos Forum Surau, Tanpa Syarat' };
+  if (p.s !== 'LOLOS BERSYARAT') return { data: d.per, jenis: 'cek', judul: 'Di Rekap MSDM: ' + (p.s || 'Status Kosong'), ket: 'Pastikan dulu ke MSDM.' };
   const butir = [];
   if (!p.belum) butir.push('Data post test tidak ditemukan, tanyakan ke MSDM.');
   else if (p.rata < d.batas) {
@@ -1256,8 +1265,8 @@ function syaratFs_(nama) {
     if (p.belum.length) butir.push('Post test belum dikerjakan: ' + p.belum.join('; ') + '.');
   }
   if (p.n.length) butir.push('Nilai dari mentor belum lengkap: ' + (p.n.length === NILAI_FS.length ? 'ketujuh nilai' : p.n.join(', ')) + ' (diisi mentor, bukan peserta).');
-  if (!butir.length) return { jenis: 'sah', judul: 'Syarat Sudah Terpenuhi, Belum Disahkan MSDM', ket: 'Nilai lengkap dan rata-rata post test ' + koma(p.rata) + '.' };
-  return { jenis: 'kurang', judul: 'Masih Lolos Bersyarat', butir: butir, ket: 'Ingatkan peserta saat wawancara.' };
+  if (!butir.length) return { data: d.per, jenis: 'sah', judul: 'Syarat Sudah Terpenuhi, Belum Disahkan MSDM', ket: 'Nilai lengkap dan rata-rata post test ' + koma(p.rata) + '.' };
+  return { data: d.per, jenis: 'kurang', judul: 'Masih Lolos Bersyarat', butir: butir, ket: 'Ingatkan peserta saat wawancara.' };
 }
 function notulen_(b) {
   const u = pemakaiNotulensi_(b), id = String(b.id || '');
@@ -2184,7 +2193,7 @@ function ekspor_(a, b) {
   return o;
 }
 
-function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 28 }); }
+function doGet() { return out_({ ok: true, app: 'seleksi-sls', ver: 29 }); }
 function doPost(e) {
   try {
     const b = JSON.parse(e.postData.contents), act = String(b.act || '');

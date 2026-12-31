@@ -1,6 +1,6 @@
 "use strict";
 // Browser kadang masih menyimpan index.html lama tetapi sudah mengambil skrip baru. Kalau versinya beda, halaman diambil ulang sekali.
-const VERSI = '58';
+const VERSI = '59';
 if (document.documentElement.dataset.versi !== VERSI && !location.search.includes('segar=' + VERSI)) {
   document.documentElement.style.visibility = 'hidden';
   location.replace(location.pathname + '?segar=' + VERSI + location.hash);
@@ -25,7 +25,7 @@ let tt;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 4000); }
 
 // permintaan yang hanya membaca tidak menandai data berubah; sebagian boleh diulang kalau server sedang ramai
-const BACA = /^(data|formulir|login|cari|bantuan|rekap|berkas|ekspor|galeri|media|chat|anonim|pwData)$/, BOLEH_ULANG = /^(data|formulir|login|cari)$/;
+const BACA = /^(data|formulir|login|cari|bantuan|rekap|berkas|ekspor|galeri|media|chat|anonim|pwData|notulen)$/, BOLEH_ULANG = /^(data|formulir|login|cari)$/;
 let revisi = 0, dimuat = 0, menyegarkan = false;
 async function api(act, body) {
   if (!window.SELEKSI_API) throw new Error('Web belum disambungkan ke server (config.js masih kosong).');

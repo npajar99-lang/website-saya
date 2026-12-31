@@ -60,10 +60,22 @@ function soalNt(q) {
 }
 // status dan syarat Forum Surau, dikirim server dari rekap MSDM dan post test
 const kartuFs = x => x ? `<div class="kartu nt-fs ${esc(x.jenis)}" role="note"><h3>${esc(x.judul)}</h3>${x.butir ? `<ul>${x.butir.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}${x.ket ? `<p class="hint">${esc(x.ket)}</p>` : ''}</div>` : '';
+// status ikut berubah sendiri selagi notulensi terbuka; isian yang sedang diketik tidak disentuh
+async function segarkanFs() {
+  const f = S.nt;
+  if (!f || document.hidden || sibuk) return;
+  try {
+    const j = await api('notulen', { id: f.id, ...izinNt() }), k = $('#nt-fs');
+    if (S.nt !== f || !k || JSON.stringify(j.fs) === JSON.stringify(f.fs)) return;
+    f.fs = j.fs; k.innerHTML = kartuFs(f.fs);
+  } catch (e) { /* dicoba lagi di putaran berikutnya */ }
+}
+setInterval(segarkanFs, 60000);
+document.addEventListener('visibilitychange', segarkanFs);
 function vNotulensi() {
   const f = S.nt, p = f.p;
   return `<div class="ds-form"><div class="ghead"><div><h2>Notulensi Wawancara</h2></div></div>
-  ${kartuFs(f.fs)}
+  <div id="nt-fs">${kartuFs(f.fs)}</div>
   <div class="kartu utama"><h3>${esc(p.nama)}</h3><div class="pdata">${[['Kampus', p.kampus], ['Jadwal', [p.tgl && tgl(p.tgl), p.jam && p.jam + ' WIB'].filter(Boolean).join(', ')], ['Pewawancara', p.pw || f.oleh], ['Formulir MCU', f.mcu ? 'Sudah dikirim' : 'Belum dikirim']].filter(x => x[1]).map(([a, b]) => `<div><small>${a}</small><b>${esc(b)}</b></div>`).join('')}</div>
   ${f.waktu ? `<p class="hint">Terkirim ${esc(waktu(f.waktu))}${f.oleh ? ` oleh ${esc(f.oleh)}` : ''}. Kirim lagi kalau ada yang diubah.</p>` : ''}</div>
   <form data-nt-form novalidate>${f.form.bagian.map(b => `<section data-bag="${esc(b.id)}"${tampilNt(b) ? '' : ' hidden'}><div class="sec-t">${esc(b.nama)}</div>${(b.ket || []).length ? `<ul class="nt-ket">${b.ket.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}${b.butir.map(soalNt).join('')}</section>`).join('')}

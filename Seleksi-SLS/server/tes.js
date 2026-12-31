@@ -499,7 +499,7 @@ cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }
     const pasang = (status, nilai, centang, post) => {
       e.cache.delete('syaratFs');
       e.olah.set('fsMsdm', buku({ 'Rekap peserta': tab([['No', 'Nama', 'STATUS', 'Merdeka', 'Jujur', 'Hanif', 'Sabar & Syukur', 'Ihsan', 'Kerja Sama', "Rahmatan lil 'Alamin"], [1, 'ANI  Contoh', status, ...nilai]]), 'Lolos bersyarat': tab([['No', 'Nama', 'Pemenuhan Syarat Kelolosan'], [1, 'Ani Contoh', centang]]) }));
-      e.olah.set('fsPost', buku({ 'Post Test': tab([['judul'], ['No', 'Nama', ...uji], [1, 'Ani Contoh', ...post]]), Ringkasan: tab([['Batas tuntas post test', 70]]) }));
+      e.olah.set('fsPost', buku({ 'Post Test': tab([['judul'], ['No', 'Nama', ...uji], [1, 'Ani Contoh', ...post]]), Ringkasan: tab([['Diperbarui otomatis, terakhir 31 Desember 2026, 11.55 WIB.'], ['Batas tuntas post test', 70]]) }));
       return B(p0, 'm1').fs;
     };
     cek('tanpa sheet Forum Surau tidak ada kartu', B(p0, 'm1').fs === null);
@@ -509,6 +509,7 @@ cek('divisi lain dan peserta tidak bisa ekspor', Q({ act: 'ekspor', token: log }
     cek('bersyarat: syarat disebut', f.jenis === 'kurang' && /40, minimal 70/.test(f.butir[0]) && f.butir[1].includes('F1-2 Dua') && f.butir[2].includes('Merdeka'), f);
     cek('centang MSDM berarti bebas', pasang('LOLOS BERSYARAT', ['-', 3, 3, 3, 3, 3, 3], true, [0, 0]).judul === 'Sudah Bebas dari Lolos Bersyarat');
     cek('terpenuhi tapi belum disahkan', pasang('LOLOS BERSYARAT', penuh, false, [80, 80]).jenis === 'sah');
+    cek('cap waktu data ikut tampil', pasang('LOLOS', penuh, false, [80, 80]).ket === 'Data post test per 31 Desember 2026, 11.55 WIB.');
     cek('lolos tanpa syarat', pasang('LOLOS', penuh, false, [80, 80]).jenis === 'lolos');
     cek('status lain diminta cek', pasang('TIDAK LOLOS', penuh, false, [80, 80]).jenis === 'cek');
     e.cache.delete('syaratFs'); e.olah.delete('fsMsdm');
