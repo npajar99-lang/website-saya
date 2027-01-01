@@ -79,8 +79,12 @@ function lrGps(hidup) {
   LR.sinyal = 'cari';
   LR.wid = navigator.geolocation.watchPosition(lrPosisi, e => {
     LR.sinyal = e.code === 1 ? 'ditolak' : 'cari';
-    if (e.code === 1) { if (LR.st === 'rekam') lrJeda(); lrGps(false); }
-    lrSegarkan();
+    if (e.code !== 1) return lrSegarkan();
+    if (LR.st === 'rekam') lrJeda();
+    lrGps(false);
+    // belum sempat merekam apa pun: kembali ke tombol Mulai, bukan Lanjut/Selesai
+    if (!LR.dist && LR.st === 'jeda') { LR.st = 'diam'; LR.ms = 0; if (!LR.ctx.contoh) simpan(lrKunci(LR.ctx.id), null); }
+    lrPanel();
   }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 });
 }
 async function lrLayar(nyala) {
@@ -170,6 +174,9 @@ function lrSemua() {
 }
 
 /* ---------- layar ---------- */
+const lrIzin = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
+  ? 'Nyalakan Layanan Lokasi di Pengaturan > Privasi & Keamanan, izinkan untuk Safari, lalu muat ulang.'
+  : 'Nyalakan GPS HP, ketuk ikon di kiri alamat web, pilih Izin > Lokasi > Izinkan, lalu muat ulang.';
 function lrTarget() {
   const q = S.am && S.am.butir.find(x => x.id === 'lari'); if (!q) return null;
   const km = targetDari(q, S.am.jawab) || 0;
@@ -201,7 +208,7 @@ function lrPanel() {
       <div class="lr-tombol">${LR.st === 'rekam' ? '<button type="button" class="lr-bulat" data-l="jeda">Jeda</button><button type="button" class="lr-bulat gelap" data-l="saku">Mode<br>Kantong</button>'
         : LR.st === 'jeda' ? '<button type="button" class="lr-bulat" data-l="mulai">Lanjut</button><button type="button" class="lr-bulat gelap" data-l="selesai">Selesai</button>'
           : '<button type="button" class="lr-bulat" data-l="mulai">Mulai</button>'}</div>
-      <p class="lr-cat">${LR.sinyal === 'ditolak' ? 'Izin lokasi ditolak. Aktifkan di pengaturan browser, lalu tekan Mulai lagi.' : LR.st === 'jeda' ? 'Dijeda. Waktu dan jarak tidak dihitung.' : 'Sebelum masuk kantong, tekan Mode Kantong. Jangan tekan tombol daya.'}</p>
+      <p class="lr-cat${LR.sinyal === 'ditolak' ? ' tolak' : ''}">${LR.sinyal === 'ditolak' ? `<b>Lokasi belum diizinkan.</b> ${lrIzin()}` : LR.st === 'jeda' ? 'Dijeda. Waktu dan jarak tidak dihitung.' : LR.st === 'diam' ? 'Tombol Mode Kantong muncul setelah tekan Mulai.' : 'Sebelum masuk kantong, tekan Mode Kantong. Jangan tekan tombol daya.'}</p>
       ${LR.putus ? `<p class="lr-putus">${lrPutus()}</p>` : ''}`;
   }
   lrSegarkan();

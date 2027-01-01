@@ -55,3 +55,4 @@
 #lr-saku-buka.tahan::before{transform:scaleX(1);transition:transform 1.2s linear}
 .lr-putus{text-align:center;font-weight:700;font-size:.88rem;color:var(--merah);margin-top:8px}
 .lr-bulat[data-l=saku]{font-size:.88rem;line-height:1.25}
+.lr-cat.tolak{color:var(--merah);font-weight:600}
