@@ -2,7 +2,7 @@
 /* Rekam lari dengan GPS: peta langsung, garis rute, jarak, waktu, pace, jeda, ringkasan per km, dan gambar untuk dibagikan.
    Rute hanya disimpan di perangkat ini. Yang dikirim ke panitia cuma jarak dan lamanya. */
 const LR = { ctx: null, st: 'diam', seg: [], dist: 0, ms: 0, sejak: 0, splits: [], tLama: 0, last: null, tolak: 0, jendela: [], sinyal: 'cari', posisi: null,
-  wid: null, wl: null, jam: null, peta: null, garis: [], titik: null, ikut: true, simpanPada: 0, foto: null, hapus: 0 };
+  wid: null, wl: null, jam: null, peta: null, garis: [], titik: null, ikut: true, simpanPada: 0, foto: null, hapus: 0, sembunyi: 0, putus: 0, tahan: null };
 
 function jarakM(a, b) {
   const r = Math.PI / 180, x = Math.sin((b.la - a.la) * r / 2) ** 2 + Math.cos(a.la * r) * Math.cos(b.la * r) * Math.sin((b.lo - a.lo) * r / 2) ** 2;
@@ -20,7 +20,7 @@ const lrLama = ms => { const s = Math.floor(ms / 1000), j = Math.floor(s / 3600)
 /* ---------- simpan di perangkat ---------- */
 const lrKunci = id => `sls_lari_${id}`;
 const lrCocok = c => !!c && !!S.d && !!S.am && c.id === S.d.me.id && c.kunci === S.am.kunci && c.form === S.am.form && c.contoh === !!S.am.contoh;
-function lrKosongkan() { Object.assign(LR, { st: 'diam', seg: [], dist: 0, ms: 0, sejak: 0, splits: [], tLama: 0, last: null, tolak: 0, jendela: [], foto: null, hapus: 0 }); }
+function lrKosongkan() { Object.assign(LR, { st: 'diam', seg: [], dist: 0, ms: 0, sejak: 0, splits: [], tLama: 0, last: null, tolak: 0, jendela: [], foto: null, hapus: 0, sembunyi: 0, putus: 0 }); }
 function lrMuat() {
   if ($('#lari') || lrCocok(LR.ctx)) return;
   lrKosongkan();
@@ -28,13 +28,13 @@ function lrMuat() {
   if (LR.ctx.contoh) return;
   try {
     const x = JSON.parse(simpan(lrKunci(S.d.me.id)) || 'null');
-    if (x && x.kunci === S.am.kunci && x.form === S.am.form) Object.assign(LR, { st: x.st === 'selesai' ? 'selesai' : 'jeda', seg: x.seg, dist: x.dist, ms: x.ms, splits: x.splits, tLama: x.ms });
+    if (x && x.kunci === S.am.kunci && x.form === S.am.form) Object.assign(LR, { st: x.st === 'selesai' ? 'selesai' : 'jeda', seg: x.seg, dist: x.dist, ms: x.ms, splits: x.splits, tLama: x.ms, putus: x.putus || 0 });
   } catch (e) { /* rekaman rusak diabaikan */ }
 }
 function lrSimpan() {
   LR.simpanPada = Date.now();
   if (!LR.ctx || LR.ctx.contoh || LR.st === 'diam') return;
-  simpan(lrKunci(LR.ctx.id), JSON.stringify({ kunci: LR.ctx.kunci, form: LR.ctx.form, st: LR.st, seg: LR.seg, dist: LR.dist, ms: lrAktif(), splits: LR.splits }));
+  simpan(lrKunci(LR.ctx.id), JSON.stringify({ kunci: LR.ctx.kunci, form: LR.ctx.form, st: LR.st, seg: LR.seg, dist: LR.dist, ms: lrAktif(), splits: LR.splits, putus: LR.putus }));
 }
 // tombol di dalam kartu "Lari atau Jalan Kaki"
 function lariRingkas() {
@@ -95,11 +95,38 @@ function lrMulai() {
 }
 function lrJeda() {
   if (LR.st !== 'rekam') return;
-  LR.ms = lrAktif(); LR.st = 'jeda'; LR.last = null; LR.jendela = [];
-  lrLayar(false); lrSimpan(); lrPanel();
+  LR.ms = lrAktif(); LR.st = 'jeda'; LR.last = null; LR.jendela = []; LR.sembunyi = 0;
+  lrSaku(false); lrLayar(false); lrSimpan(); lrPanel();
 }
 function lrSelesai() {
   lrJeda(); LR.st = 'selesai'; lrSimpan(); lrGps(false); lrPanel(); lrSemua();
+}
+
+/* ---------- mode kantong ---------- */
+// Browser berhenti membaca GPS begitu layar dikunci. Jadi layarnya dibuat hitam dan sentuhan dikunci, tapi tetap hidup.
+const lrPutus = () => LR.putus ? `GPS sempat terputus ${lrLama(LR.putus)} karena layar mati atau pindah aplikasi. Jarak di bagian itu tidak utuh.` : '';
+function lrSaku(buka) {
+  const ov = $('#lari'), h = $('#lr-saku'); if (!ov || !h || h.hidden !== buka) return;
+  h.hidden = !buka;
+  clearTimeout(LR.tahan);
+  if (buka) {
+    h.focus(); lrSegarkan();
+    if (ov.requestFullscreen) ov.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+function lrTahan(tekan) {
+  const b = $('#lr-saku-buka'); if (!b) return;
+  clearTimeout(LR.tahan); b.classList.toggle('tahan', tekan);
+  if (tekan) LR.tahan = setTimeout(() => { b.classList.remove('tahan'); lrSaku(false); }, 1200);
+}
+// kembali dari layar mati: catat lamanya, lalu sambungkan ulang GPS (sebagian HP tidak menyambung sendiri)
+function lrKembali() {
+  const lama = LR.sembunyi ? Date.now() - LR.sembunyi : 0;
+  LR.sembunyi = 0;
+  lrLayar(true);
+  if (lama < 8000) return;
+  LR.putus += lama; LR.jendela = [];
+  lrGps(false); lrGps(true); lrSimpan(); lrPanel();
 }
 
 /* ---------- peta ---------- */
@@ -164,16 +191,18 @@ function lrPanel() {
   if (LR.st === 'selesai') {
     p.innerHTML = `<div class="lr-angka">${lrAngka('Jarak (km)', 'lr-jarak', lrKm(LR.dist), true)}${lrAngka('Waktu', 'lr-waktu', lrJam(LR.ms))}${lrAngka('Pace /km', 'lr-pace', lrPace(LR.ms, LR.dist))}</div>
       ${t ? `<p class="lr-hasil${LR.dist >= t.km * 1000 && (!t.menit || LR.ms <= t.menit * 60000) ? ' ok' : ''}">${LR.dist < t.km * 1000 ? `Kurang ${lrKm(t.km * 1000 - LR.dist)} km dari target` : t.menit && LR.ms > t.menit * 60000 ? `Jarak tercapai, lewat ${t.menit} menit` : '✓ Sesuai target'}</p>` : ''}
+      ${LR.putus ? `<p class="lr-putus">${lrPutus()}</p>` : ''}
       ${lrBagianKm()}
       <div class="lr-tombol"><button type="button" class="btn fill" data-l="pakai">Pakai Hasilnya</button><button type="button" class="btn" data-l="gambar">Buat Gambar</button></div>
       <button type="button" class="lr-ulang" data-l="ulang">Rekam Ulang</button>`;
   } else {
     p.innerHTML = `<div class="lr-angka">${lrAngka('Waktu', 'lr-waktu', lrJam(lrAktif()))}${lrAngka('Jarak (km)', 'lr-jarak', lrKm(LR.dist), true)}${lrAngka('Pace /km', 'lr-pace', '–')}</div>
       ${t ? `<div class="lr-target"><small>Target ${String(t.km).replace('.', ',')} km${t.menit ? ` dalam ${t.menit} menit` : ''}</small><span><i id="lr-bar"></i></span></div>` : ''}
-      <div class="lr-tombol">${LR.st === 'rekam' ? '<button type="button" class="lr-bulat" data-l="jeda">Jeda</button>'
+      <div class="lr-tombol">${LR.st === 'rekam' ? '<button type="button" class="lr-bulat" data-l="jeda">Jeda</button><button type="button" class="lr-bulat gelap" data-l="saku">Mode<br>Kantong</button>'
         : LR.st === 'jeda' ? '<button type="button" class="lr-bulat" data-l="mulai">Lanjut</button><button type="button" class="lr-bulat gelap" data-l="selesai">Selesai</button>'
           : '<button type="button" class="lr-bulat" data-l="mulai">Mulai</button>'}</div>
-      <p class="lr-cat">${LR.sinyal === 'ditolak' ? 'Izin lokasi ditolak. Aktifkan di pengaturan browser, lalu tekan Mulai lagi.' : LR.st === 'jeda' ? 'Dijeda. Waktu dan jarak tidak dihitung.' : 'Biarkan layar menyala selama lari.'}</p>`;
+      <p class="lr-cat">${LR.sinyal === 'ditolak' ? 'Izin lokasi ditolak. Aktifkan di pengaturan browser, lalu tekan Mulai lagi.' : LR.st === 'jeda' ? 'Dijeda. Waktu dan jarak tidak dihitung.' : 'Sebelum masuk kantong, tekan Mode Kantong. Jangan tekan tombol daya.'}</p>
+      ${LR.putus ? `<p class="lr-putus">${lrPutus()}</p>` : ''}`;
   }
   lrSegarkan();
   if (LR.peta) LR.peta.invalidateSize();
@@ -184,6 +213,10 @@ function lrSegarkan() {
   s.className = LR.sinyal;
   s.hidden = LR.st === 'selesai';
   if (LR.st === 'selesai') return;
+  if ($('#lr-saku') && !$('#lr-saku').hidden) {
+    $('#lr-saku-jarak').textContent = lrKm(LR.dist); $('#lr-saku-waktu').textContent = lrJam(lrAktif());
+    $('#lr-saku-cat').textContent = LR.sinyal === 'bagus' ? lrPutus() : 'Sinyal GPS lemah';
+  }
   const ms = lrAktif(); while (LR.jendela.length > 2 && ms - LR.jendela[0][0] > 30000) LR.jendela.shift();
   const a = LR.jendela[0], b = LR.jendela[LR.jendela.length - 1];
   const kini = LR.st === 'rekam' && a && b && b[0] - a[0] > 8000 && ms - b[0] < 15000 ? lrPace(b[0] - a[0], b[1] - a[1]) : lrPace(ms, LR.dist);
@@ -197,7 +230,9 @@ function lariBuka() {
   ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Rekam Lari');
   ov.innerHTML = `<header><button type="button" data-l="tutup" aria-label="Tutup">✕</button><b>Rekam Lari${LR.ctx.contoh ? ' (Contoh)' : ''}</b><span id="lr-sinyal"></span></header>
     <div class="lr-peta"><div id="lr-map"></div><button type="button" class="lr-ikut" data-l="ikut" hidden>Ikuti Saya</button></div>
-    <div id="lr-panel"></div><div id="lr-gambar" hidden></div>`;
+    <div id="lr-panel"></div><div id="lr-gambar" hidden></div>
+    <div id="lr-saku" tabindex="-1" hidden><div><b id="lr-saku-jarak">0,00</b><small>km</small><span id="lr-saku-waktu">0:00</span></div>
+      <p id="lr-saku-cat"></p><button type="button" id="lr-saku-buka">Tahan untuk Membuka</button></div>`;
   document.body.appendChild(ov); document.documentElement.classList.add('lr-kunci');
   history.pushState({ lari: 1 }, '');
   LR.ikut = true; lrPanel(); lrBuatPeta();
@@ -207,7 +242,7 @@ function lariBuka() {
 }
 function lariTutup() {
   const ov = $('#lari'); if (!ov) return;
-  lrJeda(); lrSimpan(); lrGps(false); lrLayar(false); clearInterval(LR.jam);
+  clearTimeout(LR.tahan); lrJeda(); lrSimpan(); lrGps(false); lrLayar(false); clearInterval(LR.jam);
   if (LR.peta) LR.peta.remove();
   Object.assign(LR, { peta: null, garis: [], titik: null, posisi: null, foto: null });
   ov.remove(); document.documentElement.classList.remove('lr-kunci');
@@ -271,6 +306,7 @@ document.addEventListener('click', e => {
   if (l === 'ikut') return lrPusat();
   if (l === 'mulai') return lrMulai();
   if (l === 'jeda') return lrJeda();
+  if (l === 'saku') return lrSaku(true);
   if (l === 'selesai') return lrSelesai();
   if (l === 'pakai') return lrPakai();
   if (l === 'gambar') return lrHalamanGambar(true);
@@ -293,5 +329,16 @@ document.addEventListener('change', e => {
   img.onerror = () => { URL.revokeObjectURL(url); toast('Foto itu tidak bisa dibuka. Pilih foto lain.'); };
   img.src = url;
 });
-addEventListener('popstate', () => { if ($('#lari') && !(history.state && history.state.lari)) { lariTutup(); render(); } });
-document.addEventListener('visibilitychange', () => { if (!$('#lari')) return; if (document.visibilityState === 'hidden') lrSimpan(); else if (LR.st === 'rekam') lrLayar(true); });
+addEventListener('popstate', () => {
+  if (!$('#lari') || history.state && history.state.lari) return;
+  // gesekan "kembali" tidak sengaja dari dalam kantong tidak boleh menghentikan rekaman
+  if ($('#lr-saku') && !$('#lr-saku').hidden) return history.pushState({ lari: 1 }, '');
+  lariTutup(); render();
+});
+['pointerdown', 'pointerup', 'pointercancel', 'pointerout'].forEach(j => document.addEventListener(j, e => { if (e.target.id === 'lr-saku-buka') lrTahan(j === 'pointerdown'); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') lrSaku(false); });
+document.addEventListener('contextmenu', e => { if (e.target.closest('#lr-saku')) e.preventDefault(); });
+document.addEventListener('visibilitychange', () => {
+  if (!$('#lari')) return;
+  if (document.visibilityState === 'hidden') { if (LR.st === 'rekam') LR.sembunyi = Date.now(); lrSimpan(); } else if (LR.st === 'rekam') lrKembali();
+});

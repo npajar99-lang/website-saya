@@ -42,3 +42,16 @@
 #lr-gambar[hidden]{display:none}
 #lr-kanvas{flex:1;min-height:0;max-width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:14px;background:#4a302d}
 #lr-gambar .lr-cat{color:#e9d9c4}
+/* mode kantong: hitam penuh supaya hemat baterai di layar OLED dan sentuhan di dalam kantong tidak melakukan apa-apa */
+#lr-saku{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:24px;background:#000;color:#8c8c8c;text-align:center;outline:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-variant-numeric:tabular-nums}
+#lr-saku[hidden]{display:none}
+#lr-saku b{font:800 4rem/1 var(--display)}
+#lr-saku small{margin-left:6px;font-weight:700}
+#lr-saku span{display:block;margin-top:8px;font:700 1.8rem var(--display)}
+#lr-saku p{max-width:32ch;font-size:.85rem;min-height:2.6em;margin:0}
+#lr-saku-buka{position:relative;overflow:hidden;z-index:0;padding:18px 28px;border-radius:99px;border:2px solid #444;background:#000;color:#8c8c8c;font:800 1rem var(--display);touch-action:none}
+#lr-saku-buka::before{content:'';position:absolute;inset:0;z-index:-1;background:#fc5a14;transform:scaleX(0);transform-origin:left}
+#lr-saku-buka.tahan{color:#fff}
+#lr-saku-buka.tahan::before{transform:scaleX(1);transition:transform 1.2s linear}
+.lr-putus{text-align:center;font-weight:700;font-size:.88rem;color:var(--merah);margin-top:8px}
+.lr-bulat[data-l=saku]{font-size:.88rem;line-height:1.25}
