@@ -20,7 +20,7 @@ html.masuk .paper::before,html.masuk .paper::after{display:none}
 .msk .ds-hitung div,.ds-gelap .ds-hitung div{border:1px solid rgba(255,217,120,.22)}
 .msk .ds-hitung b{font-size:2rem}
 .msk-kartu{border-radius:28px;padding:26px 30px 30px;text-align:center}
-.msk-kartu>img{width:158px;height:auto;display:block;margin:0 auto 12px;border-radius:20px;box-shadow:0 0 0 1px rgba(241,183,47,.65),0 0 34px rgba(241,183,47,.28)}
+.msk-kartu>img{width:200px;height:auto;display:block;margin:0 auto 12px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
 .msk-kartu h2{font:800 1.8rem var(--display);color:#fff3da}
 .msk-bantu{color:#f0d6c6;font-size:.95rem;margin-top:4px}
 .msk-tab{display:flex;gap:4px;margin:18px 0 18px;padding:5px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid rgba(255,217,120,.25)}
@@ -77,7 +77,7 @@ button.ds-angka:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(45,
   .msk-judul h1{text-align:center;font-size:clamp(1.65rem,7.4vw,2.2rem);margin:0}
   .msk-kartu{order:2;padding:20px 18px 24px}
   .msk-hitung{order:3;max-width:none;width:100%}
-  .msk-kartu>img{width:128px}
+  .msk-kartu>img{width:164px}
   html.masuk body{background-attachment:scroll}
 }
 @media (max-width:820px){

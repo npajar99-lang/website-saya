@@ -26,7 +26,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15}
 .spk{position:absolute;width:18px;height:18px;background:#ffe9a0;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:.8;animation:tw 3.4s ease-in-out infinite}
 @keyframes tw{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:.95;transform:scale(1.15)}}
 .hd{position:relative;display:flex;gap:14px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:34px;flex-wrap:wrap}
-.logo{width:200px;max-width:42vw;height:auto;-webkit-mask-image:radial-gradient(ellipse at center,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse at center,#000 60%,transparent 100%)}
+.logo{width:200px;max-width:42vw;height:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
 .brand{flex:1;min-width:230px}
 .brand h1{font:800 clamp(1.5rem,4.4vw,2.5rem)/1.05 var(--display);letter-spacing:.01em;color:#ffd24a;background:linear-gradient(#fff0b0,#f1b72f 70%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 rgba(40,0,0,.5))}
 .brand .sub{color:#ffd978;font-weight:700;margin:6px 0 8px}

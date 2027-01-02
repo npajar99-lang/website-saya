@@ -8,7 +8,7 @@ html.dasbor .paper>.wrap{max-width:1320px;padding:16px}
 .ds{display:grid;grid-template-columns:232px minmax(0,1fr);gap:20px;align-items:start}
 .ds-sisi{position:sticky;top:16px;height:calc(100vh - 32px);display:flex;flex-direction:column;gap:14px;background:#fff;border-radius:20px;box-shadow:var(--bayang);padding:16px 12px;overflow-y:auto}
 .ds-merek{display:flex;gap:10px;align-items:center;padding:0 4px 14px;border-bottom:1px solid var(--garis)}
-.ds-merek img{width:54px;height:40px;object-fit:cover;border-radius:10px}
+.ds-merek img{width:58px;height:46px;object-fit:contain}
 .ds-merek b{font:800 1rem var(--display);color:var(--merah);line-height:1.2}
 .ds-merek small{display:block;font:600 .74rem var(--body);color:var(--abu)}
 .ds-nav{display:flex;flex-direction:column;gap:4px}
